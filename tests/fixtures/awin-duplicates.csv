@@ -1,0 +1,4 @@
+product_name,ean,aw_product_id,search_price,currency,stock_status,merchant_image_url,description,category_name,brand_name,merchant_deep_link,last_updated
+Les Fiancés de l'hiver,9780306406157,4101,12.50,EUR,en stock,https://images.example/fiches/hiver.jpg,Un roman d hiver,Livres Romans,Actes Sud,https://www.cultura.com/hiver-4101.html,2026-01-05T00:00:00Z
+Les Fiancés de l'hiver,9780306406157,4102,9.90,EUR,en stock,https://images.example/fiches/hiver-large.jpg,Un roman d hiver,Livres Romans,Actes Sud,https://www.cultura.com/hiver-4102.html,2026-03-02T00:00:00Z
+Le Nom de la rose,9783161484100,5001,21.00,EUR,en stock,https://images.example/fiches/rose.jpg,Un roman medieval,Livres Romans,Le Livre de Poche,https://www.cultura.com/rose-5001.html,2026-02-10T00:00:00Z
