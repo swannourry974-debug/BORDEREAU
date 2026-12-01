@@ -4,11 +4,10 @@ import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
-import { base44 } from '@/api/base44Client';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import LoadingScreen from '@/components/shared/LoadingScreen';
 import WaitScreen from '@/components/shared/WaitScreen';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CartProvider } from '@/lib/CartContext';
 import { LangProvider } from '@/lib/LangContext';
@@ -48,47 +47,18 @@ const AuthLoopFallback = ({ target }) => {
   );
 };
 
-// Écran affiché aux visiteurs non connectés sur un espace privé.
-// Avant, l'application entière s'affichait sans compte (données bloquées côté serveur, mais parcours faux).
-const LoginGate = () => {
-  const location = useLocation();
-  const currentPath = `${location.pathname}${location.search}`;
-
-  const goToLogin = () => base44.auth.redirectToLogin(currentPath);
-  const goToHome = () => {
-    window.location.href = "/";
-  };
-
-  return (
-    <main className="bordero-shell min-h-screen px-5 py-10 text-encre sm:px-8">
-      <div className="mx-auto max-w-xl bordero-card-premium p-7 sm:p-10 text-center">
-        <p className="bordero-heading-section">Espace réservé</p>
-        <h1 className="mt-4 font-heading text-4xl text-bordeaux sm:text-5xl">Connectez-vous pour continuer.</h1>
-        <p className="mt-4 font-body text-xl leading-8 text-encre/70">
-          Le catalogue, votre étagère, vos missions et votre profil demandent un compte Bordero.
-        </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <button type="button" onClick={goToLogin} className="bordero-action-primary px-6 py-3 text-xs">
-            Se connecter
-          </button>
-          <button type="button" onClick={goToHome} className="bordero-action-secondary px-6 py-3 text-xs">
-            Retour à l’accueil
-          </button>
-        </div>
-      </div>
-    </main>
-  );
-};
-
 const RequireAuth = ({ children }) => {
   const { user, isLoading } = useAuth();
   const location = useLocation();
+  // Une seule décision de redirection par montage : évite les doubles comptages
+  // et les boucles quand le composant est rendu plusieurs fois.
+  const decision = useRef(null);
 
   if (isLoading) return <RouteSpinner />;
   if (!user) {
     const target = `${location.pathname}${location.search}${location.hash}`;
-    const guard = recordAuthRedirect(target);
-    if (guard.blocked) return <AuthLoopFallback target={location} />;
+    if (!decision.current) decision.current = recordAuthRedirect(target);
+    if (decision.current.blocked) return <AuthLoopFallback target={location} />;
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
   return children;
