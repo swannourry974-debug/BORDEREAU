@@ -3,6 +3,7 @@ import { secrets } from 'base44:runtime';
 import { cleanEan, listAwinFeedRows, normalizeText, resolveAwinFeedRow, tokenizeTitle } from '../../shared/catalogUtils.ts';
 import { AWIN_MAX_TEST_LIMIT, AWIN_RETAILER, AWIN_ROMAN_FEED_ID, csvRowsFromAwinStream, emptyImportStats, emptyRejectionReasons, findCulturaFeedById, productToCatalogRecord, recordImportRejections, selectCulturaBookFeeds, upsertBatch, writeImportProgress } from '../../shared/awinImportCore.ts';
 import { fetchAll } from '../../shared/catalogAuditUtils.ts';
+import { requireCatalogAdmin } from '../../shared/catalogImportAccess.ts';
 
 function readSecret(name) { try { return secrets.get(name) || ''; } catch { return ''; } }
 function pageItems(page) { return page.items || page || []; }
@@ -241,6 +242,8 @@ export default async function(req) {
   let log = null;
   try {
     const base44 = createClientFromRequest(req);
+    const access = await requireCatalogAdmin(base44);
+    if (access.response) return access.response;
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || '').trim();
     const mode = String(body.mode || 'test').trim();

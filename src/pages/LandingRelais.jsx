@@ -113,7 +113,6 @@ export default function LandingRelais() {
       await base44.auth.updateMe({
         relais_validation_status: 'en_attente',
         relais_valide: false,
-        point_relais_id: relais.id,
         relais_nom_boutique: payload.nom,
         relais_identifiant_connexion: payload.identifiant_connexion,
         relais_adresse: form.adresse,

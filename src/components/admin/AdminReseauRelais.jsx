@@ -39,15 +39,25 @@ export default function AdminReseauRelais() {
     if (users[0]) await base44.entities.User.update(users[0].id, data);
   };
 
+  // Champ verrouillé : l'attribution passe obligatoirement par le serveur.
+  const setUserPointRelais = async (r, pointRelaisId) => {
+    await base44.functions.invoke('assignerPointRelais', {
+      user_email: r.gerant_email,
+      point_relais_id: pointRelaisId,
+    });
+  };
+
   const approve = async (r) => {
     const updated = await base44.entities.PointRelais.update(r.id, { actif: true, validation_admin: 'valide' });
-    await updateLinkedUser(updated, { role: 'relais', relais_valide: true, relais_validation_status: 'valide', relais_valide_le: new Date().toISOString(), point_relais_id: updated.id });
+    await updateLinkedUser(updated, { role: 'relais', relais_valide: true, relais_validation_status: 'valide', relais_valide_le: new Date().toISOString() });
+    await setUserPointRelais(updated, updated.id);
     await load();
   };
 
   const reject = async (r) => {
     const updated = await base44.entities.PointRelais.update(r.id, { actif: false, validation_admin: 'rejete' });
-    await updateLinkedUser(updated, { relais_valide: false, relais_validation_status: 'rejete', point_relais_id: '' });
+    await updateLinkedUser(updated, { relais_valide: false, relais_validation_status: 'rejete' });
+    await setUserPointRelais(updated, '');
     await load();
   };
 
@@ -56,7 +66,10 @@ export default function AdminReseauRelais() {
     setMessage('');
     const payload = { ...form, pays_code: paysCode(form.pays_nom), actif: form.validation_admin === 'valide', stock_actuel: 0 };
     const created = await base44.entities.PointRelais.create(payload);
-    if (payload.validation_admin === 'valide') await updateLinkedUser(created, { role: 'relais', relais_valide: true, relais_validation_status: 'valide', point_relais_id: created.id });
+    if (payload.validation_admin === 'valide') {
+      await updateLinkedUser(created, { role: 'relais', relais_valide: true, relais_validation_status: 'valide' });
+      await setUserPointRelais(created, created.id);
+    }
     setForm(EMPTY_FORM);
     setShowForm(false);
     setMessage('Point relais créé avec succès.');

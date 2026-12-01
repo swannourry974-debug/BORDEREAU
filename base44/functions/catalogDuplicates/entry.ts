@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { requireCatalogAdmin } from '../../shared/catalogImportAccess.ts';
 import { createEntityRateLimiter, isRateLimitError } from '../../shared/entityRateLimiter.ts';
 import { normalizeText } from '../../shared/catalogAuditPagination.ts';
 
@@ -143,6 +144,8 @@ function concernedOffers(groups) {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
+    const access = await requireCatalogAdmin(base44);
+    if (access.response) return access.response;
     const body = await req.json().catch(() => ({}));
     const maxGroups = Math.max(1, Math.min(Number(body.max_groups || 80), 250));
     const limiter = createEntityRateLimiter({ listPerMinute: 105, writePerMinute: 1, maxAttempts: 4 });

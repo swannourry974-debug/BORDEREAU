@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { requireCatalogAdmin } from '../../shared/catalogImportAccess.ts';
 import { buildCatalogRelations, fetchAll } from '../../shared/catalogAuditUtils.ts';
 import { createEntityRateLimiter, isRateLimitError } from '../../shared/entityRateLimiter.ts';
 
@@ -37,6 +38,8 @@ function topCategories(rows, limit = 20) {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
+    const access = await requireCatalogAdmin(base44);
+    if (access.response) return access.response;
     const limiter = createEntityRateLimiter({ listPerMinute: 105, writePerMinute: 38, maxAttempts: 4 });
 
     const [

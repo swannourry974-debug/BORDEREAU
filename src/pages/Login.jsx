@@ -6,9 +6,25 @@ import { useAuth } from '@/lib/AuthContext';
 const inputClass =
   'w-full border border-encre/20 bg-creme px-4 py-3 font-body text-base text-encre outline-none focus:border-bordeaux';
 
+// Seuls les chemins internes de l'application sont acceptés comme destination
+// après connexion : tout schéma ou domaine externe retombe sur l'accueil.
+const safeRedirectTarget = (raw) => {
+  const value = String(raw || '').trim();
+  if (!value || !value.startsWith('/')) return '/';
+  if (value.startsWith('//') || value.startsWith('/\\')) return '/';
+  if (/[\u0000-\u001F\u007F]/.test(value)) return '/';
+  try {
+    const resolved = new URL(value, window.location.origin);
+    if (resolved.origin !== window.location.origin) return '/';
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch {
+    return '/';
+  }
+};
+
 export default function Login() {
   const [params] = useSearchParams();
-  const fromUrl = params.get('from_url') || '/';
+  const fromUrl = safeRedirectTarget(params.get('from_url'));
   const resetToken = params.get('reset');
   const { user, checkUserAuth } = useAuth();
 

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { requireCatalogAdmin } from '../../shared/catalogImportAccess.ts';
 import { buildCatalogRelations, compactBook, compactOffer, duplicateBookGroups, fetchAll } from '../../shared/catalogAuditUtils.ts';
 
 function diagnosisFrom(relations, duplicateBooks) {
@@ -13,6 +14,8 @@ function diagnosisFrom(relations, duplicateBooks) {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
+    const access = await requireCatalogAdmin(base44);
+    if (access.response) return access.response;
     const [books, offers] = await Promise.all([
       fetchAll(base44.asServiceRole.entities.Books, {}, { sort: '-created_date' }),
       fetchAll(base44.asServiceRole.entities.BookOffers, {}, { sort: '-updated_date' }),

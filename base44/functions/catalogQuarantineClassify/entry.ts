@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { requireCatalogAdmin } from '../../shared/catalogImportAccess.ts';
 import { classifyCatalogRecord, CATALOG_CLASSIFICATIONS } from '../../shared/catalogClassification.ts';
 import { fetchAll } from '../../shared/catalogAuditUtils.ts';
 
@@ -17,6 +18,8 @@ function example(row, classification) {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
+    const access = await requireCatalogAdmin(base44);
+    if (access.response) return access.response;
     const rows = await fetchAll(base44.asServiceRole.entities.ImportRejection, { reviewed: false }, { sort: '-created_date', maxPages: 80 });
     const counters = Object.fromEntries(CATALOG_CLASSIFICATIONS.map((category) => [category, 0]));
     const examples = Object.fromEntries(CATALOG_CLASSIFICATIONS.map((category) => [category, []]));

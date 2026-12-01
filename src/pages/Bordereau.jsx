@@ -107,7 +107,6 @@ export default function Bordero({ initialPanel }) {
           role: 'relais',
           relais_valide: true,
           relais_validation_status: 'valide',
-          point_relais_id: relais.id,
         };
         activeUser = user.role === 'relais' && user.relais_valide === true ? user : { ...user, ...updates };
         if (activeUser !== user) {

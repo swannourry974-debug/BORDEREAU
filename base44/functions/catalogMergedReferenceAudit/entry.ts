@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { requireCatalogAdmin } from '../../shared/catalogImportAccess.ts';
 import { createEntityRateLimiter, isRateLimitError } from '../../shared/entityRateLimiter.ts';
 import { AUDIT_PAGE_LIMIT, normalizeText, scanAllEntityPages } from '../../shared/catalogAuditPagination.ts';
 
@@ -190,6 +191,8 @@ async function filterInChunks(entity, field, values, label, limiter) {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
+    const access = await requireCatalogAdmin(base44);
+    if (access.response) return access.response;
     const limiter = createEntityRateLimiter({ listPerMinute: 105, writePerMinute: 1, maxAttempts: 4 });
 
     const [booksScan, realBooksTotal, realMergedBooksTotal, realOffersTotal, realMergedOffersTotal] = await Promise.all([

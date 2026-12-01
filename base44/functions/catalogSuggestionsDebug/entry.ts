@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { requireCatalogAdmin } from '../../shared/catalogImportAccess.ts';
 import { fetchOffersByBookIds, lightBook, normalizeIsbn, normalizeText, suggestionPoolsForBook, tokenizeTitle } from '../../shared/catalogUtils.ts';
 import { isSearchVisible } from '../../shared/catalogClassification.ts';
 
@@ -22,6 +23,8 @@ function rankBooks(books, tokens, norm) {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
+    const access = await requireCatalogAdmin(base44);
+    if (access.response) return access.response;
     const body = await req.json().catch(() => ({}));
     const query = String(body.query || '').trim();
     if (query.length < 2) return Response.json({ error: 'query requis' }, { status: 400 });

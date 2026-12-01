@@ -170,7 +170,14 @@
     },
     "point_relais_id": {
       "type": "string",
-      "description": "Point relais associ\u00e9 (pour g\u00e9rants de relais valid\u00e9s)"
+      "description": "Point relais associ\u00e9 (pour g\u00e9rants de relais valid\u00e9s). Attribu\u00e9 uniquement par un administrateur.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "collaborator_role": "editor"
+          }
+        }
+      }
     },
     "iban": {
       "type": "string",

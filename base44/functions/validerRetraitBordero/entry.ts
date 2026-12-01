@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
-import { getFormatLivre, hashSecurity, parseToken, assertFormatCoherent } from '../../shared/borderoSecurity.ts';
+import { getFormatLivre, hashSecurity, verifyToken, requireQrSecret, assertFormatCoherent } from '../../shared/borderoSecurity.ts';
 import { syncMissionStatusForCommande } from '../../shared/missionAnnouncements.ts';
 
 const SECURITY_FAILURE = 'Échec d\'authentification de sécurité Bordero : incohérence entre le visuel de commande et le code de validation.';
@@ -50,14 +50,14 @@ export default async function(req: Request): Promise<Response> {
 
     const body = await req.json();
     const token = String(body.token || '').trim();
-    const payload = parseToken(token);
+    const secret = requireQrSecret(secrets);
+    const payload = await verifyToken(token, secret);
     if (!payload) return Response.json({ valide: false, raison: SECURITY_FAILURE }, { status: 400 });
 
     const commande = await base44.asServiceRole.entities.Commande.get(payload.ID_Commande).catch(() => null);
     if (!commande) return Response.json({ valide: false, raison: `${SECURITY_FAILURE} Commande introuvable.` }, { status: 404 });
 
     const formatAttendu = getFormatLivre(commande.livre_type || 'Poche');
-    const secret = secrets.get('BASE44_APP_ID') || 'bordero';
     const hashAttendu = await hashSecurity(commande.id, commande.lecteur_email || '', formatAttendu, secret);
 
     if (payload.ID_Lecteur !== (commande.lecteur_email || '')) return fail(base44, commande, 'Lecteur incohérent.');

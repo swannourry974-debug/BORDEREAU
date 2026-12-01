@@ -20,6 +20,14 @@ export default function ValidationPointsRelais() {
     await base44.entities.User.update(user.id, data);
   };
 
+  // Le point relais est un champ verrouillé : seul le serveur peut l'attribuer.
+  const setUserPointRelais = async (relais, pointRelaisId) => {
+    await base44.functions.invoke('assignerPointRelais', {
+      user_email: relais.gerant_email,
+      point_relais_id: pointRelaisId,
+    });
+  };
+
   const approve = async (relais) => {
     await base44.entities.PointRelais.update(relais.id, {
       actif: true,
@@ -30,7 +38,6 @@ export default function ValidationPointsRelais() {
       relais_valide: true,
       relais_validation_status: 'valide',
       relais_valide_le: new Date().toISOString(),
-      point_relais_id: relais.id,
       relais_nom_boutique: relais.nom,
       relais_identifiant_connexion: relais.identifiant_connexion || '',
       relais_adresse: relais.adresse,
@@ -40,6 +47,7 @@ export default function ValidationPointsRelais() {
       relais_telephone: relais.telephone,
       relais_horaires: relais.horaires,
     });
+    await setUserPointRelais(relais, relais.id);
     await load();
   };
 
@@ -51,8 +59,8 @@ export default function ValidationPointsRelais() {
     await updateUserRelayStatus(relais, {
       relais_valide: false,
       relais_validation_status: 'rejete',
-      point_relais_id: '',
     });
+    await setUserPointRelais(relais, '');
     await load();
   };
 

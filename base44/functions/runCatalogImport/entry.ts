@@ -4,6 +4,7 @@ import { cleanEan, listAwinFeedRows, parsePrice, resolveAwinFeedRow, safeUrl } f
 import { AWIN_RETAILER, csvRowsFromAwinStream, emptyImportStats, emptyRejectionReasons, findCulturaFeedById, productToCatalogRecord, recordImportRejections, upsertBatch } from '../../shared/awinImportCore.ts';
 import { buildCatalogRelations, duplicateBookGroups, fetchAll } from '../../shared/catalogAuditUtils.ts';
 import { createEntityRateLimiter, isRateLimitError } from '../../shared/entityRateLimiter.ts';
+import { requireCatalogAdmin } from '../../shared/catalogImportAccess.ts';
 
 const FEEDS = [
   { feed_id: '101386', feed_name: 'ROMAN', feed_order: 1, expected_lines: 176966 },
@@ -814,6 +815,8 @@ async function handleRetryIncidents(base44, limit, limiter) {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
+    const access = await requireCatalogAdmin(base44);
+    if (access.response) return access.response;
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || 'status').trim();
     const limiter = createEntityRateLimiter({ listPerMinute: 105, writePerMinute: 38, maxAttempts: 4 });

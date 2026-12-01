@@ -27,13 +27,13 @@ export default async function(req) {
     }
 
     const now = new Date().toISOString();
-    const rang = Number(body.numero_ordre || mission.numero_ordre || 1);
-    const commission = Number(body.commission || mission.commission || 0);
+    // Rang et commission restent ceux fixés côté serveur : les valeurs envoyées
+    // par le client ne sont jamais prises en compte.
     const updatedMission = await base44.asServiceRole.entities.MissionVoyageur.update(mission.id, {
       voyageur_email: user.email,
       statut: 'engagee',
-      numero_ordre: rang,
-      commission,
+      numero_ordre: Number(mission.numero_ordre || 1),
+      commission: Number(mission.commission || 0),
       acceptee_at: now,
       trajet_label: voyageActif ? `${voyageActif.depart_ville || 'Départ'} → ${voyageActif.arrivee_ville || mission.ville_destination || 'Destination'}` : mission.ville_destination || 'Destination',
       depart_ville: voyageActif?.depart_ville || '',

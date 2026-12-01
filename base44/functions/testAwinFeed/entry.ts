@@ -1,5 +1,7 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { secrets } from 'base44:runtime';
 import { AWIN_PRODUCT_FIELDS, isBookCategory, isTruthyStock, listAwinFeedRows, maskAwinUrl, normalizeAwinHeader, normalizeIsbn, parseCsvLine, parsePrice, resolveAwinDatafeed, safeUrl } from '../../shared/catalogUtils.ts';
+import { requireCatalogAdmin } from '../../shared/catalogImportAccess.ts';
 
 // TEMPORAIRE — fonction de diagnostic lecture seule pour valider le flux Awin Cultura.
 // À retirer après validation du flux. Cette fonction n'écrit jamais dans Books, BookOffers ou ImportLog.
@@ -123,6 +125,8 @@ function analyseRow(row, seenIsbns) {
 }
 
 export default async function(req) {
+  const access = await requireCatalogAdmin(createClientFromRequest(req));
+  if (access.response) return access.response;
   const totalStart = nowMs();
   const durations = {};
   const body = await req.json().catch(() => ({}));

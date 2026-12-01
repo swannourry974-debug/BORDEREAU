@@ -79,6 +79,7 @@ export default function ComptesTest() {
       }
 
       const updates = { role: profil.role };
+      let relaisIdLien = '';
 
       if (profil.id === 'voyageur') {
         const wallets = await base44.entities.VoyageurWallet.filter({ user_email: email });
@@ -99,14 +100,17 @@ export default function ComptesTest() {
         updates.relais_valide = true;
         updates.relais_validation_status = 'valide';
         updates.relais_valide_le = new Date().toISOString();
-        updates.point_relais_id = relais.id;
         updates.relais_nom_boutique = relais.nom;
         updates.relais_adresse = relais.adresse;
         updates.relais_ville = relais.ville;
         updates.relais_horaires = relais.horaires;
+        relaisIdLien = relais.id;
       }
 
       await base44.entities.User.update(user.id, updates);
+      if (relaisIdLien) {
+        await base44.functions.invoke('assignerPointRelais', { user_email: email, point_relais_id: relaisIdLien });
+      }
       setStatuts(s => ({ ...s, [profil.id]: { ok: true, msg: `${email} est lié au rôle ${profil.label}` } }));
     } catch (e) {
       setStatuts(s => ({ ...s, [profil.id]: { ok: false, msg: e?.message || 'Impossible de lier ce compte.' } }));

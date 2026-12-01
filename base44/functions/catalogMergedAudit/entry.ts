@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { requireCatalogAdmin } from '../../shared/catalogImportAccess.ts';
 import { createEntityRateLimiter, isRateLimitError } from '../../shared/entityRateLimiter.ts';
 import { AUDIT_PAGE_LIMIT, normalizeText, scanAllEntityPages as scanAll } from '../../shared/catalogAuditPagination.ts';
 const OPERATIONAL_REFERENCE_ENTITIES = [
@@ -300,6 +301,8 @@ async function auditAnnexReferences(base44, mergedIds, limiter) {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
+    const access = await requireCatalogAdmin(base44);
+    if (access.response) return access.response;
     const body = await req.json().catch(() => ({}));
     const includeAnnexReferences = body.include_annex_references === true;
     const limiter = createEntityRateLimiter({ listPerMinute: 105, writePerMinute: 1, maxAttempts: 4 });
