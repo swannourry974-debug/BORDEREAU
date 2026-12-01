@@ -24,8 +24,8 @@ export default function RoleOnboardingPrompt({ open, currentRole, currentUser, o
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-end justify-center bg-[rgba(26,16,8,0.58)] px-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] sm:items-center sm:p-6">
-      <div className="w-full max-w-[560px] bg-creme border-2 border-encre shadow-[8px_8px_0_rgba(26,16,8,0.25)] p-5 sm:p-6">
+    <div className="w-full mb-5">
+      <div className="w-full bg-creme border-2 border-encre shadow-[6px_6px_0_rgba(26,16,8,0.18)] p-5 sm:p-6">
         <div className="text-[10px] tracking-[3px] uppercase text-bordeaux font-special mb-2">Bienvenue sur Bordero</div>
         {selectedRole ? (
           <RoleProfileForm role={selectedRole} currentUser={currentUser} onSave={onSelect} onBack={() => setSelectedRole(null)} onClose={onClose} />

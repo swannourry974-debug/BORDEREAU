@@ -132,11 +132,11 @@ export default function Bordero({ initialPanel }) {
           setRole(user.role);
         }
       }
-      const activeProfileKey = activeUser?.email ? `bordero_active_profile_${activeUser.email}` : '';
+      const sessionKey = activeUser?.email ? `bordero_role_choisi_${activeUser.email}` : '';
       const hasChosenProfile = ['relais', 'voyageur', 'admin', 'admin_secondaire'].includes(activeUser.role)
-        || Boolean(activeProfileKey && localStorage.getItem(activeProfileKey));
+        || Boolean(sessionKey && sessionStorage.getItem(sessionKey) === 'true');
       setCurrentUser(activeUser);
-      // Choix de rôle visible après chaque connexion tant qu'aucun profil n'est choisi.
+      // Le choix de rôle s'affiche à chaque connexion tant qu'aucun rôle n'a été choisi.
       if (!hasChosenProfile) {
         setRolePromptOpen(true);
       }
@@ -170,6 +170,7 @@ export default function Bordero({ initialPanel }) {
     }
     setRole(newRole);
     if (currentUser) {
+      sessionStorage.setItem(`bordero_role_choisi_${currentUser.email}`, 'true');
       localStorage.setItem(`bordero_role_prompt_seen_${currentUser.email}`, 'true');
       localStorage.setItem(`bordero_active_profile_${currentUser.email}`, newRole);
       const updates = newRole === 'relais'
@@ -315,14 +316,6 @@ export default function Bordero({ initialPanel }) {
         onSwitch={switchRole}
       />
 
-      <RoleOnboardingPrompt
-        open={rolePromptOpen}
-        currentRole={role}
-        currentUser={currentUser}
-        onSelect={switchRole}
-        onClose={markRolePromptSeen}
-      />
-
       {/* Layout responsive : sidebar sur tablette/desktop, bottom nav sur mobile */}
       <div className="md:flex md:max-w-5xl md:mx-auto lg:max-w-6xl" style={{ position: 'relative', zIndex: 1 }}>
 
@@ -377,6 +370,13 @@ export default function Bordero({ initialPanel }) {
 
           {/* Wrapper qui centre le contenu sur grands écrans */}
           <div className="w-full max-w-[640px] mx-auto overflow-visible">
+            <RoleOnboardingPrompt
+              open={rolePromptOpen}
+              currentRole={role}
+              currentUser={currentUser}
+              onSelect={switchRole}
+              onClose={markRolePromptSeen}
+            />
             {activePanel === 'catalogue' && (
               <PanelCatalogue
                 commandeOpen={commandeOpen}
