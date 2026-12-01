@@ -6,6 +6,12 @@ export default function LoadingScreen({ onComplete, mode = 'loading', onWake }) 
 
   useEffect(() => {
     if (mode !== 'loading') return;
+    const maxWait = setTimeout(() => onComplete?.(), 8000);
+    return () => clearTimeout(maxWait);
+  }, [mode, onComplete]);
+
+  useEffect(() => {
+    if (mode !== 'loading') return;
     if (progress >= 100) {
       const t = setTimeout(() => onComplete?.(), 400);
       return () => clearTimeout(t);

@@ -99,11 +99,22 @@ export default function Bordero({ initialPanel }) {
   }, []);
 
   useEffect(() => {
-    base44.auth.me().then(async user => {
-      if (!user) return;
+    let mounted = true;
+    const loadSessionProfile = async () => {
+      const user = await base44.auth.me().catch(() => null);
+      if (!mounted || !user) return;
+
       let activeUser = user;
+      setCurrentUser(user);
       const manualProfile = localStorage.getItem(`bordero_active_profile_${user.email}`);
-      const relais = (await base44.entities.PointRelais.filter({ gerant_email: user.email }, '-updated_date', 1))[0];
+      let relais = null;
+
+      try {
+        relais = (await base44.entities.PointRelais.filter({ gerant_email: user.email }, '-updated_date', 1))[0];
+      } catch (error) {
+        console.warn('Profil relais indisponible, session conservée:', error);
+      }
+
       if (relais?.validation_admin === 'valide' && !['lecteur', 'voyageur'].includes(manualProfile)) {
         const updates = {
           role: 'relais',
@@ -111,11 +122,9 @@ export default function Bordero({ initialPanel }) {
           relais_validation_status: 'valide',
         };
         activeUser = user.role === 'relais' && user.relais_valide === true ? user : { ...user, ...updates };
-        if (activeUser !== user) {
-          base44.auth.updateMe(updates).then(updated => setCurrentUser(updated || activeUser)).catch(() => setCurrentUser(activeUser));
-        }
+        base44.auth.updateMe(updates).then(updated => mounted && setCurrentUser(updated || activeUser)).catch(() => mounted && setCurrentUser(activeUser));
         setRole('relais');
-        if (!['/stock', '/scanner', '/profils', '/profil', '/aide', '/progression-collecte'].includes(location.pathname)) navigate('/stock', { replace: true });
+        if (location.pathname === '/') navigate('/stock', { replace: true });
       } else {
         const requestedRole = new URLSearchParams(location.search).get('role');
         if (requestedRole === 'voyageur') {
@@ -123,7 +132,7 @@ export default function Bordero({ initialPanel }) {
           activeUser = { ...activeUser, ...updates };
           setRole('voyageur');
           localStorage.setItem(`bordero_role_prompt_seen_${activeUser.email}`, 'true');
-          base44.auth.updateMe(updates).then(updated => setCurrentUser(updated || activeUser)).catch(() => setCurrentUser(activeUser));
+          base44.auth.updateMe(updates).then(updated => mounted && setCurrentUser(updated || activeUser)).catch(() => mounted && setCurrentUser(activeUser));
           navigate('/accueil-voyageur', { replace: true });
         } else if (['lecteur', 'voyageur', 'relais'].includes(manualProfile)) {
           setRole(manualProfile);
@@ -132,18 +141,18 @@ export default function Bordero({ initialPanel }) {
           setRole(user.role);
         }
       }
+
       const sessionKey = activeUser?.email ? `bordero_role_choisi_${activeUser.email}` : '';
       const hasChosenProfile = ['relais', 'voyageur', 'admin', 'admin_secondaire'].includes(activeUser.role)
         || Boolean(sessionKey && sessionStorage.getItem(sessionKey) === 'true');
       setCurrentUser(activeUser);
-      // Le choix de rôle s'affiche à chaque connexion tant qu'aucun rôle n'a été choisi.
-      if (!hasChosenProfile) {
-        setRolePromptOpen(true);
-      }
-    }).catch(() => {});
-  }, []);
+      if (!hasChosenProfile) setRolePromptOpen(true);
+    };
+    loadSessionProfile();
+    return () => { mounted = false; };
+  }, [location.pathname, location.search, navigate]);
 
-  const pathToPanel = { '/catalogue': 'catalogue', '/panier': 'catalogue', '/etagere': 'etagere', '/bibliotheque': 'etagere', '/wishlist': 'wishlist', '/favoris': 'favoris', '/progression-collecte': 'progression-collecte', '/missions': 'missions', '/stock': 'stock', '/Stock': 'stock', '/accueil-voyageur': 'accueil-voyageur', '/scanner': 'scanner', '/profils': 'profils', '/profil': 'profil', '/PanelProfil': 'profil', '/panel-profil': 'profil', '/wallet': 'wallet', '/aide': 'aide' };
+  const pathToPanel = { '/catalogue': 'catalogue', '/recherche': 'catalogue', '/panier': 'catalogue', '/point-relais': 'catalogue', '/choix-point-relais': 'catalogue', '/paiement': 'catalogue', '/etagere': 'etagere', '/mes-commandes': 'etagere', '/bibliotheque': 'etagere', '/wishlist': 'wishlist', '/favoris': 'favoris', '/mes-favoris': 'favoris', '/progression-collecte': 'progression-collecte', '/missions': 'missions', '/stock': 'stock', '/Stock': 'stock', '/accueil-voyageur': 'accueil-voyageur', '/scanner': 'scanner', '/profils': 'profils', '/profil': 'profil', '/mes-adresses': 'profil', '/PanelProfil': 'profil', '/panel-profil': 'profil', '/wallet': 'wallet', '/aide': 'aide' };
   const knownPanels = ['catalogue', 'etagere', 'wishlist', 'favoris', 'progression-collecte', 'missions', 'stock', 'accueil-voyageur', 'scanner', 'profils', 'profil', 'wallet', 'aide'];
   const requestedPanel = pathToPanel[location.pathname] || initialPanel;
   const activePanel = knownPanels.includes(requestedPanel) ? requestedPanel : 'catalogue';

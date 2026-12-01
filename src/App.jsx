@@ -68,11 +68,11 @@ const AuthenticatedApp = () => {
   const { user, isLoading, authError } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const publicRoutes = ['/', '/login', '/Login', '/landing-lecteur', '/LandingLecteur', '/lecteur', '/Lecteur', '/landing-voyageur', '/LandingVoyageur', '/voyageur', '/Voyageur', '/landing-relais', '/LandingRelais', '/LandingRelais/', '/relais', '/Relais'];
-  const isPublicRoute = publicRoutes.includes(location.pathname);
+  const publicRoutes = ['/', '/login', '/Login', '/recherche', '/catalogue', '/panier', '/landing-lecteur', '/LandingLecteur', '/lecteur', '/Lecteur', '/landing-voyageur', '/LandingVoyageur', '/voyageur', '/Voyageur', '/landing-relais', '/LandingRelais', '/LandingRelais/', '/relais', '/Relais'];
+  const isPublicRoute = publicRoutes.includes(location.pathname) || location.pathname.startsWith('/livre/');
   const activeProfileChoice = user?.email ? localStorage.getItem(`bordero_active_profile_${user.email}`) : null;
   const shouldRespectManualProfile = ['lecteur', 'voyageur'].includes(activeProfileChoice);
-  const shouldOpenRelayStock = !shouldRespectManualProfile && user?.role === 'relais' && user?.relais_valide === true && location.pathname !== '/stock' && (location.pathname === '/' || location.pathname === '/catalogue' || isPublicRoute);
+  const shouldOpenRelayStock = !shouldRespectManualProfile && user?.role === 'relais' && user?.relais_valide === true && location.pathname === '/';
 
   useEffect(() => {
     if (!isLoading && shouldOpenRelayStock) {
@@ -80,12 +80,12 @@ const AuthenticatedApp = () => {
     }
   }, [isLoading, shouldOpenRelayStock, navigate]);
 
-  // Show loading spinner while checking app public settings or auth
-  if (isLoading) {
+  // Les routes publiques ne dépendent jamais de la fiche profil ni de la session.
+  if (isLoading && !isPublicRoute) {
     return <RouteSpinner />;
   }
 
-  if (shouldOpenRelayStock) return null;
+  if (!isLoading && shouldOpenRelayStock) return null;
 
   // Handle registered-access errors only after auth loading has finished.
   if (authError?.type === 'user_not_registered' && !isPublicRoute) {
@@ -104,14 +104,17 @@ const AuthenticatedApp = () => {
       >
         <Routes location={location}>
           <Route path="/" element={user ? <Bordero /> : <LandingPresentation />} />
+          {/* Routes publiques : recherche, catalogue et panier consultables sans compte. */}
+          <Route path="/catalogue" element={<Bordero initialPanel="catalogue" />} />
+          <Route path="/recherche" element={<Bordero initialPanel="catalogue" />} />
+          <Route path="/livre/:id" element={<Bordero initialPanel="catalogue" />} />
           {/* Espaces privés : un visiteur non connecté voit l'écran de connexion. */}
-          <Route path="/catalogue" element={<RequireAuth><Bordero initialPanel="catalogue" /></RequireAuth>} />
           <Route path="/etagere" element={<RequireAuth><Bordero initialPanel="etagere" /></RequireAuth>} />
           <Route path="/bibliotheque" element={<RequireAuth><Bordero initialPanel="etagere" /></RequireAuth>} />
           <Route path="/wishlist" element={<RequireAuth><Bordero initialPanel="wishlist" /></RequireAuth>} />
           <Route path="/favoris" element={<RequireAuth><Bordero initialPanel="favoris" /></RequireAuth>} />
           <Route path="/progression-collecte" element={<RequireAuth><Bordero initialPanel="progression-collecte" /></RequireAuth>} />
-          <Route path="/panier" element={<RequireAuth><Bordero initialPanel="catalogue" /></RequireAuth>} />
+          <Route path="/panier" element={<Bordero initialPanel="catalogue" />} />
           <Route path="/missions" element={<RequireAuth><Bordero initialPanel="missions" /></RequireAuth>} />
           <Route path="/accueil-voyageur" element={<RequireAuth><Bordero initialPanel="accueil-voyageur" /></RequireAuth>} />
           <Route path="/stock" element={<RequireAuth><Bordero initialPanel="stock" /></RequireAuth>} />
@@ -119,6 +122,12 @@ const AuthenticatedApp = () => {
           <Route path="/scanner" element={<RequireAuth><Bordero initialPanel="scanner" /></RequireAuth>} />
           <Route path="/profils" element={<RequireAuth><Bordero initialPanel="profils" /></RequireAuth>} />
           <Route path="/profil" element={<RequireAuth><Bordero initialPanel="profil" /></RequireAuth>} />
+          <Route path="/mes-commandes" element={<RequireAuth><Bordero initialPanel="etagere" /></RequireAuth>} />
+          <Route path="/mes-favoris" element={<RequireAuth><Bordero initialPanel="favoris" /></RequireAuth>} />
+          <Route path="/mes-adresses" element={<RequireAuth><Bordero initialPanel="profil" /></RequireAuth>} />
+          <Route path="/point-relais" element={<RequireAuth><Bordero initialPanel="catalogue" /></RequireAuth>} />
+          <Route path="/choix-point-relais" element={<RequireAuth><Bordero initialPanel="catalogue" /></RequireAuth>} />
+          <Route path="/paiement" element={<RequireAuth><Bordero initialPanel="catalogue" /></RequireAuth>} />
           <Route path="/wallet" element={<RequireAuth><Bordero initialPanel="wallet" /></RequireAuth>} />
           <Route path="/aide" element={<RequireAuth><Bordero initialPanel="aide" /></RequireAuth>} />
           {/* Add your page Route elements here */}

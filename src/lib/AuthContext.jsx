@@ -75,12 +75,9 @@ export const AuthProvider = ({ children }) => {
       }
     } catch (error) {
       console.error('Unexpected error:', error);
-      setAuthError({ type: 'unknown', message: error.message || 'An unexpected error occurred' });
-      setUser(null);
-      setIsAuthenticated(false);
-      setAuthChecked(true);
+      setAppPublicSettings({ id: appParams.appId || 'bordero', public_settings: {} });
+      await checkUserAuth();
       setIsLoadingPublicSettings(false);
-      setIsLoadingAuth(false);
     }
   }, [checkUserAuth]);
 

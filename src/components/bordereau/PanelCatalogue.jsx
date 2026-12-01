@@ -14,7 +14,7 @@ import { useBookSearch } from '@/hooks/useBookSearch';
 import { useCart } from '@/lib/CartContext';
 import { toast } from 'sonner';
 import { formatEuro, extractGoogleBookPrice } from '@/lib/bookPricing';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { isValidIsbn, normalizeIsbn } from '@/lib/isbn';
 
 const DEFAULT_BOOKS_BASE = [];
@@ -54,6 +54,8 @@ export default function PanelCatalogue() {
   const [defaultBooks, setDefaultBooks] = useState(DEFAULT_BOOKS_BASE);
   const [catalogueStep, setCatalogueStep] = useState(1);
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const modalParam = searchParams.get('modal');
 
   const setModalParam = (modal) => {
@@ -70,6 +72,12 @@ export default function PanelCatalogue() {
     }
   };
 
+  const closePanier = () => {
+    setPanierOpen(false);
+    clearModalParam('panier');
+    if (location.pathname === '/panier' || location.pathname === '/paiement') navigate('/catalogue', { replace: true });
+  };
+
   useEffect(() => {
     let cancelled = false;
     Promise.all(
@@ -84,9 +92,14 @@ export default function PanelCatalogue() {
   }, []);
 
   useEffect(() => {
-    if (modalParam !== 'panier') setPanierOpen(false);
+    if (location.pathname === '/panier' || location.pathname === '/paiement' || modalParam === 'panier') {
+      setCatalogueStep(3);
+      setPanierOpen(true);
+    } else {
+      setPanierOpen(false);
+    }
     if (modalParam !== 'add-to-cart') setOrderingBook(null);
-  }, [modalParam]);
+  }, [location.pathname, modalParam]);
 
   const handleSearch = (query) => {
     if (!query || query.trim().length < 2) {
@@ -203,7 +216,7 @@ export default function PanelCatalogue() {
         />
       )}
 
-      {panierOpen && <PanierCheckout onClose={() => { setPanierOpen(false); clearModalParam('panier'); }} />}
+      {panierOpen && <PanierCheckout onClose={closePanier} />}
 
       <PullToRefresh onRefresh={handleRefresh}>
         <div>
