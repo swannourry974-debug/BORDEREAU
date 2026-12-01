@@ -57,7 +57,7 @@ export default function LandingVoyageur() {
               Bordero vous propose des missions sur vos routes réelles. Vous transportez des livres, respectez les conditions de validation et recevez une rémunération selon le barème existant.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <button onClick={handleConnect} className="bordero-action-primary px-6 py-3 text-xs">Devenir voyageur</button>
+              <button onClick={handleConnect} className="bordero-action-primary px-6 py-3 text-xs">Mon compte VOYAGEUR</button>
               <a href="#missions" className="bordero-action-secondary px-6 py-3 text-xs">Voir le parcours</a>
             </div>
           </div>
@@ -84,6 +84,24 @@ export default function LandingVoyageur() {
             ))}
           </div>
         </section>
+
+        {!isAuthenticated && (
+          <section className="bordero-card-premium mb-10 p-7 sm:p-8">
+            <p className="bordero-heading-section">Pas encore de compte</p>
+            <h2 className="mt-4 font-heading text-3xl text-bordeaux">Créez votre compte voyageur et acceptez vos premières missions.</h2>
+            <p className="mt-3 font-body text-lg leading-8 text-encre/70">
+              L’inscription est gratuite : déclarez votre trajet, choisissez les livres compatibles et suivez vos gains depuis votre espace voyageur.
+            </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <button onClick={handleConnect} className="bordero-action-primary px-6 py-3 text-xs">
+                Créer mon compte voyageur
+              </button>
+              <Link to="/landing-lecteur" className="bordero-action-secondary px-6 py-3 text-xs">
+                Je viens acheter des livres
+              </Link>
+            </div>
+          </section>
+        )}
       </section>
     </main>
   );
