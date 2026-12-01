@@ -40,7 +40,7 @@ export default function LandingLecteur() {
               Bordero vous aide à trouver des livres, choisir un mode d’acheminement et suivre leur arrivée jusqu’au point relais.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <button onClick={handleConnect} className="bordero-action-primary px-6 py-3 text-xs">Accéder au catalogue</button>
+              <button onClick={handleConnect} className="bordero-action-primary px-6 py-3 text-xs">Mon compte LECTEUR</button>
               <a href="#fonctionnement" className="bordero-action-secondary px-6 py-3 text-xs">Voir les étapes</a>
             </div>
           </div>
