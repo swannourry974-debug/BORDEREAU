@@ -95,10 +95,10 @@ export default function Login() {
           </p>
         </div>
 
-        <form onSubmit={submit} className="bordero-card-premium space-y-4 p-7 sm:p-8">
+        <form onSubmit={submit} className="bordero-readable-auth-form bordero-card-premium space-y-4 p-7 sm:p-8">
           {mode === 'signup' && (
             <label className="block">
-              <span className="mb-1 block font-body text-sm text-encre/70">Nom complet</span>
+              <span className="mb-1 block font-body text-sm text-encre">Nom complet</span>
               <input
                 className={inputClass}
                 value={fullName}
@@ -111,7 +111,7 @@ export default function Login() {
 
           {mode !== 'reset' && (
             <label className="block">
-              <span className="mb-1 block font-body text-sm text-encre/70">Adresse e-mail</span>
+              <span className="mb-1 block font-body text-sm text-encre">Adresse e-mail</span>
               <input
                 type="email"
                 className={inputClass}
@@ -125,7 +125,7 @@ export default function Login() {
 
           {mode !== 'forgot' && (
             <label className="block">
-              <span className="mb-1 block font-body text-sm text-encre/70">
+              <span className="mb-1 block font-body text-sm text-encre">
                 {mode === 'reset' ? 'Nouveau mot de passe' : 'Mot de passe'}
               </span>
               <input
@@ -138,7 +138,7 @@ export default function Login() {
                 required
               />
               {(mode === 'signup' || mode === 'reset') && (
-                <span className="mt-1 block font-body text-xs text-encre/50">
+                <span className="mt-1 block font-body text-xs text-encre/75">
                   8 caractères minimum, avec au moins une lettre et un chiffre.
                 </span>
               )}
@@ -152,7 +152,7 @@ export default function Login() {
             {loading ? 'Un instant…' : title}
           </button>
 
-          <div className="flex flex-col gap-2 pt-2 text-center font-body text-sm text-encre/60">
+          <div className="flex flex-col gap-2 pt-2 text-center font-body text-sm text-encre/85">
             {mode === 'login' && (
               <>
                 <button type="button" onClick={() => setMode('forgot')} className="underline">
