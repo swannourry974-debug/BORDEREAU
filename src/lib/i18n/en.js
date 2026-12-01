@@ -18,6 +18,15 @@ const en = {
   nav_profil: 'Profile',
   nav_wallet: 'Wallet',
   nav_aide: 'Help',
+  nav_accueil_lecteur: 'Reader home',
+  nav_bibliotheque: 'Library',
+  nav_wishlist: 'Wishlist',
+  nav_voyageur: 'Traveler',
+  nav_stock_relais: 'Relay stock',
+  nav_profils_relais: 'Relay profiles',
+  nav_collecte: 'Collect',
+  nav_gains: 'Earnings',
+  nav_admin: 'Admin',
 
   // Catalogue
   catalogue_welcome_eyebrow: 'Hello, Reader',

@@ -18,6 +18,15 @@ const fr = {
   nav_profil: 'Profil',
   nav_wallet: 'Wallet',
   nav_aide: 'Aide',
+  nav_accueil_lecteur: 'Accueil lecteur',
+  nav_bibliotheque: 'Bibliothèque',
+  nav_wishlist: 'Wishlist',
+  nav_voyageur: 'Voyageur',
+  nav_stock_relais: 'Stock relais',
+  nav_profils_relais: 'Profils relais',
+  nav_collecte: 'Collecte',
+  nav_gains: 'Gains',
+  nav_admin: 'Admin',
 
   // Catalogue
   catalogue_welcome_eyebrow: 'Bonjour, Lecteur',

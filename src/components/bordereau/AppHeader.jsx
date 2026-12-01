@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useLang } from '@/lib/LangContext';
+import LanguageMenu from '@/components/shared/LanguageMenu';
 
 const ROOT_PANELS = ['/', '/catalogue', '/etagere', '/progression-collecte', '/missions', '/accueil-voyageur', '/stock'];
 
@@ -67,26 +68,28 @@ export default function AppHeader({ role, roleSwitcherOpen, onToggleRoleSwitcher
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onToggleRoleSwitcher}
-          className="font-ui shrink-0"
-          style={{
-            background: 'var(--bordero-surface-strong)',
-            color: 'var(--bordeaux)',
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: 1.4,
-            textTransform: 'uppercase',
-            padding: '8px 12px',
-            borderRadius: 999,
-            border: '1px solid var(--bordero-line-strong)',
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {roleLabels[role]}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <LanguageMenu />
+          <button
+            type="button"
+            onClick={onToggleRoleSwitcher}
+            className="font-ui shrink-0"
+            style={{
+              background: 'var(--bordero-surface-strong)',
+              color: 'var(--bordeaux)',
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: 1.4,
+              textTransform: 'uppercase',
+              padding: '8px 12px',
+              border: '1px solid var(--bordero-line-strong)',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {roleLabels[role]}
+          </button>
+        </div>
       </div>
     </header>
   );

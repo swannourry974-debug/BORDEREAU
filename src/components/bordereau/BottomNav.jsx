@@ -3,23 +3,25 @@ import {
   Home, Bookmark, Heart, Plane, MapPin, Wallet,
   Package, Camera, BarChart3, Scale, User, Settings,
 } from 'lucide-react';
+import { useLang } from '@/lib/LangContext';
 
 const ITEMS = [
-  { panelId: 'catalogue', Icon: Home, label: 'Catalogue', roles: ['lecteur', 'voyageur', 'relais', 'admin', 'admin_secondaire'] },
-  { panelId: 'etagere', Icon: Bookmark, label: 'Étagère', roles: ['lecteur'] },
-  { panelId: 'wishlist', Icon: Heart, label: 'Envies', roles: ['lecteur'] },
-  { panelId: 'accueil-voyageur', Icon: Plane, label: 'Accueil', roles: ['voyageur'] },
-  { panelId: 'missions', Icon: MapPin, label: 'Missions', roles: ['voyageur'] },
-  { panelId: 'wallet', Icon: Wallet, label: 'Gains', roles: ['voyageur'] },
-  { panelId: 'stock', Icon: Package, label: 'Stock', roles: ['relais'] },
-  { panelId: 'scanner', Icon: Camera, label: 'Scanner', roles: ['relais'] },
-  { panelId: 'profils', Icon: BarChart3, label: 'Profils', roles: ['relais'] },
-  { panelId: 'progression-collecte', Icon: Scale, label: 'Collecte', roles: ['lecteur', 'voyageur', 'relais'] },
-  { panelId: 'profil', Icon: User, label: 'Profil', roles: ['lecteur', 'voyageur', 'relais', 'admin', 'admin_secondaire'] },
-  { panelId: 'admin', Icon: Settings, label: 'Admin', roles: ['admin', 'admin_secondaire'] },
+  { panelId: 'catalogue', Icon: Home, labelKey: 'nav_catalogue', roles: ['lecteur', 'voyageur', 'relais', 'admin', 'admin_secondaire'] },
+  { panelId: 'etagere', Icon: Bookmark, labelKey: 'nav_etagere', roles: ['lecteur'] },
+  { panelId: 'wishlist', Icon: Heart, labelKey: 'nav_wishlist', roles: ['lecteur'] },
+  { panelId: 'accueil-voyageur', Icon: Plane, labelKey: 'nav_accueil', roles: ['voyageur'] },
+  { panelId: 'missions', Icon: MapPin, labelKey: 'nav_missions', roles: ['voyageur'] },
+  { panelId: 'wallet', Icon: Wallet, labelKey: 'nav_gains', roles: ['voyageur'] },
+  { panelId: 'stock', Icon: Package, labelKey: 'nav_stock', roles: ['relais'] },
+  { panelId: 'scanner', Icon: Camera, labelKey: 'nav_scanner', roles: ['relais'] },
+  { panelId: 'profils', Icon: BarChart3, labelKey: 'nav_profils', roles: ['relais'] },
+  { panelId: 'progression-collecte', Icon: Scale, labelKey: 'nav_collecte', roles: ['lecteur', 'voyageur', 'relais'] },
+  { panelId: 'profil', Icon: User, labelKey: 'nav_profil', roles: ['lecteur', 'voyageur', 'relais', 'admin', 'admin_secondaire'] },
+  { panelId: 'admin', Icon: Settings, labelKey: 'nav_admin', roles: ['admin', 'admin_secondaire'] },
 ];
 
 export default function BottomNav({ role, activePanel, onSwitch }) {
+  const { t } = useLang();
   const visibleItems = ITEMS.filter((item) => item.roles.includes(role));
 
   return (
@@ -40,7 +42,7 @@ export default function BottomNav({ role, activePanel, onSwitch }) {
         paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
       }}
     >
-      {visibleItems.map(({ panelId, Icon, label }) => {
+      {visibleItems.map(({ panelId, Icon, labelKey }) => {
         const active = activePanel === panelId;
         return (
           <button
@@ -75,7 +77,7 @@ export default function BottomNav({ role, activePanel, onSwitch }) {
                 whiteSpace: 'nowrap',
               }}
             >
-              {label}
+              {t(labelKey)}
             </span>
           </button>
         );

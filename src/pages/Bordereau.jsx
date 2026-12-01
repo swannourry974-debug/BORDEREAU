@@ -21,6 +21,7 @@ import PanelAide from '../components/aide/PanelAide';
 import PanelProgressionCollecte from '@/components/collecte/PanelProgressionCollecte';
 import AppFooter from '../components/bordereau/AppFooter';
 import { TEST_MODE_OPEN_ALL_PROFILES } from '@/lib/testMode';
+import { useLang } from '@/lib/LangContext';
 
 function SidebarItem({ icon, label, active, onClick, badge }) {
   return (
@@ -74,6 +75,7 @@ function SidebarItem({ icon, label, active, onClick, badge }) {
 export default function Bordero({ initialPanel }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLang();
   const [role, setRole] = useState('lecteur');
   const [currentUser, setCurrentUser] = useState(null);
   const [roleSwitcherOpen, setRoleSwitcherOpen] = useState(false);
@@ -339,18 +341,18 @@ export default function Bordero({ initialPanel }) {
 
           {/* Nav items */}
           <nav style={{ padding: '16px 0' }}>
-            <SidebarItem icon="🏠" label="Accueil lecteur" panelId="catalogue" active={activePanel === 'catalogue'} onClick={() => switchPanel('catalogue')} />
-            <SidebarItem icon="▥" label="Bibliothèque" panelId="etagere" active={activePanel === 'etagere'} onClick={() => switchPanel('etagere')} />
-            <SidebarItem icon="♡" label="Wishlist" panelId="wishlist" active={activePanel === 'wishlist'} onClick={() => switchPanel('wishlist')} />
-            <SidebarItem icon="✈️" label="Voyageur" panelId="accueil-voyageur" active={activePanel === 'accueil-voyageur'} onClick={() => switchPanel('accueil-voyageur')} />
-            <SidebarItem icon="🗺️" label="Missions" panelId="missions" active={activePanel === 'missions'} onClick={() => switchPanel('missions')} />
-            <SidebarItem icon="📷" label="Scanner" panelId="scanner" active={activePanel === 'scanner'} onClick={() => switchPanel('scanner')} />
-            <SidebarItem icon="📦" label="Stock relais" panelId="stock" active={activePanel === 'stock'} onClick={() => switchPanel('stock')} />
-            <SidebarItem icon="📊" label="Profils relais" panelId="profils" active={activePanel === 'profils'} onClick={() => switchPanel('profils')} />
-            <SidebarItem icon="⚖️" label="Collecte" panelId="progression-collecte" active={activePanel === 'progression-collecte'} onClick={() => switchPanel('progression-collecte')} />
-            <SidebarItem icon="👛" label="Wallet" panelId="wallet" active={activePanel === 'wallet'} onClick={() => switchPanel('wallet')} />
-            <SidebarItem icon="👤" label="Profil" panelId="profil" active={activePanel === 'profil'} onClick={() => switchPanel('profil')} />
-            <SidebarItem icon="⌘" label="Admin" panelId="admin" active={false} onClick={() => switchPanel('admin')} />
+            <SidebarItem icon="🏠" label={t('nav_accueil_lecteur')} panelId="catalogue" active={activePanel === 'catalogue'} onClick={() => switchPanel('catalogue')} />
+            <SidebarItem icon="▥" label={t('nav_bibliotheque')} panelId="etagere" active={activePanel === 'etagere'} onClick={() => switchPanel('etagere')} />
+            <SidebarItem icon="♡" label={t('nav_wishlist')} panelId="wishlist" active={activePanel === 'wishlist'} onClick={() => switchPanel('wishlist')} />
+            <SidebarItem icon="✈️" label={t('nav_voyageur')} panelId="accueil-voyageur" active={activePanel === 'accueil-voyageur'} onClick={() => switchPanel('accueil-voyageur')} />
+            <SidebarItem icon="🗺️" label={t('nav_missions')} panelId="missions" active={activePanel === 'missions'} onClick={() => switchPanel('missions')} />
+            <SidebarItem icon="📷" label={t('nav_scanner')} panelId="scanner" active={activePanel === 'scanner'} onClick={() => switchPanel('scanner')} />
+            <SidebarItem icon="📦" label={t('nav_stock_relais')} panelId="stock" active={activePanel === 'stock'} onClick={() => switchPanel('stock')} />
+            <SidebarItem icon="📊" label={t('nav_profils_relais')} panelId="profils" active={activePanel === 'profils'} onClick={() => switchPanel('profils')} />
+            <SidebarItem icon="⚖️" label={t('nav_collecte')} panelId="progression-collecte" active={activePanel === 'progression-collecte'} onClick={() => switchPanel('progression-collecte')} />
+            <SidebarItem icon="👛" label={t('nav_wallet')} panelId="wallet" active={activePanel === 'wallet'} onClick={() => switchPanel('wallet')} />
+            <SidebarItem icon="👤" label={t('nav_profil')} panelId="profil" active={activePanel === 'profil'} onClick={() => switchPanel('profil')} />
+            <SidebarItem icon="⌘" label={t('nav_admin')} panelId="admin" active={false} onClick={() => switchPanel('admin')} />
           </nav>
 
           {/* Footer sidebar */}
