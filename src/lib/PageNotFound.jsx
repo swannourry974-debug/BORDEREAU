@@ -1,7 +1,16 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 
 export default function PageNotFound() {
+  useEffect(() => {
+    const meta = document.createElement('meta');
+    meta.name = 'prerender-status-code';
+    meta.content = '404';
+    document.head.appendChild(meta);
+    return () => meta.remove();
+  }, []);
+
   return (
     <main className="bordero-error-page">
       <div className="bordero-error-sheet">

@@ -111,6 +111,7 @@ const AuthenticatedApp = () => {
           <Route path="/wishlist" element={<RequireAuth><Bordero initialPanel="wishlist" /></RequireAuth>} />
           <Route path="/favoris" element={<RequireAuth><Bordero initialPanel="favoris" /></RequireAuth>} />
           <Route path="/progression-collecte" element={<RequireAuth><Bordero initialPanel="progression-collecte" /></RequireAuth>} />
+          <Route path="/panier" element={<RequireAuth><Bordero initialPanel="catalogue" /></RequireAuth>} />
           <Route path="/missions" element={<RequireAuth><Bordero initialPanel="missions" /></RequireAuth>} />
           <Route path="/accueil-voyageur" element={<RequireAuth><Bordero initialPanel="accueil-voyageur" /></RequireAuth>} />
           <Route path="/stock" element={<RequireAuth><Bordero initialPanel="stock" /></RequireAuth>} />

@@ -29,7 +29,8 @@ export const AuthProvider = ({ children }) => {
       setUser(null);
       setIsAuthenticated(false);
       setAuthChecked(true);
-      if (error.status === 401 || error.status === 403) {
+      const status = error?.status || error?.response?.status;
+      if (status === 401 || status === 403) {
         setAuthError({ type: 'auth_required', message: 'Authentication required' });
       }
     } finally {
@@ -63,25 +64,14 @@ export const AuthProvider = ({ children }) => {
         setIsLoadingPublicSettings(false);
       } catch (appError) {
         console.error('App state check failed:', appError);
-        if (appError.status === 403 && appError.data?.extra_data?.reason) {
-          const reason = appError.data.extra_data.reason;
-          if (reason === 'auth_required') {
-            await checkUserAuth();
-            setIsLoadingPublicSettings(false);
-            return;
-          } else if (reason === 'user_not_registered') {
-            setAuthError({ type: 'user_not_registered', message: 'User not registered for this app' });
-          } else {
-            setAuthError({ type: reason, message: appError.message });
-          }
-        } else {
-          setAuthError({ type: 'unknown', message: appError.message || 'Failed to load app' });
+        setAppPublicSettings({ id: appParams.appId || 'bordero', public_settings: {} });
+        await checkUserAuth();
+        const status = appError?.status || appError?.response?.status;
+        const reason = appError?.data?.extra_data?.reason || appError?.response?.data?.extra_data?.reason;
+        if (status === 403 && reason === 'user_not_registered') {
+          setAuthError({ type: 'user_not_registered', message: 'User not registered for this app' });
         }
-        setUser(null);
-        setIsAuthenticated(false);
-        setAuthChecked(true);
         setIsLoadingPublicSettings(false);
-        setIsLoadingAuth(false);
       }
     } catch (error) {
       console.error('Unexpected error:', error);
