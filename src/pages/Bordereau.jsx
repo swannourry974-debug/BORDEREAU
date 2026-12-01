@@ -132,9 +132,12 @@ export default function Bordero({ initialPanel }) {
           setRole(user.role);
         }
       }
-      const promptSeenKey = activeUser?.email ? `bordero_role_prompt_seen_${activeUser.email}` : '';
+      const activeProfileKey = activeUser?.email ? `bordero_active_profile_${activeUser.email}` : '';
+      const hasChosenProfile = ['relais', 'voyageur', 'admin', 'admin_secondaire'].includes(activeUser.role)
+        || Boolean(activeProfileKey && localStorage.getItem(activeProfileKey));
       setCurrentUser(activeUser);
-      if (!activeUser.role_prompt_seen && !['relais', 'voyageur'].includes(activeUser.role) && localStorage.getItem(promptSeenKey) !== 'true') {
+      // Choix de rôle visible après chaque connexion tant qu'aucun profil n'est choisi.
+      if (!hasChosenProfile) {
         setRolePromptOpen(true);
       }
     }).catch(() => {});

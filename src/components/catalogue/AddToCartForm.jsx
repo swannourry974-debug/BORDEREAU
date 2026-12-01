@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import SectionTitle from '@/components/shared/SectionTitle';
 import CouponButton from '@/components/shared/CouponButton';
@@ -55,6 +56,7 @@ function buildCountries(relays) {
 }
 
 export default function AddToCartForm({ book, initialTransit = 'express', onItemAdded, onClose }) {
+  const navigate = useNavigate();
   const { addItem, items } = useCart();
   const [countries, setCountries] = useState([]);
   const [loadingRelays, setLoadingRelays] = useState(false);
@@ -139,6 +141,13 @@ export default function AddToCartForm({ book, initialTransit = 'express', onItem
           className="overflow-hidden"
         >
           <div className="mb-5 relative p-5" style={{ background: 'var(--bordero-surface-strong)', border: '1px solid var(--bordero-line)', borderRadius: 'var(--bordero-radius-md)', boxShadow: 'var(--bordero-shadow-paper)' }}>
+            <button
+              onClick={() => navigate('/')}
+              className="font-ui text-[10px] font-bold tracking-[1.5px] uppercase mb-3 bg-transparent border-none p-0 cursor-pointer"
+              style={{ color: 'var(--bordeaux)' }}
+            >
+              ← Retour à l’accueil
+            </button>
             <div className="flex justify-between items-start gap-4 mb-4">
               <div>
                 <div className="font-ui text-[10px] font-bold tracking-[2px] uppercase" style={{ color: 'var(--encre-douce)' }}>Choisir la livraison</div>
