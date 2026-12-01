@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
@@ -12,6 +12,7 @@ import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CartProvider } from '@/lib/CartContext';
 import { LangProvider } from '@/lib/LangContext';
+import { clearAuthRedirectGuard, recordAuthRedirect } from '@/lib/authRedirectGuard';
 // Add page imports here
 import Bordero from './pages/Bordero.jsx';
 import LandingLecteur from './pages/LandingLecteur';
@@ -23,6 +24,29 @@ import AdminDashboard from './pages/AdminDashboard';
 import Login from './pages/Login';
 
 const RouteSpinner = () => <WaitScreen label="On ouvre le carnet…" />;
+
+const AuthLoopFallback = ({ target }) => {
+  const navigate = useNavigate();
+  const reconnect = () => {
+    clearAuthRedirectGuard();
+    navigate('/login', { replace: true, state: { from: target } });
+  };
+
+  return (
+    <main className="bordero-shell min-h-screen px-5 py-10 text-encre sm:px-8">
+      <div className="mx-auto max-w-xl bordero-card-premium p-7 sm:p-10 text-center">
+        <p className="bordero-heading-section">Connexion interrompue</p>
+        <h1 className="mt-4 font-heading text-4xl text-bordeaux sm:text-5xl">On a stoppé une boucle de connexion.</h1>
+        <p className="mt-4 font-body text-xl leading-8 text-encre/70">
+          Votre session n'a pas pu être confirmée après plusieurs redirections. Reconnectez-vous une seule fois pour reprendre le parcours demandé.
+        </p>
+        <button type="button" onClick={reconnect} className="bordero-action-primary mt-8 px-6 py-3 text-xs">
+          Se reconnecter
+        </button>
+      </div>
+    </main>
+  );
+};
 
 // Écran affiché aux visiteurs non connectés sur un espace privé.
 // Avant, l'application entière s'affichait sans compte (données bloquées côté serveur, mais parcours faux).
@@ -57,15 +81,21 @@ const LoginGate = () => {
 };
 
 const RequireAuth = ({ children }) => {
-  const { user, isLoadingAuth, isLoadingPublicSettings } = useAuth();
+  const { user, isLoading } = useAuth();
+  const location = useLocation();
 
-  if (isLoadingPublicSettings || isLoadingAuth) return <RouteSpinner />;
-  if (!user) return <LoginGate />;
+  if (isLoading) return <RouteSpinner />;
+  if (!user) {
+    const target = `${location.pathname}${location.search}${location.hash}`;
+    const guard = recordAuthRedirect(target);
+    if (guard.blocked) return <AuthLoopFallback target={location} />;
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
   return children;
 };
 
 const AuthenticatedApp = () => {
-  const { user, isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { user, isLoading, authError } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const publicRoutes = ['/', '/login', '/Login', '/landing-lecteur', '/LandingLecteur', '/lecteur', '/Lecteur', '/landing-voyageur', '/LandingVoyageur', '/voyageur', '/Voyageur', '/landing-relais', '/LandingRelais', '/LandingRelais/', '/relais', '/Relais'];
@@ -75,25 +105,21 @@ const AuthenticatedApp = () => {
   const shouldOpenRelayStock = !shouldRespectManualProfile && user?.role === 'relais' && user?.relais_valide === true && location.pathname !== '/stock' && (location.pathname === '/' || location.pathname === '/catalogue' || isPublicRoute);
 
   useEffect(() => {
-    if (!isLoadingPublicSettings && !isLoadingAuth && shouldOpenRelayStock) {
+    if (!isLoading && shouldOpenRelayStock) {
       navigate('/stock', { replace: true });
     }
-  }, [isLoadingPublicSettings, isLoadingAuth, shouldOpenRelayStock, navigate]);
+  }, [isLoading, shouldOpenRelayStock, navigate]);
 
   // Show loading spinner while checking app public settings or auth
-  if (isLoadingPublicSettings || isLoadingAuth) {
+  if (isLoading) {
     return <RouteSpinner />;
   }
 
   if (shouldOpenRelayStock) return null;
 
-  // Handle authentication errors
-  if (authError && !isPublicRoute) {
-    if (authError.type === 'user_not_registered') {
-      return <UserNotRegisteredError />;
-    } else if (authError.type === 'auth_required') {
-      return <LandingPresentation />;
-    }
+  // Handle registered-access errors only after auth loading has finished.
+  if (authError?.type === 'user_not_registered' && !isPublicRoute) {
+    return <UserNotRegisteredError />;
   }
 
   // Render the main app

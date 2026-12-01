@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { clearAuthRedirectGuard } from '@/lib/authRedirectGuard';
 
 const inputClass =
   'w-full border border-encre/20 bg-creme px-4 py-3 font-body text-base text-encre outline-none focus:border-bordeaux';
@@ -22,11 +23,24 @@ const safeRedirectTarget = (raw) => {
   }
 };
 
+const locationTarget = (from) => {
+  if (!from) return '';
+  if (typeof from === 'string') return from;
+  return `${from.pathname || ''}${from.search || ''}${from.hash || ''}`;
+};
+
+const loginTarget = (raw) => {
+  const target = safeRedirectTarget(raw);
+  return target === '/login' || target.startsWith('/login?') ? '/catalogue' : target;
+};
+
 export default function Login() {
   const [params] = useSearchParams();
-  const fromUrl = safeRedirectTarget(params.get('from_url'));
+  const location = useLocation();
+  const navigate = useNavigate();
+  const fromUrl = loginTarget(locationTarget(location.state?.from) || params.get('from_url') || '/catalogue');
   const resetToken = params.get('reset');
-  const { user, checkUserAuth } = useAuth();
+  const { user, isLoading, checkUserAuth } = useAuth();
 
   const [mode, setMode] = useState(resetToken ? 'reset' : 'login');
   const [email, setEmail] = useState('');
@@ -37,8 +51,16 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (user && !resetToken) window.location.replace(fromUrl);
-  }, [user, fromUrl, resetToken]);
+    if (!isLoading && user && !resetToken) {
+      clearAuthRedirectGuard();
+      navigate(fromUrl, { replace: true });
+    }
+  }, [isLoading, user, fromUrl, resetToken, navigate]);
+
+  const continueWithPlatformLogin = () => {
+    clearAuthRedirectGuard();
+    base44.auth.redirectToLogin(fromUrl);
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -49,13 +71,15 @@ export default function Login() {
       if (mode === 'login') {
         await base44.auth.login(email, password);
         await checkUserAuth();
-        window.location.replace(fromUrl);
+        clearAuthRedirectGuard();
+        navigate(fromUrl, { replace: true });
         return;
       }
       if (mode === 'signup') {
         await base44.auth.signup({ email, password, full_name: fullName });
         await checkUserAuth();
-        window.location.replace(fromUrl);
+        clearAuthRedirectGuard();
+        navigate(fromUrl, { replace: true });
         return;
       }
       if (mode === 'forgot') {
@@ -66,7 +90,8 @@ export default function Login() {
       if (mode === 'reset') {
         await base44.auth.resetPassword(resetToken, password);
         await checkUserAuth();
-        window.location.replace('/');
+        clearAuthRedirectGuard();
+        navigate('/', { replace: true });
       }
     } catch (submitError) {
       setError(submitError?.message || 'Une erreur est survenue.');
@@ -96,6 +121,20 @@ export default function Login() {
         </div>
 
         <form onSubmit={submit} className="bordero-readable-auth-form bordero-card-premium space-y-4 p-7 sm:p-8">
+          {!resetToken && (
+            <button type="button" onClick={continueWithPlatformLogin} className="bordero-action-primary w-full px-6 py-3 text-xs">
+              Continuer avec Google ou e-mail sécurisé
+            </button>
+          )}
+
+          {!resetToken && mode === 'login' && (
+            <div className="flex items-center gap-3 text-center font-ui text-[10px] font-bold uppercase tracking-[0.18em] text-encre/45">
+              <span className="h-px flex-1 bg-bordeaux/20" />
+              <span>ou</span>
+              <span className="h-px flex-1 bg-bordeaux/20" />
+            </div>
+          )}
+
           {mode === 'signup' && (
             <label className="block">
               <span className="mb-1 block font-body text-sm text-encre">Nom complet</span>

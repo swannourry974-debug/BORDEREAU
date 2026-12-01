@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 
 const steps = [
@@ -18,7 +17,7 @@ export default function LandingLecteur() {
       navigate('/catalogue');
       return;
     }
-    base44.auth.redirectToLogin(window.location.origin + '/?role=lecteur');
+    navigate('/login', { state: { from: { pathname: '/catalogue', search: '?role=lecteur' } } });
   };
 
   return (

@@ -77,7 +77,7 @@ export default function LandingRelais() {
       navigate('/stock');
       return;
     }
-    base44.auth.redirectToLogin(window.location.href);
+    navigate('/login', { state: { from: { pathname: '/landing-relais', search: window.location.search } } });
   };
 
   const updateField = (field, value) => setForm(prev => ({ ...prev, [field]: value }));

@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 
 const missionSteps = [
@@ -18,7 +17,7 @@ export default function LandingVoyageur() {
       navigate('/accueil-voyageur');
       return;
     }
-    base44.auth.redirectToLogin(window.location.origin + '/?role=voyageur');
+    navigate('/login', { state: { from: { pathname: '/accueil-voyageur', search: '?role=voyageur' } } });
   };
 
   return (

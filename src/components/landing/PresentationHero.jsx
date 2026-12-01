@@ -1,9 +1,9 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
+import { Link, useNavigate } from 'react-router-dom';
 
 export default function PresentationHero() {
-  const login = () => base44.auth.redirectToLogin('/catalogue');
+  const navigate = useNavigate();
+  const login = () => navigate('/login', { state: { from: { pathname: '/catalogue' } } });
 
   return (
     <section className="relative flex min-h-screen items-center justify-center overflow-hidden py-16 sm:py-20">

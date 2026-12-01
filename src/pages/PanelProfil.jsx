@@ -5,6 +5,7 @@ import VoyageurDestinationCard from '@/components/profil/VoyageurDestinationCard
 import VoyageurFinanceRubriques from '@/components/profil/VoyageurFinanceRubriques';
 import LangSwitcher from '@/components/shared/LangSwitcher';
 import { useLang } from '@/lib/LangContext';
+import { useAuth } from '@/lib/AuthContext';
 
 const DISTINCTIONS = [
   { id: 'petit_courrier', emoji: '📬', key: 'distinction_petit_courrier', seuil: 1 },
@@ -14,6 +15,7 @@ const DISTINCTIONS = [
 
 export default function PanelProfil() {
   const { t } = useLang();
+  const { user: authUser, logout } = useAuth();
   const [user, setUser] = useState(null);
   const [missionsLivrees, setMissionsLivrees] = useState(0);
   const [missionsEnCours, setMissionsEnCours] = useState([]);
@@ -27,7 +29,8 @@ export default function PanelProfil() {
   const [destinationMessage, setDestinationMessage] = useState('');
 
   useEffect(() => {
-    base44.auth.me().then(async (u) => {
+    const loadProfile = async () => {
+      const u = authUser || await base44.auth.me();
       setUser(u);
       if (!u) return;
       setRelaisForm({
@@ -42,8 +45,9 @@ export default function PanelProfil() {
       ]);
       setMissionsLivrees(livrees.length);
       setMissionsEnCours((toutesMissions || []).filter(m => ['acceptee', 'engagee'].includes(m.statut)));
-    }).catch(() => {});
-  }, []);
+    };
+    loadProfile().catch(() => {});
+  }, [authUser]);
 
   const sectionStyle = {
     background: 'var(--papier)',
@@ -53,7 +57,7 @@ export default function PanelProfil() {
     boxShadow: '3px 3px 0 rgba(26,16,8,0.10)',
   };
 
-  const handleLogout = () => base44.auth.logout('/');
+  const handleLogout = () => logout(true);
 
   const handleDestinationSave = async (destination) => {
     setDestinationSaving(true);
