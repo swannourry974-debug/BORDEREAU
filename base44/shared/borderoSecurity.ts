@@ -8,15 +8,18 @@ export function assertFormatCoherent(livreType, format) {
   return getFormatLivre(livreType) === format;
 }
 
-const MIN_SECRET_LENGTH = 24;
+const MIN_SECRET_LENGTH = 16;
 
 // Secret privé dédié à la signature des jetons Bordero.
 // Aucun repli : sans secret correctement configuré, la génération et la
 // validation des jetons doivent échouer explicitement.
 export function requireQrSecret(secrets) {
   const secret = String(secrets.get('BORDERO_QR_SECRET') || '').trim();
+  if (!secret) {
+    throw new Error('Configuration de sécurité Bordero incomplète : secret BORDERO_QR_SECRET absent.');
+  }
   if (secret.length < MIN_SECRET_LENGTH) {
-    throw new Error('Configuration de sécurité Bordero incomplète : secret BORDERO_QR_SECRET absent ou trop court.');
+    throw new Error(`Configuration de sécurité Bordero incomplète : le secret BORDERO_QR_SECRET doit contenir au moins ${MIN_SECRET_LENGTH} caractères.`);
   }
   return secret;
 }
