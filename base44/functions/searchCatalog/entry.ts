@@ -19,8 +19,7 @@ function rankBooks(books, tokens, norm) {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
-    if (!user) return Response.json({ error: 'Authentification requise' }, { status: 401 });
+    // Recherche publique : le catalogue est consultable sans compte.
     const body = await req.json().catch(() => ({}));
     const query = String(body.query || '').trim();
     const pageSize = Math.max(1, Math.min(Number(body.pageSize || body.limit || 20), 50));

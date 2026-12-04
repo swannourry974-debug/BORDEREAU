@@ -55,12 +55,20 @@ export function useBookSearch() {
     setError(null);
 
     try {
-      const catalogRes = await base44.functions.invoke('searchCatalog', { query: query.trim(), pageSize: 20, suggestions: 5 });
-      const catalogBooks = [
-        ...(catalogRes.data?.main ? [catalogRes.data.main] : []),
-        ...(catalogRes.data?.suggestions || []),
-        ...((catalogRes.data?.items || []).filter(item => item.id !== catalogRes.data?.main?.id)),
-      ];
+      // Le catalogue Bordero reste la première source ; s'il est indisponible,
+      // la recherche continue sur les sources publiques au lieu d'échouer.
+      let catalogBooks = [];
+      try {
+        const catalogRes = await base44.functions.invoke('searchCatalog', { query: query.trim(), pageSize: 20, suggestions: 5 });
+        catalogBooks = [
+          ...(catalogRes.data?.main ? [catalogRes.data.main] : []),
+          ...(catalogRes.data?.suggestions || []),
+          ...((catalogRes.data?.items || []).filter(item => item.id !== catalogRes.data?.main?.id)),
+        ];
+      } catch (catalogError) {
+        catalogBooks = [];
+      }
+
       if (catalogBooks.length > 0) {
         const seen = new Set();
         setResults(catalogBooks.filter(item => {
@@ -172,10 +180,6 @@ export function useBookSearch() {
 
       setResults(merged.sort((a, b) => b._score - a._score).slice(0, 12));
     } catch (e) {
-      if (e?.response?.status === 401) {
-        base44.auth.redirectToLogin(window.location.pathname + window.location.search);
-        return;
-      }
       if (e.name === 'AbortError') return; // requête annulée volontairement
       // Message d'erreur lisible par l'utilisateur selon le type de problème
       if (!navigator.onLine) {

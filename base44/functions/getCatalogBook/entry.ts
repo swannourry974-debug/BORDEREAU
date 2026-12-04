@@ -12,8 +12,7 @@ async function enrichAuthorFromOpenLibrary(isbn13) {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
-    if (!user) return Response.json({ error: 'Authentification requise' }, { status: 401 });
+    // Fiche livre publique : consultable sans compte.
     const body = await req.json().catch(() => ({}));
     const id = String(body.id || '').trim();
     const productIdentifier = String(body.product_identifier || '').trim();
