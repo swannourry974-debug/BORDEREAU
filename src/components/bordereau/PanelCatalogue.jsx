@@ -36,9 +36,9 @@ async function fetchGooglePriceByIsbn(isbn) {
     const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}&maxResults=1&langRestrict=fr`);
     const data = await res.json();
     const price = extractGoogleBookPrice(data?.items?.[0]?.saleInfo || {});
-    return price.available ? price : { value: 0, label: 'Livre remboursé sur justificatif', available: false, source: 'livraison_seule' };
+    return price.available ? price : { value: 0, label: 'Prix non communiqué', available: false, source: 'livraison_seule' };
   } catch {
-    return { value: 0, label: 'Livre remboursé sur justificatif', available: false, source: 'livraison_seule' };
+    return { value: 0, label: 'Prix non communiqué', available: false, source: 'livraison_seule' };
   }
 }
 

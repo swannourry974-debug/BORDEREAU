@@ -228,23 +228,22 @@ export default function AddToCartForm({ book, initialTransit = 'express', onItem
             <div className="border-t-[1.5px] border-dashed border-foreground/30 pt-[14px] mt-[14px]">
               <div className="space-y-2 font-typewriter text-[11px] tracking-[1.2px]">
                 <div className="flex justify-between gap-4"><span>Destination</span><strong className="text-right">{destinationLabel}</strong></div>
-                <div className="flex justify-between"><span>{book?.source === 'catalog' ? 'Prix du livre catalogue' : 'Prix du livre Google'}</span><strong>{prixLivreARembourser ? 'Indisponible' : formatEuro(prixLivre)}</strong></div>
-                <div className="flex justify-between"><span>Livraison Bordero <span className="text-[#2d6a2d]">(gain estimé {comparative.savings.toFixed(0)} €)</span></span><strong>{formatEuro(prixLivraison)}</strong></div>
-                {prixLivreARembourser && <div className="font-fell italic text-[11px] tracking-normal text-foreground/55">Prix Google indisponible : le livre sera régularisé sur justificatif.</div>}
+                <div className="flex justify-between"><span>Prix du livre{book?.source === 'catalog' ? ' catalogue' : book?.source === 'google' ? ' Google' : ''}</span><strong>{prixLivreInfo.available ? formatEuro(prixLivre) : 'Non communiqué'}</strong></div>
+                <div className="flex justify-between"><span>+ Livraison Bordero</span><strong>{formatEuro(prixLivraison)}</strong></div>
               </div>
               <div className="flex justify-between items-center mt-[14px]">
                 <div>
-                  <div className="text-[11px] tracking-[1.5px] uppercase font-typewriter">Total séquestre</div>
-                  <div className="text-[9px] text-foreground/40 mt-[2px] italic font-fell">Livre + livraison, libéré selon validation</div>
+                  <div className="text-[11px] tracking-[1.5px] uppercase font-typewriter">= Total à payer</div>
+                  <div className="text-[9px] text-foreground/40 mt-[2px] italic font-fell">Prix du livre + prix de la livraison</div>
                 </div>
                 <div className="font-serif text-[28px] font-bold text-bordeaux">{formatEuro(prixVal)}</div>
               </div>
-            </div>
-
-            <div className="mt-3 bg-[#fff7ed] border border-[#C2410C]/40 px-3 py-2 text-[11px] text-encre">
-              <div className="font-typewriter uppercase tracking-[1.5px] text-[#C2410C] mb-1">Gain comparatif</div>
-              <div className="font-fell italic leading-relaxed">
-                Économie estimée de <strong>{comparative.savings.toFixed(0)} €</strong> sur la livraison vs la solution classique la moins chère pour {comparative.destination}.
+              <div className="mt-3 flex justify-between items-center border-t border-dashed border-foreground/20 pt-3 font-typewriter text-[11px] tracking-[1.2px]">
+                <span>Estimation de gains</span>
+                <strong className="text-[#2d6a2d]">{formatEuro(comparative.savings)}</strong>
+              </div>
+              <div className="font-fell italic text-[11px] leading-relaxed text-foreground/55 mt-1">
+                Économie estimée sur la livraison vs la solution classique la moins chère pour {comparative.destination}.
               </div>
             </div>
 

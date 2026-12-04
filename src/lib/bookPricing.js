@@ -12,7 +12,7 @@ export function extractGoogleBookPrice(saleInfo = {}) {
 
   return {
     value: canCharge ? amount : 0,
-    label: canCharge ? formatEuro(amount) : 'Livre remboursé sur justificatif',
+    label: canCharge ? formatEuro(amount) : 'Prix non communiqué',
     available: canCharge,
     source: canCharge ? 'google' : 'livraison_seule',
   };
@@ -34,7 +34,7 @@ export function getBookPriceInfo(book = {}) {
 
   return {
     value: 0,
-    label: 'Livre remboursé sur justificatif',
+    label: 'Prix non communiqué',
     available: false,
     source: 'livraison_seule',
   };

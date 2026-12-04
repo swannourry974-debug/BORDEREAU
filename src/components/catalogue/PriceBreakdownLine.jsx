@@ -6,7 +6,7 @@ export default function PriceBreakdownLine({ book, bookPrice, deliveryPrice = 0,
   const priceInfo = getBookPriceInfo(book || { prixLivre: bookPrice, prixLivreDisponible: Number(bookPrice) > 0, prixLivreSource: Number(bookPrice) > 0 ? 'google' : 'livraison_seule' });
   const delivery = Number(deliveryPrice || 0);
   const comparative = getComparativeSavings(destination, delivery);
-  const bookLabel = priceInfo.available ? formatEuro(priceInfo.value) : 'prix Google indisponible';
+  const bookLabel = priceInfo.available ? formatEuro(priceInfo.value) : 'prix non communiqué';
 
   if (delivery <= 0) {
     return (
