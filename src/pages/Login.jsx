@@ -66,6 +66,12 @@ export default function Login() {
     event.preventDefault();
     setError('');
     setMessage('');
+    // L'authentification est gérée par la plateforme : si le client n'expose
+    // pas login/signup, on passe par l'écran de connexion officiel.
+    if (typeof base44.auth.login !== 'function') {
+      continueWithPlatformLogin();
+      return;
+    }
     setLoading(true);
     try {
       if (mode === 'login') {

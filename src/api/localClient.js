@@ -46,8 +46,12 @@ async function request(path, { method = 'GET', body, headers = {}, raw = false }
   }
 
   if (!response.ok) {
-    const message = (payload && payload.error) || `Erreur ${response.status}`;
-    throw new ApiError(message, response.status, payload);
+    const raw = payload && (payload.error ?? payload.message ?? payload.detail);
+    const message =
+      typeof raw === 'string'
+        ? raw
+        : (raw && (raw.message || raw.detail || raw.code)) || `Erreur ${response.status}`;
+    throw new ApiError(String(message), response.status, payload);
   }
   return payload;
 }
