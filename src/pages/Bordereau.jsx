@@ -12,6 +12,7 @@ import PanelStock from '../components/bordereau/PanelStockReal';
 import PanelAccueilVoyageur from '../components/voyageur/PanelAccueilVoyageur';
 import PanelScannerVoyageur from '../components/voyageur/PanelScannerVoyageur';
 import PanelScanner from '../components/relais/PanelScannerReal';
+import PanelScannerLecteur from '../components/lecteur/PanelScannerLecteur';
 import PanelProfils from '../components/relais/PanelProfils';
 import RelaisAccessNotice from '../components/relais/RelaisAccessNotice';
 import PanelProfil from './PanelProfil';
@@ -141,8 +142,42 @@ export default function Bordero({ initialPanel }) {
 
   const pathToPanel = { '/catalogue': 'catalogue', '/etagere': 'etagere', '/bibliotheque': 'etagere', '/wishlist': 'wishlist', '/favoris': 'favoris', '/progression-collecte': 'progression-collecte', '/missions': 'missions', '/stock': 'stock', '/Stock': 'stock', '/accueil-voyageur': 'accueil-voyageur', '/scanner': 'scanner', '/profils': 'profils', '/profil': 'profil', '/PanelProfil': 'profil', '/panel-profil': 'profil', '/wallet': 'wallet', '/aide': 'aide' };
   const knownPanels = ['catalogue', 'etagere', 'wishlist', 'favoris', 'progression-collecte', 'missions', 'stock', 'accueil-voyageur', 'scanner', 'profils', 'profil', 'wallet', 'aide'];
+  const NAV_BY_ROLE = {
+    lecteur: [
+      { icon: '🏠', label: 'Catalogue', panel: 'catalogue' },
+      { icon: '▥', label: 'Bibliothèque', panel: 'etagere' },
+      { icon: '♡', label: 'Carnet d’envies', panel: 'wishlist' },
+      { icon: '📷', label: 'Scanner', panel: 'scanner' },
+      { icon: '⚖️', label: 'Collecte', panel: 'progression-collecte' },
+      { icon: '👛', label: 'Wallet', panel: 'wallet' },
+      { icon: '👤', label: 'Profil', panel: 'profil' },
+    ],
+    voyageur: [
+      { icon: '✈️', label: 'Accueil voyageur', panel: 'accueil-voyageur' },
+      { icon: '🗺️', label: 'Missions', panel: 'missions' },
+      { icon: '📷', label: 'Scanner', panel: 'scanner' },
+      { icon: '🏠', label: 'Catalogue', panel: 'catalogue' },
+      { icon: '⚖️', label: 'Collecte', panel: 'progression-collecte' },
+      { icon: '👛', label: 'Gains', panel: 'wallet' },
+      { icon: '👤', label: 'Profil', panel: 'profil' },
+    ],
+    relais: [
+      { icon: '📦', label: 'Stock relais', panel: 'stock' },
+      { icon: '📷', label: 'Scanner', panel: 'scanner' },
+      { icon: '📊', label: 'Profils relais', panel: 'profils' },
+      { icon: '⚖️', label: 'Collecte', panel: 'progression-collecte' },
+      { icon: '👤', label: 'Profil', panel: 'profil' },
+      { icon: '❔', label: 'Aide', panel: 'aide' },
+    ],
+    admin: [
+      { icon: '🏠', label: 'Catalogue', panel: 'catalogue' },
+      { icon: '📷', label: 'Scanner', panel: 'scanner' },
+      { icon: '👤', label: 'Profil', panel: 'profil' },
+    ],
+  };
   const requestedPanel = pathToPanel[location.pathname] || initialPanel;
   const activePanel = knownPanels.includes(requestedPanel) ? requestedPanel : 'catalogue';
+  const navItems = NAV_BY_ROLE[role] || NAV_BY_ROLE.lecteur;
   const isRelaisValidated = TEST_MODE_OPEN_ALL_PROFILES || currentUser?.role === 'admin' || (currentUser?.role === 'relais' && currentUser?.relais_valide === true);
   const isRelaisPanel = (role === 'relais' || TEST_MODE_OPEN_ALL_PROFILES) && ['stock', 'scanner', 'profils'].includes(activePanel);
 
@@ -338,20 +373,21 @@ export default function Bordero({ initialPanel }) {
             3 Mai 2026<br />Paris → le Monde
           </div>
 
-          {/* Nav items */}
+          {/* Nav items — filtrés selon le rôle actif */}
           <nav style={{ padding: '16px 0' }}>
-            <SidebarItem icon="🏠" label="Accueil lecteur" panelId="catalogue" active={activePanel === 'catalogue'} onClick={() => switchPanel('catalogue')} />
-            <SidebarItem icon="▥" label="Bibliothèque" panelId="etagere" active={activePanel === 'etagere'} onClick={() => switchPanel('etagere')} />
-            <SidebarItem icon="♡" label="Wishlist" panelId="wishlist" active={activePanel === 'wishlist'} onClick={() => switchPanel('wishlist')} />
-            <SidebarItem icon="✈️" label="Voyageur" panelId="accueil-voyageur" active={activePanel === 'accueil-voyageur'} onClick={() => switchPanel('accueil-voyageur')} />
-            <SidebarItem icon="🗺️" label="Missions" panelId="missions" active={activePanel === 'missions'} onClick={() => switchPanel('missions')} />
-            <SidebarItem icon="📷" label="Scanner" panelId="scanner" active={activePanel === 'scanner'} onClick={() => switchPanel('scanner')} />
-            <SidebarItem icon="📦" label="Stock relais" panelId="stock" active={activePanel === 'stock'} onClick={() => switchPanel('stock')} />
-            <SidebarItem icon="📊" label="Profils relais" panelId="profils" active={activePanel === 'profils'} onClick={() => switchPanel('profils')} />
-            <SidebarItem icon="⚖️" label="Collecte" panelId="progression-collecte" active={activePanel === 'progression-collecte'} onClick={() => switchPanel('progression-collecte')} />
-            <SidebarItem icon="👛" label="Wallet" panelId="wallet" active={activePanel === 'wallet'} onClick={() => switchPanel('wallet')} />
-            <SidebarItem icon="👤" label="Profil" panelId="profil" active={activePanel === 'profil'} onClick={() => switchPanel('profil')} />
-            <SidebarItem icon="⌘" label="Admin" panelId="admin" active={false} onClick={() => switchPanel('admin')} />
+            {navItems.map((item) => (
+              <SidebarItem
+                key={item.panel}
+                icon={item.icon}
+                label={item.label}
+                panelId={item.panel}
+                active={activePanel === item.panel}
+                onClick={() => switchPanel(item.panel)}
+              />
+            ))}
+            {(role === 'admin' || role === 'admin_secondaire') && (
+              <SidebarItem icon="⌘" label="Console admin" panelId="admin" active={false} onClick={() => switchPanel('admin')} />
+            )}
           </nav>
 
           {/* Footer sidebar */}
@@ -384,10 +420,21 @@ export default function Bordero({ initialPanel }) {
             {['etagere', 'wishlist', 'favoris'].includes(activePanel) && <PanelEtagere initialTab={activePanel === 'wishlist' ? 'wishlist' : activePanel === 'favoris' ? 'favoris' : 'bibliotheque'} />}
             {activePanel === 'accueil-voyageur' && <PanelAccueilVoyageur />}
             {activePanel === 'missions' && <PanelMissions />}
-            {activePanel === 'scanner' && role === 'voyageur' && <PanelScannerVoyageur />}
-            {isRelaisPanel && !isRelaisValidated && <RelaisAccessNotice status={currentUser?.relais_validation_status} onBack={() => switchPanel('profil')} />}
+            {activePanel === 'scanner' && (
+              role === 'lecteur' ? (
+                <PanelScannerLecteur />
+              ) : role === 'voyageur' ? (
+                <PanelScannerVoyageur />
+              ) : isRelaisValidated ? (
+                <PanelScanner />
+              ) : (
+                <RelaisAccessNotice status={currentUser?.relais_validation_status} onBack={() => switchPanel('profil')} />
+              )
+            )}
+            {isRelaisPanel && !isRelaisValidated && ['stock', 'profils'].includes(activePanel) && (
+              <RelaisAccessNotice status={currentUser?.relais_validation_status} onBack={() => switchPanel('profil')} />
+            )}
             {activePanel === 'stock' && isRelaisValidated && <PanelStock />}
-            {activePanel === 'scanner' && (role === 'relais' || (TEST_MODE_OPEN_ALL_PROFILES && role !== 'voyageur')) && isRelaisValidated && <PanelScanner />}
             {activePanel === 'profils' && isRelaisValidated && <PanelProfils />}
             {activePanel === 'profil' && <PanelProfil />}
             {activePanel === 'progression-collecte' && <PanelProgressionCollecte role={role} currentUser={currentUser} />}

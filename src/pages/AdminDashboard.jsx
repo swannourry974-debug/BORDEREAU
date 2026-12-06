@@ -8,6 +8,7 @@ import { TEST_MODE_OPEN_ALL_PROFILES } from '@/lib/testMode';
 
 const TABS = [
   { id: 'dashboard', label: 'Accueil' },
+  { id: 'scanner', label: 'Scanner colis' },
   { id: 'validation-relais', label: 'Validation relais' },
   { id: 'validation-voyageurs', label: 'Validation voyageurs' },
   { id: 'activite', label: "Activité de l'appli" },

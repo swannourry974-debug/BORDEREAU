@@ -2,7 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { X } from 'lucide-react';
 
-export default function QrScannerModal({ onScan, onClose }) {
+export default function QrScannerModal({
+  onScan,
+  onClose,
+  eyebrow = 'Bordero · Relais',
+  title = 'Scanner un bordero',
+  hint = 'Pointez la caméra vers le QR code du colis ou importez une photo d’ISBN.',
+}) {
   const scannerRef = useRef(null);
   const fileScannerRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -112,10 +118,10 @@ export default function QrScannerModal({ onScan, onClose }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <div>
             <div style={{ color: '#FDFCF0', fontFamily: 'Special Elite, monospace', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', opacity: 0.6 }}>
-              Bordero · Relais
+              {eyebrow}
             </div>
             <div style={{ color: '#FDFCF0', fontFamily: 'Playfair Display, serif', fontSize: 22, fontWeight: 700, marginTop: 2 }}>
-              Scanner un bordero
+              {title}
             </div>
           </div>
           <button onClick={handleClose} style={{ color: '#FDFCF0', opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer', padding: 8 }}>
@@ -200,7 +206,7 @@ export default function QrScannerModal({ onScan, onClose }) {
         {!error && !manualMode && (
           <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
             <div style={{ color: 'rgba(253,252,240,0.5)', fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, textAlign: 'center', letterSpacing: 1 }}>
-              Pointez la caméra vers le QR code du colis ou importez une photo d’ISBN.
+              {hint}
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button onClick={() => fileInputRef.current?.click()} disabled={photoLoading} style={{

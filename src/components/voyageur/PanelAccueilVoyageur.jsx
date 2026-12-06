@@ -4,6 +4,7 @@ import { SectionTitle, PerfoStrip } from '@/components/bordereau/shared';
 import VoyageurStatsCard from './VoyageurStatsCard';
 import MissionAnnouncementList from './MissionAnnouncementList';
 import LangSwitcher from '@/components/shared/LangSwitcher';
+import { PAPER, EYEBROW, PILL } from '@/components/scan/ScanKit';
 
 export default function PanelAccueilVoyageur() {
   const [user, setUser] = useState(null);
@@ -34,14 +35,32 @@ export default function PanelAccueilVoyageur() {
 
   return (
     <div>
-      <div style={{ marginBottom: 20 }}>
-        <div className="font-playfair" style={{ fontSize: 22, fontWeight: 700, color: 'var(--encre)' }}>
-          Bonjour {user?.full_name?.split(' ')[0] || 'Voyageur'} ✦
+      <header style={{ ...PAPER, padding: '18px 20px', marginBottom: 16, position: 'relative', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={EYEBROW}>Espace voyageur</div>
+            <h1 className="bordero-title" style={{ fontSize: 'clamp(21px, 4vw, 27px)', lineHeight: 1.15, margin: '6px 0 0' }}>
+              Bonjour {user?.full_name?.split(' ')[0] || 'Voyageur'}
+            </h1>
+            <p className="bordero-copy" style={{ fontSize: 14, fontStyle: 'italic', margin: '4px 0 0' }}>
+              Annonces anonymes, niveau et livres en route.
+            </p>
+          </div>
+          <span aria-hidden="true" style={{ fontSize: 34, lineHeight: 1, opacity: 0.2, color: 'var(--bordeaux)' }}>✈️</span>
         </div>
-        <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 13, color: 'rgba(26,16,8,0.5)', marginTop: 2 }}>
-          Annonces anonymes, niveau et livres en route
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+          <span style={PILL}>En cours <strong style={{ fontFamily: "'Playfair Display', serif", fontSize: 12 }}>{livresEnCours.length}</strong></span>
+          <span style={{ ...PILL, borderColor: 'var(--statut-valide)', color: 'var(--statut-valide)' }}>Livrés <strong style={{ fontFamily: "'Playfair Display', serif", fontSize: 12 }}>{livresLivres.length}</strong></span>
+          <span style={PILL}>Annonces <strong style={{ fontFamily: "'Playfair Display', serif", fontSize: 12 }}>{annonces.length}</strong></span>
         </div>
-      </div>
+        <a
+          href="/scanner"
+          className="bordero-action-primary"
+          style={{ display: 'inline-flex', width: '100%', padding: '12px 18px', marginTop: 12, fontSize: 11, textDecoration: 'none' }}
+        >
+          📷 Scanner un livre
+        </a>
+      </header>
 
       <MissionAnnouncementList title="Annonces ouvertes récentes" missions={annonces} emptyText="Aucune annonce pour l’instant." />
       <MissionAnnouncementList title="Livres en route" missions={livresEnCours} grouped emptyText="Aucune annonce pour l’instant." />

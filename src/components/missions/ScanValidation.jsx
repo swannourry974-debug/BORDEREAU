@@ -3,8 +3,10 @@ import { base44 } from '@/api/base44Client';
 import { BtnCoupon } from '../bordereau/shared';
 import ISBNScanner from '../catalogue/ISBNScanner';
 
+const ETAPES = ['isbn', 'ticket', 'confirming'];
+
 // Simule un scan de code-barres ISBN via caméra (input file fallback)
-export default function ScanValidation({ mission, onValidated, onClose }) {
+export default function ScanValidation({ mission, commandeId, onValidated, onClose }) {
   const [step, setStep] = useState('isbn'); // isbn | ticket | confirming | done
   const [isbn, setIsbn] = useState('');
   const [showScanner, setShowScanner] = useState(false);
@@ -14,6 +16,10 @@ export default function ScanValidation({ mission, onValidated, onClose }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const ticketRef = useRef();
+
+  // Commande identifiée par le scan : on ne valide jamais une commande trouvée par titre.
+  const targetCommandeId = commandeId || mission?._commandeId || mission?.commande_id || '';
+  const etapeCourante = step === 'done' ? ETAPES.length - 1 : Math.max(0, ETAPES.indexOf(step));
 
   const handleIsbnSubmit = () => {
     if (!isbn.trim()) { setError('Veuillez saisir ou scanner l\'ISBN'); return; }
@@ -38,13 +44,20 @@ export default function ScanValidation({ mission, onValidated, onClose }) {
     const montantTicket = Number(String(ticketAmount).replace(',', '.')) || 0;
     if (montantTicket <= 0) { setLoading(false); setError('Veuillez saisir le montant du ticket de caisse'); return; }
 
+    let commande = null;
+    if (targetCommandeId) {
+      commande = await base44.entities.Commande.get(targetCommandeId).catch(() => null);
+      if (!commande) {
+        setLoading(false);
+        setError('Commande introuvable : relancez le scan de l’ISBN ou du code colis.');
+        return;
+      }
+    }
+
     // Upload privé du ticket
     const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: ticketFile });
 
-    // Cherche la commande liée à cette mission ou crée un enregistrement temporaire
-    // On crée une commande de validation si elle n'existe pas encore
-    const commandes = await base44.entities.Commande.filter({ livre_titre: mission.livre });
-    const commande = commandes[0];
+    const voyageurEmail = (await base44.auth.me())?.email;
 
     if (commande) {
       const prixAttendu = Number(commande.prix_livre_neuf || 0);
@@ -57,7 +70,7 @@ export default function ScanValidation({ mission, onValidated, onClose }) {
         ecart_prix_ticket: ecartPrix,
         alerte_prix_livre: alertePrix ? `Écart ticket ${ecartPrix.toFixed(2)} € par rapport au prix Google.` : '',
         scan_valide_par_voyageur: true,
-        voyageur_email: (await base44.auth.me())?.email,
+        voyageur_email: voyageurEmail,
         validation_admin: alertePrix ? 'en_attente' : 'validee',
         statut: 'payee',
       });
@@ -75,7 +88,7 @@ export default function ScanValidation({ mission, onValidated, onClose }) {
         ecart_prix_ticket: 0,
         alerte_prix_livre: 'Prix Google indisponible : remboursement achat à régulariser sur justificatif.',
         scan_valide_par_voyageur: true,
-        voyageur_email: (await base44.auth.me())?.email,
+        voyageur_email: voyageurEmail,
         validation_admin: 'en_attente',
         statut: 'en_transit',
       });
@@ -114,8 +127,8 @@ export default function ScanValidation({ mission, onValidated, onClose }) {
 
         {/* Étapes */}
         <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
-          {['isbn', 'ticket', 'confirming', 'done'].slice(0,3).map((s, i) => (
-            <div key={s} style={{ flex: 1, height: 3, background: step === 'isbn' && i === 0 ? 'var(--bordeaux)' : step === 'ticket' && i <= 1 ? 'var(--bordeaux)' : (step === 'confirming' || step === 'done') && i <= 2 ? 'var(--bordeaux)' : 'hsl(var(--border))' }} />
+          {ETAPES.map((etape, index) => (
+            <div key={etape} style={{ flex: 1, height: 3, background: index <= etapeCourante ? 'var(--bordeaux)' : 'hsl(var(--border))' }} />
           ))}
         </div>
 

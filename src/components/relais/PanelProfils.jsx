@@ -1,26 +1,30 @@
 import React from 'react';
 import ProfilsTableau from './ProfilsTableau';
+import { PAPER, EYEBROW, PILL, ScanRule } from '@/components/scan/ScanKit';
 
 export default function PanelProfils() {
   return (
     <div>
-      {/* Header */}
-      <div style={{
-        background: 'var(--bordeaux)', color: 'var(--creme)',
-        padding: '18px 20px', marginBottom: 24, position: 'relative', overflow: 'hidden'
-      }}>
-        <span style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 60, opacity: 0.1 }}>📊</span>
-        <div style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', opacity: 0.7, marginBottom: 6, fontFamily: 'Special Elite, monospace' }}>
-          Point Relais · Statistiques
+      <header style={{ ...PAPER, padding: '18px 20px', marginBottom: 16, position: 'relative', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={EYEBROW}>Point relais · Statistiques</div>
+            <h1 className="bordero-title" style={{ fontSize: 'clamp(20px, 4vw, 26px)', lineHeight: 1.15, margin: '6px 0 0' }}>
+              Profils lecteurs
+            </h1>
+            <p className="bordero-copy" style={{ fontSize: 14, fontStyle: 'italic', margin: '4px 0 0' }}>
+              Suivi des commandes, des retraits et des pénalités par période.
+            </p>
+          </div>
+          <span aria-hidden="true" style={{ fontSize: 34, lineHeight: 1, opacity: 0.18, color: 'var(--bordeaux)' }}>📊</span>
         </div>
-        <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>
-          Profils lecteurs
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+          <span style={PILL}>Comptoir</span>
+          <span style={PILL}>Retraits</span>
+          <span style={PILL}>Pénalités</span>
         </div>
-        <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, opacity: 0.75, marginTop: 6 }}>
-          Suivi des commandes par période
-        </div>
-      </div>
-
+      </header>
+      <ScanRule label="Tableau des profils" />
       <ProfilsTableau />
     </div>
   );

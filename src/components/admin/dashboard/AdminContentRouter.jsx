@@ -10,10 +10,12 @@ import ValidationPointsRelais from '@/components/admin/ValidationPointsRelais';
 import AdminValidationVoyageurs from '@/components/admin/AdminValidationVoyageurs';
 import AdminDossierCanvas from '@/components/admin/dossier/AdminDossierCanvas';
 import AdminCatalogueSync from '@/components/admin/AdminCatalogueSync';
+import AdminScannerColis from '@/components/admin/AdminScannerColis';
 import AdminHomeDashboard from './AdminHomeDashboard';
 
 export default function AdminContentRouter(props) {
   if (props.activeTab === 'dashboard') return <AdminHomeDashboard {...props.homeProps} />;
+  if (props.activeTab === 'scanner') return <AdminScannerColis />;
   if (props.activeTab === 'activite') return <AdminActivityApp />;
   if (props.activeTab === 'analytics') return <AdminAnalyticsBehavior />;
   if (props.activeTab === 'villes') return <AdminAchatsVilles />;
