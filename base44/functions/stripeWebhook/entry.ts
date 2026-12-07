@@ -1,13 +1,15 @@
 /**
  * stripeWebhook — Webhook Stripe pour confirmer les commandes après paiement réel
  *
- * Écoute l'événement checkout.session.completed.
+ * Écoute checkout.session.completed et checkout.session.async_payment_succeeded.
  * Crée la Commande en base et met son statut à "payee" de manière fiable,
  * indépendamment de la redirection navigateur (qui peut échouer si l'onglet est fermé).
+ * Une session clôturée sans encaissement (SEPA, prélèvement) est ignorée : la
+ * commande n'est créée qu'au paiement effectif.
  *
  * À enregistrer dans le Dashboard Stripe :
  *   URL : https://bordero.base44.app/api/functions/stripeWebhook
- *   Événements : checkout.session.completed
+ *   Événements : checkout.session.completed, checkout.session.async_payment_succeeded
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import Stripe from 'npm:stripe@14.21.0';

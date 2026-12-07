@@ -213,7 +213,7 @@ export async function createEntity(ctx: EntityContext, entity: string, input: un
   if (entity === 'User') throw new HttpError('Création de compte via /api/auth/signup', 400);
 
   const raw = (input ?? {}) as Record_;
-  const guarded = guardWrite(entity, ctx.user, raw, 'create');
+  const guarded = guardWrite(entity, ctx.user, raw, 'create', { service: ctx.service });
   if (guarded.blocked.length && !ctx.service) {
     throw new HttpError(`Champs interdits : ${guarded.blocked.join(', ')}`, 403);
   }
@@ -257,7 +257,10 @@ export async function updateEntity(ctx: EntityContext, entity: string, id: strin
   const existing = withMeta(row);
   if (!allowedByRule(entity, 'update', existing, ctx)) throw new HttpError('Modification non autorisée', 403);
 
-  const guarded = guardWrite(entity, ctx.user, (input ?? {}) as Record_, 'update');
+  const guarded = guardWrite(entity, ctx.user, (input ?? {}) as Record_, 'update', {
+    service: ctx.service,
+    current: existing,
+  });
   if (guarded.blocked.length && !ctx.service) {
     throw new HttpError(`Champs réservés au serveur : ${guarded.blocked.join(', ')}`, 403);
   }

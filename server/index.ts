@@ -55,8 +55,29 @@ class Failure extends Error {
   }
 }
 
+// La page et l'API partagent la même origine : une CSP stricte empêche qu'un
+// fichier déposé ou un contenu injecté exécute du script avec la session de
+// l'utilisateur. Seuls les styles inline (React) et les dépendances réellement
+// chargées par le navigateur (polices, couvertures, Google Books/Open Library)
+// sont autorisés.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https://www.googleapis.com https://openlibrary.org https://covers.openlibrary.org",
+  "media-src 'self' blob:",
+  "worker-src 'self' blob:",
+].join('; ');
+
 function securityHeaders(response: Response): Response {
   const headers = new Headers(response.headers);
+  headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -362,8 +383,13 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (!path.startsWith('/api/')) {
     if (!env.ASSETS) return json({ error: 'Non trouvé' }, 404);
     const asset = await env.ASSETS.fetch(request);
-    if (asset.status !== 404) return asset;
-    return env.ASSETS.fetch(new Request(new URL('/index.html', url.origin), request));
+    if (asset.status !== 404) {
+      // Seule la page reçoit les en-têtes de sécurité : les fichiers statiques
+      // gardent leur cache (une CSP sur une image ou un bundle n'apporte rien).
+      const isDocument = (asset.headers.get('Content-Type') ?? '').includes('text/html');
+      return isDocument ? securityHeaders(asset) : asset;
+    }
+    return securityHeaders(await env.ASSETS.fetch(new Request(new URL('/index.html', url.origin), request)));
   }
 
   if (method === 'OPTIONS') {

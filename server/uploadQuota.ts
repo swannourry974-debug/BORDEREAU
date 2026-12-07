@@ -19,7 +19,7 @@ const DAY = 86_400_000;
 
 export interface QuotaDecision {
   allowed: boolean;
-  state: UploadQuotaState;
+  state?: UploadQuotaState;
   message?: string;
   status?: number;
 }
@@ -28,8 +28,12 @@ export function emptyState(now: number): UploadQuotaState {
   return { count: 0, countSince: now, bytes: 0, bytesSince: now };
 }
 
-/** Décide d'un envoi et renvoie l'état suivant ; fonction pure, donc testable. */
-export function decideUpload(state: UploadQuotaState, size: number, now: number): QuotaDecision {
+/** Décide d'un envoi sur un état connu ; fonction pure, donc testable. */
+export function decideUpload(
+  state: UploadQuotaState,
+  size: number,
+  now: number,
+): QuotaDecision & { state: UploadQuotaState } {
   let next = { ...state };
   if (now - next.countSince >= HOUR) next = { ...next, count: 0, countSince: now };
   if (now - next.bytesSince >= DAY) next = { ...next, bytes: 0, bytesSince: now };
@@ -59,42 +63,93 @@ export function decideUpload(state: UploadQuotaState, size: number, now: number)
   return { allowed: true, state: { ...next, count: next.count + 1, bytes: next.bytes + size } };
 }
 
+// Réservation atomique : une seule instruction, dont la clause WHERE porte les
+// deux plafonds. Deux envois simultanés du même compte sont donc sérialisés par
+// SQLite, et celui qui dépasse le plafond ne modifie aucune ligne (changes = 0).
+// Paramètres, dans l'ordre : userId, puis (now, size, now) pour l'insertion,
+// (now, heure) pour un compteur remis à zéro, etc.
+const RESERVE_SQL = `
+INSERT INTO upload_quota (user_id, count, count_since, bytes, bytes_since)
+VALUES (?, 1, ?, ?, ?)
+ON CONFLICT(user_id) DO UPDATE SET
+  count       = CASE WHEN ? - count_since >= ? THEN 1 ELSE count + 1 END,
+  count_since = CASE WHEN ? - count_since >= ? THEN ? ELSE count_since END,
+  bytes       = CASE WHEN ? - bytes_since >= ? THEN ? ELSE bytes + ? END,
+  bytes_since = CASE WHEN ? - bytes_since >= ? THEN ? ELSE bytes_since END
+WHERE (CASE WHEN ? - count_since >= ? THEN 0 ELSE count END) < ?
+  AND (CASE WHEN ? - bytes_since >= ? THEN 0 ELSE bytes END) + ? <= ?`;
+
 interface QuotaDb {
   first<T>(sql: string, ...params: unknown[]): Promise<T | null>;
-  run(sql: string, ...params: unknown[]): Promise<void>;
+  run(sql: string, ...params: unknown[]): Promise<number>;
 }
 
-function parseState(raw: unknown): UploadQuotaState | null {
-  if (typeof raw !== 'string' || !raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as Partial<UploadQuotaState>;
-    const numbers = [parsed.count, parsed.countSince, parsed.bytes, parsed.bytesSince];
-    if (numbers.some((value) => !Number.isFinite(Number(value)))) return null;
-    return {
-      count: Number(parsed.count),
-      countSince: Number(parsed.countSince),
-      bytes: Number(parsed.bytes),
-      bytesSince: Number(parsed.bytesSince),
-    };
-  } catch {
-    return null;
-  }
+interface QuotaRow {
+  count: number;
+  count_since: number;
+  bytes: number;
+  bytes_since: number;
 }
 
-/** Réserve la place d'un fichier ; l'état n'est écrit que si l'envoi est accepté. */
+function stateOf(row: QuotaRow | null, now: number): UploadQuotaState {
+  if (!row) return emptyState(now);
+  return {
+    count: Number(row.count) || 0,
+    countSince: Number(row.count_since) || now,
+    bytes: Number(row.bytes) || 0,
+    bytesSince: Number(row.bytes_since) || now,
+  };
+}
+
+/** Réserve la place d'un fichier ; l'état n'évolue que si l'envoi est accepté. */
 export async function reserveUpload(
   db: QuotaDb,
   userId: string,
   size: number,
   now = Date.now(),
 ): Promise<QuotaDecision> {
-  const row = await db.first<{ state: string }>('SELECT state FROM upload_usage WHERE user_id = ?', userId);
-  const decision = decideUpload(parseState(row?.state) ?? emptyState(now), size, now);
-  if (!decision.allowed) return decision;
-  await db.run(
-    'INSERT INTO upload_usage (user_id, state) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET state = excluded.state',
+  // Vérifications sans effet de bord (taille, fichier vide) avant la base.
+  const basic = decideUpload(emptyState(now), size, now);
+  if (!basic.allowed) return basic;
+
+  const changed = await db.run(
+    RESERVE_SQL,
     userId,
-    JSON.stringify(decision.state),
+    now,
+    size,
+    now,
+    now,
+    HOUR,
+    now,
+    HOUR,
+    now,
+    now,
+    DAY,
+    size,
+    size,
+    now,
+    DAY,
+    now,
+    now,
+    HOUR,
+    UPLOAD_LIMITS.maxFilesPerHour,
+    now,
+    DAY,
+    size,
+    UPLOAD_LIMITS.maxBytesPerDay,
   );
-  return decision;
+  if (changed > 0) return { allowed: true };
+
+  // Refus : on relit l'état pour expliquer lequel des deux plafonds bloque.
+  const row = await db.first<QuotaRow>(
+    'SELECT count, count_since, bytes, bytes_since FROM upload_quota WHERE user_id = ?',
+    userId,
+  );
+  const retry = decideUpload(stateOf(row, now), size, now);
+  return {
+    allowed: false,
+    state: retry.state,
+    message: retry.message ?? "Quota d'envoi atteint.",
+    status: retry.status ?? 429,
+  };
 }

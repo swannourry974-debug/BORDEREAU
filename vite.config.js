@@ -29,7 +29,10 @@ export default defineConfig({
       legacySDKImports: process.env.BASE44_LEGACY_SDK_IMPORTS === 'true',
       hmrNotifier: true,
       navigationNotifier: true,
-      analyticsTracker: true,
+      // Le traceur Base44 injecte un script inline qui ne sert plus à rien :
+      // le backend autonome répond 204 à /api/app-logs. Le retirer permet une
+      // CSP sans 'unsafe-inline' côté scripts.
+      analyticsTracker: false,
       visualEditAgent: true
     }),
     react(),

@@ -14,7 +14,7 @@
     "server:build": "node scripts/gen-server.mjs && node scripts/build-server.mjs",
     "server:dev": "node scripts/gen-server.mjs && node scripts/build-server.mjs && node scripts/dev-server.mjs",
     "build:all": "vite build && npm run server:build",
-    "test": "node scripts/build-tests.mjs && node --test \"tests-build/*.test.mjs\""
+    "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.63",

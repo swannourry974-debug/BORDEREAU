@@ -1,20 +1,20 @@
-// Compile les tests TypeScript en JS avant `node --test`.
-// Les modules du serveur s'importent entre eux sans extension, ce que Node
-// n'accepte pas en ESM : le bundle d'esbuild règle la résolution pour les tests.
+// Lance les tests : compile chaque tests/*.test.ts avec esbuild dans un dossier
+// temporaire, puis exécute `node --test` dessus.
+//
+// Le bundle est nécessaire car les modules du serveur s'importent entre eux sans
+// extension et les fonctions base44 utilisent des spécificateurs `npm:`. La
+// sortie va hors du dépôt : sous Windows, un dossier de build à la racine peut
+// rester verrouillé (EPERM) et bloquer les exécutions suivantes.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { build } from 'esbuild';
 
 const root = path.resolve(import.meta.dirname, '..');
 const testsDir = path.join(root, 'tests');
-// Hors node_modules : `node --test` ignore ce dossier lors de la découverte.
-const outDir = path.join(root, 'tests-build');
+const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bordero-tests-'));
 
-fs.rmSync(outDir, { recursive: true, force: true });
-fs.mkdirSync(outDir, { recursive: true });
-
-// Mêmes alias que le build du Worker : les fonctions base44 importent leur SDK
-// et Stripe via des spécificateurs `npm:` que seule cette résolution connaît.
 const localSdk = path.join(root, 'server', 'base44-sdk.ts');
 const localStripe = path.join(root, 'server', 'stripe.ts');
 const localRuntime = path.join(root, 'server', 'base44-runtime.ts');
@@ -31,10 +31,12 @@ const aliasNpm = {
 };
 
 const entries = fs.readdirSync(testsDir).filter((name) => name.endsWith('.test.ts'));
+const compiled = [];
 for (const entry of entries) {
+  const outfile = path.join(outDir, entry.replace(/\.ts$/, '.mjs'));
   await build({
     entryPoints: [path.join(testsDir, entry)],
-    outfile: path.join(outDir, entry.replace(/\.ts$/, '.mjs')),
+    outfile,
     bundle: true,
     format: 'esm',
     platform: 'neutral',
@@ -49,6 +51,13 @@ if (!globalThis.Deno.serve) globalThis.Deno.serve = function (h) { globalThis.__
     },
     logLevel: 'warning',
   });
+  compiled.push(outfile);
 }
 
-console.log(`${entries.length} fichier(s) de test compilé(s) dans .tests-build/`);
+const result = spawnSync(process.execPath, ['--test', ...compiled], { stdio: 'inherit' });
+try {
+  fs.rmSync(outDir, { recursive: true, force: true });
+} catch {
+  // Dossier temporaire : le système le nettoiera.
+}
+process.exit(result.status ?? 1);

@@ -35,5 +35,4 @@ base44/.app.jsonc
 # Backend local (données, sessions, fichiers)
 .data/
 server-dist/
-tests-build/
 .tests-build/

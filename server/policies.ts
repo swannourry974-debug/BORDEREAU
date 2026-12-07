@@ -96,6 +96,18 @@ export function filterSelfUserPatch(
   return { patch: clean, rejected };
 }
 
+/**
+ * Un rattachement relais n'est honoré que si le PointRelais est validé et porte
+ * l'e-mail du compte. Le champ `point_relais_id` du profil n'est qu'un cache
+ * administré : seul ce contrôle ouvre l'accès aux commandes du relais.
+ */
+export function relayLinkIsVerified(user: SessionUser, relay: Record<string, unknown> | null): boolean {
+  if (!relay) return false;
+  const gerant = String(relay.gerant_email ?? '').trim().toLowerCase();
+  const email = String(user.email ?? '').trim().toLowerCase();
+  return !!gerant && gerant === email && relay.validation_admin === 'valide';
+}
+
 /** Champs d'un utilisateur visibles par un autre utilisateur. */
 export function projectUser(user: Record<string, unknown>, viewer: SessionUser | null): Record<string, unknown> {
   const isSelf = !!viewer && viewer.id === user.id;
@@ -161,20 +173,29 @@ export interface WriteCheck {
   revalidate: boolean;
 }
 
+export interface GuardOptions {
+  /** Écriture du serveur (asServiceRole) : elle n'est pas filtrée. */
+  service?: boolean;
+  /** Document actuel, pour décider d'un changement de statut autorisé. */
+  current?: Record<string, unknown>;
+}
+
 /** Assainit une écriture selon le rôle de l'appelant. */
 export function guardWrite(
   entity: string,
   user: SessionUser | null,
   patch: Record<string, unknown>,
   mode: 'create' | 'update',
+  options: GuardOptions = {},
 ): WriteCheck {
-  if (isAdmin(user)) return { patch, blocked: [], revalidate: false };
+  if (options.service || isAdmin(user)) return { patch, blocked: [], revalidate: false };
 
   const adminOnly = new Set(ADMIN_ONLY_FIELDS[entity] ?? []);
   const revalidateFields = REVALIDATE_ON_CHANGE[entity] ?? [];
   const out: Record<string, unknown> = {};
   const blocked: string[] = [];
   let revalidate = false;
+  const current = options.current ?? {};
 
   for (const [key, value] of Object.entries(patch)) {
     if (key === 'id' || key === 'created_date' || key === 'updated_date' || key === 'created_by' || key === 'created_by_id') {
@@ -183,6 +204,18 @@ export function guardWrite(
     if (adminOnly.has(key)) {
       blocked.push(key);
       continue;
+    }
+    // Le statut « payee » n'est posé que par le webhook Stripe. Seule exception
+    // hors serveur : un voyageur qui valide en boutique l'achat d'une commande
+    // express qui lui a été attribuée, jamais une commande qu'il a créée.
+    if (entity === 'Commande' && key === 'statut' && value === 'payee' && mode === 'update') {
+      const assigned = String(current.voyageur_email ?? '').toLowerCase() === String(user?.email ?? '').toLowerCase();
+      const ownOrder = !!current.created_by_id && current.created_by_id === user?.id;
+      const validVoyageur = user?.role === 'voyageur' && assigned && !ownOrder && current.mode_livraison === 'express';
+      if (!validVoyageur) {
+        blocked.push(key);
+        continue;
+      }
     }
     const revalidating = revalidateFields.some((re) => re.test(key));
     if (revalidating) {
