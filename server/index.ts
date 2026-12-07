@@ -41,6 +41,8 @@ import { filterSelfUserPatch, isAdmin } from './policies';
 import { FUNCTIONS } from './generated/functions';
 import { bindFunctionContext } from './sdk';
 import { sendMail } from './mail';
+import { detectFileType, inlineDisposition, safeBaseName } from './uploads';
+import { reserveUpload } from './uploadQuota';
 import type { Env, SessionUser } from './types';
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
@@ -53,8 +55,29 @@ class Failure extends Error {
   }
 }
 
+// La page et l'API partagent la même origine : une CSP stricte empêche qu'un
+// fichier déposé ou un contenu injecté exécute du script avec la session de
+// l'utilisateur. Seuls les styles inline (React) et les dépendances réellement
+// chargées par le navigateur (polices, couvertures, Google Books/Open Library)
+// sont autorisés.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https://www.googleapis.com https://openlibrary.org https://covers.openlibrary.org",
+  "media-src 'self' blob:",
+  "worker-src 'self' blob:",
+].join('; ');
+
 function securityHeaders(response: Response): Response {
   const headers = new Headers(response.headers);
+  headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -317,6 +340,13 @@ async function handleEntities(db: DB, request: Request, method: string, parts: s
   return null;
 }
 
+/** Propriétaire d'une clé privée (`private/<userId>/<fichier>`). Null pour les
+ *  fichiers déposés avant ce rangement : leur propriétaire est inconnu. */
+function privateOwner(key: string): string | null {
+  const [owner, ...rest] = key.slice('private/'.length).split('/');
+  return rest.length > 0 ? owner : null;
+}
+
 async function handleFiles(db: DB, env: Env, request: Request, parts: string[]): Promise<Response | null> {
   if (parts[0] !== 'files') return null;
   const key = parts.slice(1).join('/');
@@ -324,15 +354,21 @@ async function handleFiles(db: DB, env: Env, request: Request, parts: string[]):
   if (key.startsWith('private/')) {
     const user = await userFromRequest(db, request);
     if (!user) return json({ error: 'Connexion requise' }, 401);
+    // Un justificatif n'appartient qu'à son déposant ; l'administration garde
+    // l'accès pour les contrôles, y compris sur les fichiers sans propriétaire.
+    if (!isAdmin(user) && privateOwner(key) !== user.id) return json({ error: 'Accès refusé' }, 403);
   }
   if (!env.FILES) return json({ error: 'Stockage non configuré' }, 501);
   const object = await env.FILES.get(key);
   if (!object) return json({ error: 'Fichier introuvable' }, 404);
+  const contentType = object.httpMetadata?.contentType ?? 'application/octet-stream';
   return new Response(object.body, {
     headers: {
-      'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream',
+      'Content-Type': contentType,
       'Cache-Control': key.startsWith('private/') ? 'private, no-store' : 'public, max-age=3600',
-      'Content-Disposition': 'inline',
+      // Seules les images s'affichent en ligne : tout le reste est téléchargé,
+      // sinon un fichier déposé avant ce correctif s'exécuterait dans l'origine.
+      'Content-Disposition': inlineDisposition(contentType),
     },
   });
 }
@@ -347,8 +383,13 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (!path.startsWith('/api/')) {
     if (!env.ASSETS) return json({ error: 'Non trouvé' }, 404);
     const asset = await env.ASSETS.fetch(request);
-    if (asset.status !== 404) return asset;
-    return env.ASSETS.fetch(new Request(new URL('/index.html', url.origin), request));
+    if (asset.status !== 404) {
+      // Seule la page reçoit les en-têtes de sécurité : les fichiers statiques
+      // gardent leur cache (une CSP sur une image ou un bundle n'apporte rien).
+      const isDocument = (asset.headers.get('Content-Type') ?? '').includes('text/html');
+      return isDocument ? securityHeaders(asset) : asset;
+    }
+    return securityHeaders(await env.ASSETS.fetch(new Request(new URL('/index.html', url.origin), request)));
   }
 
   if (method === 'OPTIONS') {
@@ -401,12 +442,20 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const form = await request.formData();
     const file = form.get('file');
     if (!(file instanceof File)) throw new Failure('Fichier manquant', 400);
-    if (file.size > 15 * 1024 * 1024) throw new Failure('Fichier trop volumineux (15 Mo max).', 413);
     const isPrivate = url.searchParams.get('private') === '1';
-    const safeName = String(file.name || 'fichier').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
-    const key = `${isPrivate ? 'private' : 'public'}/${newId()}-${safeName}`;
-    await env.FILES.put(key, await file.arrayBuffer(), {
-      httpMetadata: { contentType: file.type || 'application/octet-stream' },
+    // Le type est déduit du contenu, jamais du `file.type` envoyé par le navigateur.
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const detected = detectFileType(bytes, file.name);
+    if (!detected) {
+      throw new Failure('Format non autorisé : images (JPEG, PNG, GIF, WebP, AVIF), PDF, TXT et EML uniquement.', 415);
+    }
+    // Plafond par compte : vérifié après le type pour ne pas consommer de quota
+    // sur un fichier de toute façon refusé.
+    const quota = await reserveUpload(database, user.id, bytes.length);
+    if (!quota.allowed) throw new Failure(quota.message ?? 'Quota d’envoi atteint.', quota.status ?? 429);
+    const key = `${isPrivate ? `private/${user.id}` : 'public'}/${newId()}-${safeBaseName(file.name)}.${detected.ext}`;
+    await env.FILES.put(key, bytes, {
+      httpMetadata: { contentType: detected.mime },
     });
     await audit(database, user.email, 'storage.upload', null, key);
     return securityHeaders(json({ file_url: `/api/files/${key}`, file_uri: `r2://${key}` }));
