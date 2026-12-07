@@ -1,18 +1,73 @@
 import React from 'react';
-import { formatDate, formatMoney, LIBRARY_COLORS } from './libraryUtils';
+import { formatDate, formatMoney } from './libraryUtils';
+
+const PAPER = {
+  background: 'var(--bordero-surface)',
+  border: '1px dashed var(--bordero-line-strong)',
+  borderRadius: 'var(--bordero-radius-md)',
+  boxShadow: 'var(--bordero-shadow-paper)',
+};
+
+const EYEBROW = {
+  fontFamily: "'Inter', sans-serif",
+  fontSize: 9,
+  fontWeight: 800,
+  letterSpacing: '0.22em',
+  textTransform: 'uppercase',
+  color: 'var(--encre-douce)',
+};
+
+const ROW = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: 12,
+  padding: '7px 0',
+  borderBottom: '1px dashed rgba(110,30,46,0.16)',
+  fontFamily: "'Cormorant Garamond', serif",
+  fontSize: 14,
+  color: 'var(--encre-douce)',
+};
 
 export default function ReceiptCard({ book }) {
+  const reference = book.orderNumber || '—';
+  const subject = encodeURIComponent(`Facture Bordero ${reference} — ${book.title}`);
+  const body = encodeURIComponent([
+    'Bonjour,',
+    '',
+    'Voici le récapitulatif de ma commande Bordero.',
+    '',
+    `Livre : ${book.title}${book.author ? ` — ${book.author}` : ''}`,
+    `N° de commande : ${reference}`,
+    `Date d’achat : ${formatDate(book.date)}`,
+    `Prix payé : ${formatMoney(book.price)}`,
+    `Moyen de paiement : ${book.paymentMethod || '—'}`,
+    '',
+    'Merci,',
+  ].join('\n'));
+
   return (
-    <div className="mt-4 border p-4" style={{ background: 'rgba(245,230,204,0.06)', borderColor: 'rgba(200,161,101,0.35)' }}>
-      <div className="text-center text-[#C8A165] text-3xl mb-2">✓</div>
-      <h3 className="text-center font-bold mb-4" style={{ color: LIBRARY_COLORS.cream }}>Reçu d'achat</h3>
-      <div className="space-y-2 text-sm" style={{ color: 'rgba(245,230,204,0.78)' }}>
-        <div className="flex justify-between gap-3"><span>Date d'achat</span><strong>{formatDate(book.date)}</strong></div>
-        <div className="flex justify-between gap-3"><span>Prix payé</span><strong>{formatMoney(book.price)}</strong></div>
-        <div className="flex justify-between gap-3"><span>N° commande</span><strong>{book.orderNumber}</strong></div>
-        <div className="flex justify-between gap-3"><span>Moyen de paiement</span><strong>{book.paymentMethod}</strong></div>
+    <div style={{ ...PAPER, padding: 16, marginTop: 16 }}>
+      <div style={EYEBROW}>Justificatif d’achat</div>
+      <div className="bordero-title" style={{ fontSize: 18, margin: '4px 0 10px' }}>Reçu d’achat</div>
+
+      <div style={ROW}><span>Livre</span><strong style={{ color: 'var(--encre)', textAlign: 'right' }}>{book.title}</strong></div>
+      <div style={ROW}><span>Date d’achat</span><strong style={{ color: 'var(--encre)' }}>{formatDate(book.date)}</strong></div>
+      <div style={ROW}><span>Prix payé</span><strong style={{ color: 'var(--encre)' }}>{formatMoney(book.price)}</strong></div>
+      <div style={ROW}><span>N° de commande</span><strong style={{ color: 'var(--encre)' }}>{reference}</strong></div>
+      <div style={{ ...ROW, borderBottom: 'none' }}><span>Moyen de paiement</span><strong style={{ color: 'var(--encre)' }}>{book.paymentMethod || '—'}</strong></div>
+
+      <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
+        <a
+          href={`mailto:?subject=${subject}&body=${body}`}
+          className="bordero-action-primary w-full py-3 text-xs"
+          style={{ textDecoration: 'none' }}
+        >
+          Envoyer la facture
+        </a>
+        <button type="button" onClick={() => window.print()} className="bordero-action-secondary w-full py-3 text-xs">
+          Télécharger le PDF
+        </button>
       </div>
-      <button type="button" onClick={() => window.print()} className="w-full mt-4 py-3 text-sm font-bold" style={{ background: LIBRARY_COLORS.gold, color: LIBRARY_COLORS.wine }}>Télécharger le PDF</button>
     </div>
   );
 }

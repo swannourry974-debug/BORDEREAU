@@ -41,7 +41,7 @@ export default function BorderoSecurityPass({ commande }) {
               Le badge {secureCommande.format_livre_bordero} correspond uniquement au format physique du livre.
             </div>
             <div style={{ fontFamily: 'monospace', fontSize: 10, color: 'rgba(26,16,8,0.45)', marginTop: 8, wordBreak: 'break-all' }}>
-              {secureCommande.visuel_bordero_serie || 'Visuel'} · {secureCommande.id}
+              {secureCommande.visuel_bordero_code || secureCommande.visuel_bordero_serie || 'Visuel'} · {secureCommande.id}
             </div>
           </div>
         </div>

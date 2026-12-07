@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import EtiquetteBorderoModal from '@/components/etagere/EtiquetteBorderoModal';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -9,7 +10,7 @@ const CATEGORIES = [
   { key: 'remis',      label: 'Remis au lecteur',  emoji: '✅', color: '#2d6a2d', bg: 'rgba(45,106,45,0.10)', desc: 'Retirés aujourd\'hui' },
 ];
 
-function ColisCard({ commande, categorie }) {
+function ColisCard({ commande, categorie, onLabel }) {
   const [expanded, setExpanded] = useState(false);
   const cfg = CATEGORIES.find(c => c.key === categorie);
 
@@ -29,6 +30,13 @@ function ColisCard({ commande, categorie }) {
     >
       <div style={{ padding: '12px 14px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+          {commande.visuel_bordero_url && (
+            <img
+              src={commande.visuel_bordero_url}
+              alt={`Visuel ${commande.visuel_bordero_serie || ''}`}
+              style={{ width: 44, height: 58, objectFit: 'cover', border: '1px solid var(--encre)', flexShrink: 0 }}
+            />
+          )}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{
               fontFamily: 'Playfair Display, serif', fontWeight: 700, fontSize: 14,
@@ -42,6 +50,11 @@ function ColisCard({ commande, categorie }) {
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              {(commande.visuel_bordero_code || commande.visuel_bordero_serie) && (
+                <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 1, padding: '2px 6px', border: '1px solid var(--bordeaux)', color: 'var(--bordeaux)' }}>
+                  {commande.visuel_bordero_code || commande.visuel_bordero_serie}
+                </span>
+              )}
               {commande.lecteur_email && (
                 <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 1, color: 'rgba(26,16,8,0.4)' }}>
                   👤 {commande.lecteur_email.split('@')[0]}
@@ -98,13 +111,25 @@ function ColisCard({ commande, categorie }) {
               <span style={{ fontFamily: 'IM Fell English, serif', fontSize: 12, color: 'var(--encre)' }}>{val}</span>
             </div>
           ))}
+          <button
+            type="button"
+            onClick={(event) => { event.stopPropagation(); onLabel(commande); }}
+            style={{
+              width: '100%', marginTop: 8, padding: '8px 10px',
+              background: 'none', border: '1px dashed var(--bordeaux)',
+              fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1.5,
+              textTransform: 'uppercase', color: 'var(--bordeaux)', cursor: 'pointer',
+            }}
+          >
+            🏷 Imprimer l’étiquette du colis
+          </button>
         </div>
       )}
     </div>
   );
 }
 
-function Section({ categorie, commandes, loading }) {
+function Section({ categorie, commandes, loading, onLabel }) {
   const cfg = CATEGORIES.find(c => c.key === categorie);
 
   return (
@@ -146,7 +171,7 @@ function Section({ categorie, commandes, loading }) {
           Aucun colis dans cette catégorie
         </div>
       ) : (
-        commandes.map(c => <ColisCard key={c.id} commande={c} categorie={categorie} />)
+        commandes.map(c => <ColisCard key={c.id} commande={c} categorie={categorie} onLabel={onLabel} />)
       )}
     </div>
   );
@@ -155,6 +180,8 @@ function Section({ categorie, commandes, loading }) {
 export default function TableauDeBordRelais({ relaisEmail }) {
   const [commandes, setCommandes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
+  const [etiquette, setEtiquette] = useState(null);
 
   useEffect(() => {
     if (!relaisEmail) return;
@@ -168,19 +195,42 @@ export default function TableauDeBordRelais({ relaisEmail }) {
     }).catch(() => setLoading(false));
   }, [relaisEmail]);
 
+  // Recherche au comptoir : code étiquette, série, titre, code de retrait
+  const recherche = query.trim().toLowerCase();
+  const visibles = recherche
+    ? commandes.filter(c => [c.livre_titre, c.livre_auteur, c.visuel_bordero_serie, c.visuel_bordero_code, c.code_secret, c.code_barre_isbn, c.facture_reference]
+      .some(value => String(value || '').toLowerCase().includes(recherche)))
+    : commandes;
+
   // Catégorisation
-  const attendus = commandes.filter(c => c.statut === 'en_transit');
-  const recus    = commandes.filter(c => c.statut === 'au_relais');
+  const attendus = visibles.filter(c => c.statut === 'en_transit');
+  const recus    = visibles.filter(c => c.statut === 'au_relais');
 
   // "Remis aujourd'hui" = livrées avec date_arrivee_relais = aujourd'hui ou sans date mais livrees recentes
   const todayStr = today();
-  const remis    = commandes.filter(c => c.statut === 'livree');
+  const remis    = visibles.filter(c => c.statut === 'livree');
 
   // Stats rapides
   const retards  = recus.filter(c => (c.jours_retard || 0) > 0).length;
 
   return (
     <div>
+      {/* Recherche comptoir */}
+      <input
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Rechercher : S04-K7M2, titre, code…"
+        aria-label="Rechercher un colis au comptoir"
+        autoComplete="off"
+        style={{
+          width: '100%', marginBottom: 14, padding: '10px 12px',
+          background: 'var(--papier)', border: '1px solid rgba(26,16,8,0.25)',
+          fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 13,
+          color: 'var(--encre)', outline: 'none',
+        }}
+      />
+
       {/* Stats rapides */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 20 }}>
         {[
@@ -211,9 +261,11 @@ export default function TableauDeBordRelais({ relaisEmail }) {
         </div>
       )}
 
-      <Section categorie="attendus" commandes={attendus} loading={loading} />
-      <Section categorie="recus"    commandes={recus}    loading={loading} />
-      <Section categorie="remis"    commandes={remis}    loading={loading} />
+      <Section categorie="attendus" commandes={attendus} loading={loading} onLabel={setEtiquette} />
+      <Section categorie="recus"    commandes={recus}    loading={loading} onLabel={setEtiquette} />
+      <Section categorie="remis"    commandes={remis}    loading={loading} onLabel={setEtiquette} />
+
+      {etiquette && <EtiquetteBorderoModal commande={etiquette} onClose={() => setEtiquette(null)} />}
     </div>
   );
 }

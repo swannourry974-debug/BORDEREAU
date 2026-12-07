@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
-import { getFormatLivre, hashSecurity, makeToken } from '../../shared/borderoSecurity.ts';
+import { codeColisBordero, getFormatLivre, hashSecurity, makeToken } from '../../shared/borderoSecurity.ts';
 
 export default async function(req: Request): Promise<Response> {
   try {
@@ -45,6 +45,7 @@ export default async function(req: Request): Promise<Response> {
       visuel_bordero_id: visuel.id,
       visuel_bordero_url: visuel.image_url,
       visuel_bordero_serie: visuel.serie,
+      visuel_bordero_code: codeColisBordero(visuel.serie, commande.id),
       format_livre_bordero: formatLivre,
       qr_code_token: token,
       qr_code_depot: token,

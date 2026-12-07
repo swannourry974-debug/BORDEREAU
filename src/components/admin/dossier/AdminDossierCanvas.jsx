@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { roles } from '@/lib/dossierCanvasData';
-import { downloadCanvasPdf, downloadCanvasPng } from '@/lib/dossierExport';
 import DossierCoverSection from './DossierCoverSection';
 import DossierRoleSection from './DossierRoleSection';
 import DossierJunctionSection from './DossierJunctionSection';
@@ -14,12 +13,14 @@ export default function AdminDossierCanvas() {
 
   const exportPdf = async () => {
     setLoading(true);
+    const { downloadCanvasPdf } = await import('@/lib/dossierExport');
     await downloadCanvasPdf(sectionRefs.current.filter(Boolean));
     setLoading(false);
   };
 
   const exportPng = async () => {
     setLoading(true);
+    const { downloadCanvasPng } = await import('@/lib/dossierExport');
     await downloadCanvasPng(canvasRef.current);
     setLoading(false);
   };

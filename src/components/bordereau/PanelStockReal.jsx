@@ -5,11 +5,75 @@ import NotationRelais from '../relais/NotationRelais';
 
 const STATUT_LABELS = {
   payee: { label: 'Payé', color: 'var(--bordeaux)' },
-  en_transit: { label: '🚚 En transit', color: '#1a3a5c' },
-  au_relais: { label: '📦 Au relais', color: '#8B6914' },
-  livree: { label: '✓ Livré', color: '#2d6a2d' },
-  litige: { label: '⚠️ Litige', color: '#b41414' },
+  en_transit: { label: 'En transit', color: 'var(--statut-transit)' },
+  au_relais: { label: 'Au relais', color: 'var(--statut-attente)' },
+  livree: { label: 'Livré', color: 'var(--statut-valide)' },
+  litige: { label: 'Litige', color: 'var(--statut-alerte)' },
 };
+
+const PAPER = {
+  background: 'var(--bordero-surface-strong)',
+  border: '1px solid var(--bordero-line)',
+  borderRadius: 'var(--bordero-radius-md)',
+  boxShadow: 'var(--bordero-shadow-paper)',
+};
+
+const EYEBROW = {
+  fontFamily: "'Inter', sans-serif",
+  fontSize: 9,
+  fontWeight: 800,
+  letterSpacing: '0.22em',
+  textTransform: 'uppercase',
+  color: 'var(--encre-douce)',
+};
+
+const PILL = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  padding: '3px 9px',
+  borderRadius: 999,
+  border: '1px solid var(--bordero-line-strong)',
+  fontFamily: "'Inter', sans-serif",
+  fontSize: 9,
+  fontWeight: 700,
+  letterSpacing: '0.12em',
+  textTransform: 'uppercase',
+  color: 'var(--bordeaux)',
+};
+
+function SectionRule({ label, tone = 'var(--bordeaux)' }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '18px 0 10px' }}>
+      <span style={{ ...EYEBROW, color: tone, letterSpacing: '0.18em' }}>{label}</span>
+      <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, var(--bordero-line-strong), transparent)' }} />
+    </div>
+  );
+}
+
+function ColisRow({ titre, meta, tone, badge, dim = false, children }) {
+  return (
+    <div
+      style={{
+        ...PAPER,
+        padding: '12px 14px',
+        marginBottom: 10,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        borderLeft: `3px solid ${tone}`,
+        opacity: dim ? 0.72 : 1,
+      }}
+    >
+      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: tone }} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="bordero-title" style={{ fontSize: 14, color: 'var(--encre)', lineHeight: 1.25 }}>{titre}</div>
+        <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, color: 'var(--encre-douce)', marginTop: 3 }}>{meta}</div>
+        {children}
+      </div>
+      <span style={{ ...PILL, borderColor: tone, color: tone }}>{badge}</span>
+    </div>
+  );
+}
 
 const joursEnStock = (commande) => {
   const dateReference = commande.date_arrivee_relais || commande.updated_date || commande.created_date;
@@ -110,51 +174,86 @@ export default function PanelStock() {
   const enTransit = commandes.filter(c => c.statut === 'en_transit');
   const livrees = commandes.filter(c => c.statut === 'livree');
 
+  const views = [
+    { id: 'stock', icon: '📦', label: 'Colis au relais' },
+    { id: 'transit', icon: '🚚', label: 'En transit' },
+    { id: 'notation', icon: '★', label: 'Notation' },
+    { id: 'profils', icon: '📊', label: 'Profils' },
+  ];
+
   return (
     <div>
-      {/* Header */}
-      <div style={{
-        background: 'var(--bordeaux)', color: 'var(--creme)',
-        padding: '18px 20px', marginBottom: 20, position: 'relative', overflow: 'hidden'
-      }}>
-        <span style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 60, opacity: 0.1 }}>⬡</span>
-        <div style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', opacity: 0.7, marginBottom: 6, fontFamily: 'Special Elite, monospace' }}>
-          Tableau de bord · Relais
-        </div>
-        <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>
-          Gestion du stock
-        </div>
-        <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, opacity: 0.75, marginTop: 6 }}>
+      {/* En-tête feuille papier */}
+      <div style={{ ...PAPER, padding: '18px 20px', marginBottom: 16, position: 'relative', overflow: 'hidden' }}>
+        <span
+          aria-hidden="true"
+          style={{ position: 'absolute', right: 10, bottom: -14, fontSize: 92, lineHeight: 1, color: 'var(--bordeaux)', opacity: 0.06 }}
+        >⬡</span>
+        <div style={EYEBROW}>Tableau de bord · Relais</div>
+        <h1 className="bordero-title" style={{ fontSize: 26, lineHeight: 1.1, margin: '6px 0 4px' }}>Gestion du stock</h1>
+        <p className="bordero-copy" style={{ fontSize: 14, fontStyle: 'italic', margin: 0 }}>
           {auRelais.length} colis en attente · Stock : {stockCount} · Relais {relayActive ? 'actif' : 'inactif'}
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+          <span style={{ ...PILL, borderColor: relayActive ? 'var(--statut-valide)' : 'var(--statut-alerte)', color: relayActive ? 'var(--statut-valide)' : 'var(--statut-alerte)' }}>
+            {relayActive ? 'Relais ouvert' : 'Relais fermé'}
+          </span>
+          <span style={PILL}>{stockCount} colis enregistrés</span>
+          {relais?.nom && <span style={PILL}>{relais.nom}</span>}
         </div>
       </div>
 
       {/* Contrôles relais */}
-      <div style={{
-        background: 'var(--papier)', border: '1.5px solid rgba(26,16,8,0.2)',
-        padding: 16, marginBottom: 18, boxShadow: '3px 3px 0 rgba(26,16,8,0.10)',
-      }}>
-        <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 12 }}>
-          Statut & inventaire relais
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
-          <button type="button" onClick={toggleRelayActive} aria-label={relayActive ? 'Désactiver le relais' : 'Activer le relais'} style={{
-            background: relayActive ? '#2d6a2d' : '#6E1E2E', color: 'var(--creme)',
-            border: 'none', padding: '12px 10px', fontFamily: 'Special Elite, monospace',
-            fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            cursor: 'pointer',
-          }}>
+      <div style={{ ...PAPER, padding: 16, marginBottom: 16 }}>
+        <div style={{ ...EYEBROW, marginBottom: 10 }}>Statut & inventaire relais</div>
+        <div style={{ height: 1, marginBottom: 12, background: 'linear-gradient(90deg, var(--bordero-line-strong), transparent)' }} />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+          <button
+            type="button"
+            onClick={toggleRelayActive}
+            aria-label={relayActive ? 'Désactiver le relais' : 'Activer le relais'}
+            style={{
+              background: relayActive ? 'var(--statut-valide)' : 'var(--statut-alerte)',
+              color: 'var(--creme)',
+              border: 'none',
+              padding: '12px 10px',
+              borderRadius: 'var(--bordero-radius-sm)',
+              fontFamily: "'Inter', sans-serif",
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              cursor: 'pointer',
+            }}
+          >
             {relayActive ? '✓ Relais actif — désactiver' : '⏸ Relais inactif — activer'}
           </button>
-          <button type="button" aria-label="Notifier les changements d'inventaire" onClick={notifyInventoryChange} disabled={notificationStatus === 'sending'} style={{
-            background: 'var(--encre)', color: 'var(--creme)', border: 'none', padding: '12px 10px',
-            cursor: notificationStatus === 'sending' ? 'wait' : 'pointer', fontFamily: 'Special Elite, monospace',
-            fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', opacity: notificationStatus === 'sending' ? 0.6 : 1,
-          }}>
-            {notificationStatus === 'sending' ? 'Envoi...' : notificationStatus === 'sent' ? '✓ Inventaire notifié' : 'Notifier inventaire'}
+          <button
+            type="button"
+            aria-label="Notifier les changements d'inventaire"
+            onClick={notifyInventoryChange}
+            disabled={notificationStatus === 'sending'}
+            style={{
+              background: 'var(--bordero-surface)',
+              color: 'var(--bordeaux)',
+              border: '1px solid var(--bordero-line-strong)',
+              padding: '12px 10px',
+              borderRadius: 'var(--bordero-radius-sm)',
+              cursor: notificationStatus === 'sending' ? 'wait' : 'pointer',
+              fontFamily: "'Inter', sans-serif",
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              opacity: notificationStatus === 'sending' ? 0.6 : 1,
+            }}
+          >
+            {notificationStatus === 'sending' ? 'Envoi…' : notificationStatus === 'sent' ? '✓ Inventaire notifié' : 'Notifier inventaire'}
           </button>
         </div>
-        <label htmlFor="stock-quantity" style={{ display: 'block', fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 6 }}>
+
+        <label htmlFor="stock-quantity" style={{ ...EYEBROW, display: 'block', marginBottom: 6 }}>
           Mettre à jour la quantité de stock
         </label>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -166,119 +265,160 @@ export default function PanelStock() {
               min="0"
               value={stockCount}
               onChange={(e) => updateStockCount(Number(e.target.value) || 0)}
-              style={{ width: 96, background: 'var(--creme)', border: '1.5px solid rgba(128,0,32,0.35)', padding: '8px 10px', fontFamily: 'Special Elite, monospace', fontSize: 18, fontWeight: 700, color: 'var(--bordeaux)' }}
+              className="bordero-input"
+              style={{
+                width: 96,
+                padding: '8px 10px',
+                fontFamily: "'Playfair Display', serif",
+                fontSize: 20,
+                fontWeight: 700,
+                color: 'var(--bordeaux)',
+                textAlign: 'center',
+              }}
             />
-            <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, color: 'rgba(26,16,8,0.55)', marginTop: 4 }}>colis enregistrés</div>
+            <div className="bordero-copy" style={{ fontSize: 12, fontStyle: 'italic', marginTop: 4 }}>colis enregistrés</div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" aria-label="Réduire le stock" onClick={() => updateStockCount(stockCount - 1)} style={{ width: 42, height: 38, border: '1.5px solid var(--bordeaux)', background: 'var(--creme)', color: 'var(--bordeaux)', cursor: 'pointer', fontSize: 20 }}>−</button>
-            <button type="button" aria-label="Augmenter le stock" onClick={() => updateStockCount(stockCount + 1)} style={{ width: 42, height: 38, border: '1.5px solid var(--bordeaux)', background: 'var(--bordeaux)', color: 'var(--creme)', cursor: 'pointer', fontSize: 20 }}>+</button>
+            <button
+              type="button"
+              aria-label="Réduire le stock"
+              onClick={() => updateStockCount(stockCount - 1)}
+              style={{
+                width: 46, height: 44, borderRadius: 'var(--bordero-radius-sm)',
+                border: '1px solid var(--bordero-line-strong)', background: 'var(--bordero-surface-strong)',
+                color: 'var(--bordeaux)', cursor: 'pointer', fontSize: 20, lineHeight: 1,
+              }}
+            >−</button>
+            <button
+              type="button"
+              aria-label="Augmenter le stock"
+              onClick={() => updateStockCount(stockCount + 1)}
+              style={{
+                width: 46, height: 44, borderRadius: 'var(--bordero-radius-sm)',
+                border: '1px solid var(--bordeaux)', background: 'var(--bordeaux)',
+                color: 'var(--creme)', cursor: 'pointer', fontSize: 20, lineHeight: 1,
+              }}
+            >+</button>
           </div>
         </div>
         {notificationStatus === 'error' && (
-          <div style={{ marginTop: 10, fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, color: '#b41414' }}>
+          <div className="bordero-note" data-tone="alerte" style={{ marginTop: 10 }}>
             Notification impossible pour le moment.
           </div>
         )}
       </div>
 
-      {/* Toggle */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: 24 }}>
-        {[
-          { id: 'stock', icon: '📦', label: 'Colis au relais' },
-          { id: 'transit', icon: '🚚', label: 'En transit' },
-          { id: 'notation', icon: '★', label: 'Notation' },
-          { id: 'profils', icon: '📊', label: 'Profils' },
-        ].map(v => (
-          <button key={v.id} onClick={() => setView(v.id)} style={{
-            flex: 1, background: view === v.id ? 'var(--bordeaux)' : 'var(--papier)',
-            color: view === v.id ? 'var(--creme)' : 'var(--bordeaux)',
-            border: '1.5px solid var(--bordeaux)', padding: '12px 8px',
-            fontFamily: 'Special Elite, monospace', fontSize: 10,
-            letterSpacing: 2, textTransform: 'uppercase', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-            transition: 'all 0.15s',
-          }}>
-            <span>{v.icon}</span>{v.label}
-          </button>
-        ))}
+      {/* Onglets */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginBottom: 18 }}>
+        {views.map(v => {
+          const isActive = view === v.id;
+          return (
+            <button
+              key={v.id}
+              type="button"
+              onClick={() => setView(v.id)}
+              aria-pressed={isActive}
+              style={{
+                background: isActive ? 'var(--bordeaux)' : 'var(--bordero-surface)',
+                color: isActive ? 'var(--creme)' : 'var(--bordeaux)',
+                border: `1px solid ${isActive ? 'var(--bordeaux)' : 'var(--bordero-line-strong)'}`,
+                padding: '12px 6px',
+                borderRadius: 'var(--bordero-radius-md)',
+                fontFamily: "'Inter', sans-serif",
+                fontSize: 9,
+                fontWeight: 700,
+                letterSpacing: '0.1em',
+                textTransform: 'uppercase',
+                cursor: 'pointer',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5,
+              }}
+            >
+              <span aria-hidden="true" style={{ fontSize: 15 }}>{v.icon}</span>
+              {v.label}
+            </button>
+          );
+        })}
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 32, fontFamily: 'IM Fell English, serif', fontStyle: 'italic', color: 'rgba(26,16,8,0.4)' }}>
-          Chargement…
+        <div className="bordero-copy" style={{ ...PAPER, padding: 'clamp(24px, 5vw, 36px)', textAlign: 'center', fontStyle: 'italic' }}>
+          Chargement du stock relais…
         </div>
       ) : (
         <>
           {view === 'stock' && (
             <>
-              <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--bordeaux)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-                Colis au relais ({auRelais.length})
-                <span style={{ flex: 1, height: 1, background: 'repeating-linear-gradient(90deg, var(--bordeaux) 0, var(--bordeaux) 4px, transparent 4px, transparent 8px)' }} />
-              </div>
+              <SectionRule label={`Colis au relais (${auRelais.length})`} />
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
-                <button type="button" onClick={() => setStockFilter('all')} style={{ background: stockFilter === 'all' ? 'var(--bordeaux)' : 'var(--papier)', color: stockFilter === 'all' ? 'var(--creme)' : 'var(--bordeaux)', border: '1.5px solid var(--bordeaux)', padding: '10px 8px', fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase', cursor: 'pointer' }}>
+                <button
+                  type="button"
+                  onClick={() => setStockFilter('all')}
+                  style={{
+                    background: stockFilter === 'all' ? 'var(--bordeaux)' : 'var(--bordero-surface)',
+                    color: stockFilter === 'all' ? 'var(--creme)' : 'var(--bordeaux)',
+                    border: '1px solid var(--bordeaux)', padding: '10px 8px',
+                    borderRadius: 'var(--bordero-radius-sm)',
+                    fontFamily: "'Inter', sans-serif", fontSize: 9, fontWeight: 700,
+                    letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer',
+                  }}
+                >
                   Tous ({auRelais.length})
                 </button>
-                <button type="button" onClick={() => setStockFilter('stagnants')} style={{ background: stockFilter === 'stagnants' ? '#b41414' : 'var(--papier)', color: stockFilter === 'stagnants' ? 'var(--creme)' : '#b41414', border: '1.5px solid #b41414', padding: '10px 8px', fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase', cursor: 'pointer' }}>
+                <button
+                  type="button"
+                  onClick={() => setStockFilter('stagnants')}
+                  style={{
+                    background: stockFilter === 'stagnants' ? 'var(--statut-alerte)' : 'var(--bordero-surface)',
+                    color: stockFilter === 'stagnants' ? 'var(--creme)' : 'var(--statut-alerte)',
+                    border: '1px solid var(--statut-alerte)', padding: '10px 8px',
+                    borderRadius: 'var(--bordero-radius-sm)',
+                    fontFamily: "'Inter', sans-serif", fontSize: 9, fontWeight: 700,
+                    letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer',
+                  }}
+                >
                   +3 jours ({colisStagnants.length})
                 </button>
               </div>
 
               {stockAffiche.length === 0 ? (
-                <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 13, color: 'rgba(26,16,8,0.4)', textAlign: 'center', padding: '24px 0' }}>
-                  {stockFilter === 'stagnants' ? 'Aucun colis ne stagne depuis plus de trois jours.' : 'Aucun colis au relais pour le moment.'}
+                <div className="bordero-note" style={{ textAlign: 'center' }}>
+                  {stockFilter === 'stagnants'
+                    ? 'Aucun colis ne stagne depuis plus de trois jours.'
+                    : 'Aucun colis au relais pour le moment.'}
                 </div>
               ) : stockAffiche.map(c => {
                 const jours = joursEnStock(c);
                 const stagnant = jours > 3;
                 return (
-                <div key={c.id} style={{
-                  background: stagnant ? 'rgba(180,20,20,0.06)' : 'var(--papier)', border: '1px solid hsl(var(--border))',
-                  borderLeft: `4px solid ${stagnant ? '#b41414' : '#8B6914'}`, padding: '12px 14px', marginBottom: 10,
-                  display: 'flex', alignItems: 'center', gap: 12,
-                }}>
-                  <div style={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, background: stagnant ? '#b41414' : '#8B6914' }} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 13, fontWeight: 700 }}>{c.livre_titre}</div>
-                    <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 10, color: 'hsl(var(--muted-foreground))', marginTop: 2 }}>
-                      {c.livre_auteur} · Lecteur : {c.lecteur_email?.split('@')[0]}
-                    </div>
+                  <ColisRow
+                    key={c.id}
+                    titre={c.livre_titre}
+                    meta={`${c.livre_auteur} · Lecteur : ${c.lecteur_email?.split('@')[0]}`}
+                    tone={stagnant ? 'var(--statut-alerte)' : 'var(--statut-attente)'}
+                    badge={stagnant ? 'À relancer' : 'À remettre'}
+                  >
                     {stagnant && (
-                      <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, color: '#b41414', marginTop: 5, letterSpacing: 1 }}>
+                      <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 9, letterSpacing: '0.06em', color: 'var(--statut-alerte)', marginTop: 5 }}>
                         ⚠️ {jours} jours au relais · Voyageur : {c.voyageur_email?.split('@')[0] || '—'}
                       </div>
                     )}
-                  </div>
-                  <div style={{
-                    fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase',
-                    padding: '2px 7px', border: `1px solid ${stagnant ? '#b41414' : '#8B6914'}`, color: stagnant ? '#b41414' : '#8B6914',
-                    fontFamily: 'Special Elite, monospace',
-                  }}>{stagnant ? 'À relancer' : 'À remettre'}</div>
-                </div>
-              );})}
+                  </ColisRow>
+                );
+              })}
 
-              {/* Livres récemment remis */}
               {livrees.length > 0 && (
                 <>
-                  <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: '#2d6a2d', margin: '20px 0 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    Livrés récemment ({livrees.length})
-                    <span style={{ flex: 1, height: 1, background: 'repeating-linear-gradient(90deg, #2d6a2d 0, #2d6a2d 4px, transparent 4px, transparent 8px)' }} />
-                  </div>
+                  <SectionRule label={`Livrés récemment (${livrees.length})`} tone="var(--statut-valide)" />
                   {livrees.slice(0, 5).map(c => (
-                    <div key={c.id} style={{
-                      background: 'var(--papier)', border: '1px solid hsl(var(--border))',
-                      borderLeft: '4px solid #2d6a2d', padding: '10px 14px', marginBottom: 8,
-                      display: 'flex', alignItems: 'center', gap: 12, opacity: 0.7,
-                    }}>
-                      <div style={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, background: '#2d6a2d' }} />
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 12, fontWeight: 700 }}>{c.livre_titre}</div>
-                        <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 10, color: 'hsl(var(--muted-foreground))' }}>{c.lecteur_email?.split('@')[0]}</div>
-                      </div>
-                      <div style={{ fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', padding: '2px 7px', border: '1px solid #2d6a2d', color: '#2d6a2d', fontFamily: 'Special Elite, monospace' }}>✓ Livré</div>
-                    </div>
+                    <ColisRow
+                      key={c.id}
+                      titre={c.livre_titre}
+                      meta={c.lecteur_email?.split('@')[0]}
+                      tone="var(--statut-valide)"
+                      badge="✓ Livré"
+                      dim
+                    />
                   ))}
                 </>
               )}
@@ -287,29 +427,19 @@ export default function PanelStock() {
 
           {view === 'transit' && (
             <>
-              <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: '#1a3a5c', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-                En transit vers votre relais ({enTransit.length})
-                <span style={{ flex: 1, height: 1, background: 'repeating-linear-gradient(90deg, #1a3a5c 0, #1a3a5c 4px, transparent 4px, transparent 8px)' }} />
-              </div>
+              <SectionRule label={`En transit vers votre relais (${enTransit.length})`} tone="var(--statut-transit)" />
               {enTransit.length === 0 ? (
-                <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 13, color: 'rgba(26,16,8,0.4)', textAlign: 'center', padding: '24px 0' }}>
+                <div className="bordero-note" style={{ textAlign: 'center' }}>
                   Aucun livre en transit pour le moment.
                 </div>
               ) : enTransit.map(c => (
-                <div key={c.id} style={{
-                  background: 'var(--papier)', border: '1px solid hsl(var(--border))',
-                  borderLeft: '4px solid #1a3a5c', padding: '12px 14px', marginBottom: 10,
-                  display: 'flex', alignItems: 'center', gap: 12,
-                }}>
-                  <div style={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, background: '#1a3a5c', animation: 'pulse 2s infinite' }} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 13, fontWeight: 700 }}>{c.livre_titre}</div>
-                    <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 10, color: 'hsl(var(--muted-foreground))', marginTop: 2 }}>
-                      Voyageur : {c.voyageur_email?.split('@')[0] || '—'} · Mode : {c.mode_livraison}
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', padding: '2px 7px', border: '1px solid #1a3a5c', color: '#1a3a5c', fontFamily: 'Special Elite, monospace' }}>En vol</div>
-                </div>
+                <ColisRow
+                  key={c.id}
+                  titre={c.livre_titre}
+                  meta={`Voyageur : ${c.voyageur_email?.split('@')[0] || '—'} · Mode : ${c.mode_livraison}`}
+                  tone="var(--statut-transit)"
+                  badge="En vol"
+                />
               ))}
             </>
           )}
