@@ -1,8 +1,11 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
+import { preloadOnIdle } from '@/lib/preload';
 import CouponButton from '@/components/shared/CouponButton';
-const ScanPhotoButton = lazy(() => import('@/components/catalogue/ScanPhotoButton'));
+const loadScanPhotoButton = () => import('@/components/catalogue/ScanPhotoButton');
+const ScanPhotoButton = lazy(loadScanPhotoButton);
 
 export default function SearchBlock({ onSearch, onScanOpen, onScanResult }) {
+  useEffect(() => { preloadOnIdle([loadScanPhotoButton]); }, []);
   const [query, setQuery] = useState('');
   const [feedback, setFeedback] = useState('');
 

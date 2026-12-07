@@ -1,31 +1,42 @@
-import React from 'react';
-import AdminActivityApp from '@/components/admin/AdminActivityApp';
-import AdminAnalyticsBehavior from '@/components/admin/AdminAnalyticsBehavior';
-import AdminAchatsVilles from '@/components/admin/AdminAchatsVilles';
-import AdminLivraisonsEtats from '@/components/admin/AdminLivraisonsEtats';
-import AdminLitiges from '@/components/admin/AdminLitiges';
-import AdminReseauRelais from '@/components/admin/AdminReseauRelais';
-import AdminCommandesCollectif from '@/components/admin/AdminCommandesCollectif';
-import ValidationPointsRelais from '@/components/admin/ValidationPointsRelais';
-import AdminValidationVoyageurs from '@/components/admin/AdminValidationVoyageurs';
-import AdminDossierCanvas from '@/components/admin/dossier/AdminDossierCanvas';
-import AdminCatalogueSync from '@/components/admin/AdminCatalogueSync';
-import AdminScannerColis from '@/components/admin/AdminScannerColis';
+import React, { lazy, Suspense } from 'react';
 import AdminHomeDashboard from './AdminHomeDashboard';
 
+// Un chunk par onglet : l'accueil reste dans le chunk initial.
+const AdminActivityApp = lazy(() => import('@/components/admin/AdminActivityApp'));
+const AdminAnalyticsBehavior = lazy(() => import('@/components/admin/AdminAnalyticsBehavior'));
+const AdminAchatsVilles = lazy(() => import('@/components/admin/AdminAchatsVilles'));
+const AdminLivraisonsEtats = lazy(() => import('@/components/admin/AdminLivraisonsEtats'));
+const AdminLitiges = lazy(() => import('@/components/admin/AdminLitiges'));
+const AdminReseauRelais = lazy(() => import('@/components/admin/AdminReseauRelais'));
+const AdminCommandesCollectif = lazy(() => import('@/components/admin/AdminCommandesCollectif'));
+const ValidationPointsRelais = lazy(() => import('@/components/admin/ValidationPointsRelais'));
+const AdminValidationVoyageurs = lazy(() => import('@/components/admin/AdminValidationVoyageurs'));
+const AdminDossierCanvas = lazy(() => import('@/components/admin/dossier/AdminDossierCanvas'));
+const AdminCatalogueSync = lazy(() => import('@/components/admin/AdminCatalogueSync'));
+const AdminFacturesAEnvoyer = lazy(() => import('@/components/admin/AdminFacturesAEnvoyer'));
+const AdminScannerColis = lazy(() => import('@/components/admin/AdminScannerColis'));
+
+const TAB_PANELS = {
+  'activite': AdminActivityApp,
+  'analytics': AdminAnalyticsBehavior,
+  'villes': AdminAchatsVilles,
+  'livraisons': AdminLivraisonsEtats,
+  'litiges': AdminLitiges,
+  'relais': AdminReseauRelais,
+  'collectif': AdminCommandesCollectif,
+  'validation-relais': ValidationPointsRelais,
+  'validation-voyageurs': AdminValidationVoyageurs,
+  'dossier-canvas': AdminDossierCanvas,
+  'catalogue': AdminCatalogueSync,
+  'factures': AdminFacturesAEnvoyer,
+  'scanner': AdminScannerColis,
+};
+
 export default function AdminContentRouter(props) {
-  if (props.activeTab === 'dashboard') return <AdminHomeDashboard {...props.homeProps} />;
-  if (props.activeTab === 'scanner') return <AdminScannerColis />;
-  if (props.activeTab === 'activite') return <AdminActivityApp />;
-  if (props.activeTab === 'analytics') return <AdminAnalyticsBehavior />;
-  if (props.activeTab === 'villes') return <AdminAchatsVilles />;
-  if (props.activeTab === 'livraisons') return <AdminLivraisonsEtats />;
-  if (props.activeTab === 'litiges') return <AdminLitiges />;
-  if (props.activeTab === 'collectif') return <AdminCommandesCollectif />;
-  if (props.activeTab === 'validation-relais') return <ValidationPointsRelais />;
-  if (props.activeTab === 'validation-voyageurs') return <AdminValidationVoyageurs />;
-  if (props.activeTab === 'relais') return <AdminReseauRelais />;
-  if (props.activeTab === 'dossier-canvas') return <AdminDossierCanvas />;
-  if (props.activeTab === 'catalogue') return <AdminCatalogueSync />;
-  return <AdminHomeDashboard {...props.homeProps} />;
+  const Panel = TAB_PANELS[props.activeTab];
+  return (
+    <Suspense fallback={null}>
+      {Panel ? <Panel /> : <AdminHomeDashboard {...props.homeProps} />}
+    </Suspense>
+  );
 }

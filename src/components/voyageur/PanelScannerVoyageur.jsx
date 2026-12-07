@@ -1,8 +1,12 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-const ScanValidation = lazy(() => import('@/components/missions/ScanValidation'));
-const JustificatifPhotoModal = lazy(() => import('./JustificatifPhotoModal'));
+import { preloadOnIdle } from '@/lib/preload';
 import ScanConsole, { PAPER, EYEBROW, PILL, ScanStamp, ScanInfoRow, ScanRule, statutCommande, matchCommande } from '@/components/scan/ScanKit';
+
+const loadScanValidation = () => import('@/components/missions/ScanValidation');
+const ScanValidation = lazy(loadScanValidation);
+const loadJustificatifPhotoModal = () => import('./JustificatifPhotoModal');
+const JustificatifPhotoModal = lazy(loadJustificatifPhotoModal);
 
 const validationLabel = (status) => {
   if (status === 'validee') return 'Validée';
@@ -37,6 +41,8 @@ export default function PanelScannerVoyageur() {
   };
 
   useEffect(() => { load(); }, []);
+
+  useEffect(() => { preloadOnIdle([loadScanValidation, loadJustificatifPhotoModal]); }, []);
 
   const aScanner = useMemo(() => missions.filter((m) => ['acceptee', 'engagee'].includes(m.statut)), [missions]);
   const enRoute = useMemo(() => missions.filter((m) => ['en_transit', 'deposee_relais'].includes(m.statut)), [missions]);

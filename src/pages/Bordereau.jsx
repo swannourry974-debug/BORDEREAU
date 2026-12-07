@@ -1,27 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useNavigate, useLocation } from 'react-router-dom';
 import AppHeader from '../components/bordereau/AppHeader';
 import RoleSwitcher from '../components/bordereau/RoleSwitcher';
 import RoleOnboardingPrompt from '../components/bordereau/RoleOnboardingPrompt';
 import BottomNav from '../components/bordereau/BottomNav';
-import PanelCatalogue from '../components/bordereau/PanelCatalogue';
-import PanelEtagere from '../components/bordereau/PanelEtagere.jsx';
-import PanelMissions from '../components/bordereau/PanelMissions';
-import PanelStock from '../components/bordereau/PanelStockReal';
-import PanelAccueilVoyageur from '../components/voyageur/PanelAccueilVoyageur';
-import PanelScannerVoyageur from '../components/voyageur/PanelScannerVoyageur';
-import PanelScanner from '../components/relais/PanelScannerReal';
-import PanelScannerLecteur from '../components/lecteur/PanelScannerLecteur';
-import PanelProfils from '../components/relais/PanelProfils';
 import RelaisAccessNotice from '../components/relais/RelaisAccessNotice';
-import PanelProfil from './PanelProfil';
-import PanelWalletLecteur from '../components/wallet/PanelWalletLecteur';
-import PanelWalletAdmin from '../components/wallet/PanelWalletAdmin';
-import PanelAide from '../components/aide/PanelAide';
-import PanelProgressionCollecte from '@/components/collecte/PanelProgressionCollecte';
+import WaitScreen from '@/components/shared/WaitScreen';
 import AppFooter from '../components/bordereau/AppFooter';
 import { TEST_MODE_OPEN_ALL_PROFILES } from '@/lib/testMode';
+
+// Un chunk par panneau : seul le panneau demandé est téléchargé.
+const PanelCatalogue = lazy(() => import('../components/bordereau/PanelCatalogue'));
+const PanelEtagere = lazy(() => import('../components/bordereau/PanelEtagere.jsx'));
+const PanelMissions = lazy(() => import('../components/bordereau/PanelMissions'));
+const PanelStock = lazy(() => import('../components/bordereau/PanelStockReal'));
+const PanelAccueilVoyageur = lazy(() => import('../components/voyageur/PanelAccueilVoyageur'));
+const PanelScannerVoyageur = lazy(() => import('../components/voyageur/PanelScannerVoyageur'));
+const PanelScanner = lazy(() => import('../components/relais/PanelScannerReal'));
+const PanelScannerLecteur = lazy(() => import('../components/lecteur/PanelScannerLecteur'));
+const PanelProfils = lazy(() => import('../components/relais/PanelProfils'));
+const PanelProfil = lazy(() => import('./PanelProfil'));
+const PanelWalletLecteur = lazy(() => import('../components/wallet/PanelWalletLecteur'));
+const PanelWalletAdmin = lazy(() => import('../components/wallet/PanelWalletAdmin'));
+const PanelAide = lazy(() => import('../components/aide/PanelAide'));
+const PanelProgressionCollecte = lazy(() => import('@/components/collecte/PanelProgressionCollecte'));
 
 function SidebarItem({ icon, label, active, onClick, badge }) {
   return (
@@ -408,39 +411,41 @@ export default function Bordero({ initialPanel }) {
           </div>
 
           {/* Wrapper qui centre le contenu sur grands écrans */}
-          <div className="w-full max-w-[640px] mx-auto overflow-visible">
-            {activePanel === 'catalogue' && (
-              <PanelCatalogue
-                commandeOpen={commandeOpen}
-                commandeBook={commandeBook}
-                onOpenCommande={openCommande}
-                onCloseCommande={closeCommande}
-              />
-            )}
-            {['etagere', 'wishlist', 'favoris'].includes(activePanel) && <PanelEtagere initialTab={activePanel === 'wishlist' ? 'wishlist' : activePanel === 'favoris' ? 'favoris' : 'bibliotheque'} />}
-            {activePanel === 'accueil-voyageur' && <PanelAccueilVoyageur />}
-            {activePanel === 'missions' && <PanelMissions />}
-            {activePanel === 'scanner' && (
-              role === 'lecteur' ? (
-                <PanelScannerLecteur />
-              ) : role === 'voyageur' ? (
-                <PanelScannerVoyageur />
-              ) : isRelaisValidated ? (
-                <PanelScanner />
-              ) : (
+          <Suspense fallback={<WaitScreen label="On ouvre le carnet…" />}>
+            <div className="w-full max-w-[640px] mx-auto overflow-visible">
+              {activePanel === 'catalogue' && (
+                <PanelCatalogue
+                  commandeOpen={commandeOpen}
+                  commandeBook={commandeBook}
+                  onOpenCommande={openCommande}
+                  onCloseCommande={closeCommande}
+                />
+              )}
+              {['etagere', 'wishlist', 'favoris'].includes(activePanel) && <PanelEtagere initialTab={activePanel === 'wishlist' ? 'wishlist' : activePanel === 'favoris' ? 'favoris' : 'bibliotheque'} />}
+              {activePanel === 'accueil-voyageur' && <PanelAccueilVoyageur />}
+              {activePanel === 'missions' && <PanelMissions />}
+              {activePanel === 'scanner' && (
+                role === 'lecteur' ? (
+                  <PanelScannerLecteur />
+                ) : role === 'voyageur' ? (
+                  <PanelScannerVoyageur />
+                ) : isRelaisValidated ? (
+                  <PanelScanner />
+                ) : (
+                  <RelaisAccessNotice status={currentUser?.relais_validation_status} onBack={() => switchPanel('profil')} />
+                )
+              )}
+              {isRelaisPanel && !isRelaisValidated && ['stock', 'profils'].includes(activePanel) && (
                 <RelaisAccessNotice status={currentUser?.relais_validation_status} onBack={() => switchPanel('profil')} />
-              )
-            )}
-            {isRelaisPanel && !isRelaisValidated && ['stock', 'profils'].includes(activePanel) && (
-              <RelaisAccessNotice status={currentUser?.relais_validation_status} onBack={() => switchPanel('profil')} />
-            )}
-            {activePanel === 'stock' && isRelaisValidated && <PanelStock />}
-            {activePanel === 'profils' && isRelaisValidated && <PanelProfils />}
-            {activePanel === 'profil' && <PanelProfil />}
-            {activePanel === 'progression-collecte' && <PanelProgressionCollecte role={role} currentUser={currentUser} />}
-            {activePanel === 'wallet' && (role === 'lecteur' ? <PanelWalletLecteur /> : role === 'voyageur' ? <PanelAccueilVoyageur /> : <PanelWalletAdmin />)}
-            {activePanel === 'aide' && <PanelAide role={role} />}
-          </div>
+              )}
+              {activePanel === 'stock' && isRelaisValidated && <PanelStock />}
+              {activePanel === 'profils' && isRelaisValidated && <PanelProfils />}
+              {activePanel === 'profil' && <PanelProfil />}
+              {activePanel === 'progression-collecte' && <PanelProgressionCollecte role={role} currentUser={currentUser} />}
+              {activePanel === 'wallet' && (role === 'lecteur' ? <PanelWalletLecteur /> : role === 'voyageur' ? <PanelAccueilVoyageur /> : <PanelWalletAdmin />)}
+              {activePanel === 'aide' && <PanelAide role={role} />}
+            </div>
+          </Suspense>
         </main>
       </div>
 

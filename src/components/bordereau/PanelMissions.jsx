@@ -3,7 +3,6 @@ import { SectionTitle, BtnCoupon } from './shared';
 import JaugeValise from '../missions/JaugeValise';
 import WalletCard from '../missions/WalletCard';
 import PullToRefresh from '../shared/PullToRefresh';
-const ScanValidation = lazy(() => import('../missions/ScanValidation'));
 import FormulaireVol from '../missions/FormulaireVol';
 import CalendrierVoyageur from '@/components/voyageur/CalendrierVoyageur';
 import CalculatriceRevenus from '@/components/voyageur/CalculatriceRevenus';
@@ -18,6 +17,10 @@ import { BADGES_CONFIG, getBadgesDebloques } from '@/lib/badges';
 import { base44 } from '@/api/base44Client';
 import { ZONES, getQuotaLivres, getQuotaKg } from '@/lib/tarifsConfig';
 import { useSearchParams } from 'react-router-dom';
+import { preloadOnIdle } from '@/lib/preload';
+
+const loadScanValidation = () => import('../missions/ScanValidation');
+const ScanValidation = lazy(loadScanValidation);
 
 // Commission Express par zone et rang du livre dans la valise
 function getCommission(zone, rang) {
@@ -168,6 +171,7 @@ function MissionCard({ mission, rang, onAccept, disabled, onScan, onRemove }) {
 }
 
 export default function PanelMissions() {
+  useEffect(() => { preloadOnIdle([loadScanValidation]); }, []);
   const [engagees, setEngagees] = useState([]);
   const [available, setAvailable] = useState(AVAILABLE_MISSIONS);
   const [scanMission, setScanMission] = useState(null);

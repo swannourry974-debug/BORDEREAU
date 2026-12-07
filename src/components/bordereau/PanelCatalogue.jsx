@@ -6,7 +6,6 @@ import CatalogueOrderStep from '@/components/catalogue/CatalogueOrderStep';
 import CatalogueStepDots from '@/components/catalogue/CatalogueStepDots';
 import BookCard from '@/components/catalogue/BookCard';
 import AddToCartForm from '@/components/catalogue/AddToCartForm';
-const ISBNScanner = lazy(() => import('@/components/catalogue/ISBNScanner'));
 import PullToRefresh from '@/components/shared/PullToRefresh';
 import PanierCheckout from '@/components/catalogue/PanierCheckout';
 import ConfirmationBordero from '@/components/catalogue/ConfirmationBordereau';
@@ -16,6 +15,10 @@ import { toast } from 'sonner';
 import { formatEuro, extractGoogleBookPrice } from '@/lib/bookPricing';
 import { useSearchParams } from 'react-router-dom';
 import { isValidIsbn, normalizeIsbn } from '@/lib/isbn';
+import { preloadOnIdle } from '@/lib/preload';
+
+const loadISBNScanner = () => import('@/components/catalogue/ISBNScanner');
+const ISBNScanner = lazy(loadISBNScanner);
 
 const DEFAULT_BOOKS_BASE = [];
 
@@ -43,6 +46,7 @@ async function fetchGooglePriceByIsbn(isbn) {
 }
 
 export default function PanelCatalogue() {
+  useEffect(() => { preloadOnIdle([loadISBNScanner]); }, []);
   const { results, loading, error, search, searchDebounced, reset } = useBookSearch();
   const { items } = useCart();
   const [hasSearched, setHasSearched] = useState(false);

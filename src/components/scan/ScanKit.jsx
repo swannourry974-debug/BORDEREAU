@@ -1,6 +1,8 @@
-import React, { lazy, Suspense, useState } from 'react';
-// Modale caméra (html5-qrcode) chargée à la demande : hors du bundle initial.
-const QrScannerModal = lazy(() => import('@/components/relais/QrScannerModal'));
+import React, { lazy, Suspense, useEffect, useState } from 'react';
+import { preloadOnIdle } from '@/lib/preload';
+// Modale caméra (html5-qrcode) hors du bundle initial, préchargée au repos.
+const loadQrScannerModal = () => import('@/components/relais/QrScannerModal');
+const QrScannerModal = lazy(loadQrScannerModal);
 
 export const PAPER = {
   background: 'var(--bordero-surface-strong)',
@@ -167,6 +169,8 @@ export default function ScanConsole({
   const [scanning, setScanning] = useState(false);
   const [showManual, setShowManual] = useState(false);
   const [draft, setDraft] = useState('');
+
+  useEffect(() => { preloadOnIdle([loadQrScannerModal]); }, []);
 
   const submit = (value) => {
     const clean = String(value || '').trim();
