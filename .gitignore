@@ -36,3 +36,8 @@ base44/.app.jsonc
 .data/
 server-dist/
 .tests-build/
+
+# Captures d'écran locales (jamais déployées)
+capture-*.png
+landing-*.png
+production-landing-*.png

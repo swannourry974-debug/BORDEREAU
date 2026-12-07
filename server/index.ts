@@ -37,7 +37,7 @@ import {
   listEntity,
   updateEntity,
 } from './entities';
-import { filterSelfUserPatch, isAdmin } from './policies';
+import { ADMIN_FUNCTIONS, filterSelfUserPatch, isAdmin } from './policies';
 import { FUNCTIONS } from './generated/functions';
 import { bindFunctionContext } from './sdk';
 import { sendMail } from './mail';
@@ -467,6 +467,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const handler = FUNCTIONS[name];
     if (!handler) throw new Failure(`Fonction inconnue : ${name}`, 404);
     const user = await userFromRequest(database, request);
+    // Sans ce contrôle, la route exécutait les fonctions d'administration pour
+    // un visiteur anonyme : elles lisent et réécrivent tout le catalogue.
+    if (ADMIN_FUNCTIONS.has(name) && !isAdmin(user)) {
+      throw new Failure(user ? 'Réservé à l’administration' : 'Connexion requise', user ? 403 : 401);
+    }
     bindFunctionContext(request, { db: database, env, user, request });
     const response = await handler(request);
     return securityHeaders(response);

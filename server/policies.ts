@@ -13,6 +13,22 @@ export function isSuperAdmin(user: SessionUser | null): boolean {
   return !!user && user.role === 'admin';
 }
 
+// Fonctions backend réservées à l'administration : elles balaient tout le
+// catalogue (lectures massives, réparations) et n'ont aucun usage pour un
+// compte ordinaire. Les crons passent par /api/cron, pas par cette liste.
+export const ADMIN_FUNCTIONS: ReadonlySet<string> = new Set([
+  'runCatalogImport',
+  'runCatalogImportTest',
+  'catalogStats',
+  'catalogDuplicates',
+  'catalogIntegrity',
+  'catalogMergedAudit',
+  'catalogMergedReferenceAudit',
+  'catalogQuarantineClassify',
+  'catalogSuggestionsDebug',
+  'testAwinFeed',
+]);
+
 // --- Champs sensibles de l'utilisateur ------------------------------------
 
 const SELF_UPDATE_DENIED = new Set([

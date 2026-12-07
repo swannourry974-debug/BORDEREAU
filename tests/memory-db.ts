@@ -3,6 +3,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { DB } from '../server/db';
 
 export function memoryDb(): DB {
+  return new DB(memoryD1() as never);
+}
+
+/** Même base, exposée comme binding D1 pour appeler le Worker complet. */
+export function memoryD1() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(`
   CREATE TABLE users (
@@ -73,5 +78,5 @@ export function memoryDb(): DB {
     },
   };
 
-  return new DB(d1 as never);
+  return d1;
 }
