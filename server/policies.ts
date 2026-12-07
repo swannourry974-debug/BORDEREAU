@@ -30,6 +30,11 @@ const SELF_UPDATE_DENIED = new Set([
   'relais_valide_le',
   'voyageur_valide_le',
   'adresse_mail_contact_verifiee',
+  // Rattachement à un point relais : accordé par un administrateur uniquement.
+  // Libre, il permettait de lire et de faire avancer les commandes de n'importe
+  // quel relais (les règles RLS de Commande comparent ce champ).
+  'point_relais_id',
+  'point_relais_nom',
 ]);
 
 const SELF_ROLES = new Set(['lecteur', 'voyageur', 'relais']);
@@ -39,6 +44,10 @@ export function filterSelfUserPatch(
   current: SessionUser,
   patch: Record<string, unknown>,
 ): { patch: Record<string, unknown>; rejected: string[] } {
+  // Un administrateur n'est pas filtré : la garde est ici plutôt que chez
+  // chaque appelant, pour qu'aucune nouvelle route ne puisse l'oublier.
+  if (isAdmin(current)) return { patch, rejected: [] };
+
   const clean: Record<string, unknown> = {};
   const rejected: string[] = [];
 
@@ -129,7 +138,7 @@ const REVALIDATE_ON_CHANGE: Record<string, RegExp[]> = {
 
 /** Champs strictement réservés à l'administration, par entité. */
 const ADMIN_ONLY_FIELDS: Record<string, string[]> = {
-  Commande: ['validation_admin', 'admin_notes', 'notification_lecteur_envoyee', 'code_secret', 'colis_prix_achat'],
+  Commande: ['validation_admin', 'admin_notes', 'notification_lecteur_envoyee', 'code_secret', 'colis_prix_achat', 'facture_envoi_statut', 'facture_envoyee_le', 'facture_envoi_erreur'],
   MissionVoyageur: ['commission', 'commission_totale', 'voyageur_paye', 'paiement_statut'],
   Voyage: ['validation_admin', 'validation_notes'],
   PointRelais: [
@@ -199,6 +208,10 @@ export function guardWrite(
     }
     out[key] = value;
   }
+
+  // Le statut d'une commande ne vient jamais du navigateur : seule la
+  // confirmation Stripe (rôle service) ou un administrateur peut la marquer « payee ».
+  if (entity === 'Commande' && mode === 'create') out.statut = 'en_attente_paiement';
 
   if (revalidate) out.validation_admin = 'en_attente';
   return { patch: out, blocked, revalidate };

@@ -41,6 +41,7 @@ import { filterSelfUserPatch, isAdmin } from './policies';
 import { FUNCTIONS } from './generated/functions';
 import { bindFunctionContext } from './sdk';
 import { sendMail } from './mail';
+import { detectFileType, inlineDisposition, safeBaseName } from './uploads';
 import type { Env, SessionUser } from './types';
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
@@ -328,11 +329,14 @@ async function handleFiles(db: DB, env: Env, request: Request, parts: string[]):
   if (!env.FILES) return json({ error: 'Stockage non configuré' }, 501);
   const object = await env.FILES.get(key);
   if (!object) return json({ error: 'Fichier introuvable' }, 404);
+  const contentType = object.httpMetadata?.contentType ?? 'application/octet-stream';
   return new Response(object.body, {
     headers: {
-      'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream',
+      'Content-Type': contentType,
       'Cache-Control': key.startsWith('private/') ? 'private, no-store' : 'public, max-age=3600',
-      'Content-Disposition': 'inline',
+      // Seules les images s'affichent en ligne : tout le reste est téléchargé,
+      // sinon un fichier déposé avant ce correctif s'exécuterait dans l'origine.
+      'Content-Disposition': inlineDisposition(contentType),
     },
   });
 }
@@ -403,10 +407,15 @@ async function handle(request: Request, env: Env): Promise<Response> {
     if (!(file instanceof File)) throw new Failure('Fichier manquant', 400);
     if (file.size > 15 * 1024 * 1024) throw new Failure('Fichier trop volumineux (15 Mo max).', 413);
     const isPrivate = url.searchParams.get('private') === '1';
-    const safeName = String(file.name || 'fichier').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
-    const key = `${isPrivate ? 'private' : 'public'}/${newId()}-${safeName}`;
-    await env.FILES.put(key, await file.arrayBuffer(), {
-      httpMetadata: { contentType: file.type || 'application/octet-stream' },
+    // Le type est déduit du contenu, jamais du `file.type` envoyé par le navigateur.
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const detected = detectFileType(bytes);
+    if (!detected) {
+      throw new Failure('Format non autorisé : images (JPEG, PNG, GIF, WebP, AVIF) et PDF uniquement.', 415);
+    }
+    const key = `${isPrivate ? 'private' : 'public'}/${newId()}-${safeBaseName(file.name)}.${detected.ext}`;
+    await env.FILES.put(key, bytes, {
+      httpMetadata: { contentType: detected.mime },
     });
     await audit(database, user.email, 'storage.upload', null, key);
     return securityHeaders(json({ file_url: `/api/files/${key}`, file_uri: `r2://${key}` }));

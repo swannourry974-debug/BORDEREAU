@@ -88,7 +88,6 @@ export default function PanelEtagere({ initialTab = 'bibliotheque' }) {
       zone_nom: 'Bibliothèque Vivante',
       mode_livraison: 'express',
       montant_paye: item.price || 0,
-      statut: 'payee',
       suivi_facturation_mode: 'application',
       suivi_active: true,
       facture_reference: `BORD-${Date.now()}-${item.id.slice(0, 4)}`,
@@ -103,7 +102,22 @@ export default function PanelEtagere({ initialTab = 'bibliotheque' }) {
     setTimeout(() => setToastVisible(false), 2600);
   };
 
-  if (loading) return <div className="py-10 text-center italic" style={{ color: 'var(--encre-douce)', fontFamily: 'Cormorant Garamond, serif' }}>Chargement de votre bibliothèque…</div>;
+  if (loading) return (
+    <div
+      className="bordero-copy"
+      style={{
+        margin: '8px 0',
+        padding: 'clamp(24px, 5vw, 44px)',
+        textAlign: 'center',
+        background: 'var(--bordero-surface-strong)',
+        border: '1px dashed var(--bordero-line-strong)',
+        borderRadius: 'var(--bordero-radius-md)',
+        boxShadow: 'var(--bordero-shadow-paper)',
+      }}
+    >
+      Chargement de votre bibliothèque…
+    </div>
+  );
 
   const visibleBooks = tab === 'favoris' ? favoriteBooks : books;
 
@@ -116,7 +130,17 @@ export default function PanelEtagere({ initialTab = 'bibliotheque' }) {
       {tab === 'wishlist' ? (
         <WishlistPanel items={wishlist} onAdd={addWishlist} onDelete={deleteWishlist} onImport={importWishlist} />
       ) : books.length === 0 && tab === 'bibliotheque' ? (
-        <div className="bordero-empty-state" style={{ margin: '8px 0' }}>
+        <div
+          style={{
+            margin: '8px 0',
+            padding: 'clamp(24px, 5vw, 44px)',
+            textAlign: 'center',
+            background: 'var(--bordero-surface-strong)',
+            border: '1px dashed var(--bordero-line-strong)',
+            borderRadius: 'var(--bordero-radius-md)',
+            boxShadow: 'var(--bordero-shadow-paper)',
+          }}
+        >
           <div style={{ fontSize: 52, marginBottom: 12 }}>📚</div>
           <div className="bordero-title" style={{ fontSize: 20, color: 'var(--bordeaux)', marginBottom: 8 }}>
             Votre étagère est vide
@@ -133,7 +157,7 @@ export default function PanelEtagere({ initialTab = 'bibliotheque' }) {
         <WoodenShelf books={visibleBooks} selectedId={selectedBook?.id} addedBookId={addedBookId} onSelect={setSelectedBook} />
       )}
       {tab === 'favoris' && favoriteBooks.length === 0 && (
-        <div className="bordero-copy" style={{ textAlign: 'center', padding: '32px 20px', fontSize: 14, color: 'var(--encre-douce)' }}>
+        <div className="bordero-note" style={{ textAlign: 'center', marginTop: 12 }}>
           ★ Marquez des livres en favoris pour les retrouver ici.
         </div>
       )}

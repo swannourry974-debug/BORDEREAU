@@ -111,7 +111,7 @@ export default function PanierCheckout({ onClose }) {
   };
 
   const completeSimulatedPurchase = async () => {
-    await createCommandes('payee');
+    await createCommandes('en_attente_paiement');
     await clearCart();
     toast.success('Achat test simulé : commande ajoutée à votre étagère.');
     onClose?.();

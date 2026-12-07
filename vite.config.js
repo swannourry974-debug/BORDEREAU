@@ -10,6 +10,11 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8787',
     },
+    watch: {
+      // Le backend se reconstruit dans server-dist : sur Windows, ce watcher garde
+      // un handle sur le dossier et fait échouer le build suivant (EPERM).
+      ignored: ['**/server-dist/**', '**/.data/**'],
+    },
   },
   resolve: {
     dedupe: ['react', 'react-dom'],
