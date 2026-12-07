@@ -10,6 +10,11 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8787',
     },
+    watch: {
+      // Le backend se reconstruit dans server-dist : sur Windows, ce watcher garde
+      // un handle sur le dossier et fait échouer le build suivant (EPERM).
+      ignored: ['**/server-dist/**', '**/.data/**'],
+    },
   },
   resolve: {
     dedupe: ['react', 'react-dom'],
@@ -24,7 +29,10 @@ export default defineConfig({
       legacySDKImports: process.env.BASE44_LEGACY_SDK_IMPORTS === 'true',
       hmrNotifier: true,
       navigationNotifier: true,
-      analyticsTracker: true,
+      // Le traceur Base44 injecte un script inline qui ne sert plus à rien :
+      // le backend autonome répond 204 à /api/app-logs. Le retirer permet une
+      // CSP sans 'unsafe-inline' côté scripts.
+      analyticsTracker: false,
       visualEditAgent: true
     }),
     react(),
