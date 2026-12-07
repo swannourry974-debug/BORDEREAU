@@ -28,6 +28,26 @@ export function codeColisBordero(serie, commandeId) {
   return `${prefix}-${suffix}`;
 }
 
+// Code court lisible au comptoir : série du visuel + 4 caractères dérivés de la commande.
+// Déterministe (même commande = même code) et sans caractères ambigus (0/O, 1/I).
+export function codeColisBordero(serie, commandeId) {
+  const prefix = String(serie || '').trim().toUpperCase();
+  if (!prefix) return '';
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let hash = 2166136261;
+  for (const char of String(commandeId || '')) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  let rest = Math.abs(hash);
+  let suffix = '';
+  for (let index = 0; index < 4; index += 1) {
+    suffix += alphabet[rest % alphabet.length];
+    rest = Math.floor(rest / alphabet.length);
+  }
+  return `${prefix}-${suffix}`;
+}
+
 function toBase64Url(value) {
   return btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
