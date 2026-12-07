@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { codeColisBordero } from '../../shared/borderoSecurity.ts';
 
 const WEIGHTS = { S: 0.22, M: 0.56, L: 0.92 };
 
@@ -53,6 +54,7 @@ export default async function(req) {
         visuel_bordero_id: visuel?.id || commande.visuel_bordero_id || '',
         visuel_bordero_url: visuel?.image_url || commande.visuel_bordero_url || '',
         visuel_bordero_serie: visuel?.serie || commande.visuel_bordero_serie || '',
+        visuel_bordero_code: codeColisBordero(visuel?.serie || commande.visuel_bordero_serie || '', commande.id),
         transporteur_assigne: malle.transporteur_assigne || '',
         reference_suivi_collecte: malle.reference_suivi || ''
       };
