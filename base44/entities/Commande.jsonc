@@ -124,6 +124,24 @@
       "type": "string",
       "description": "URL de facture si une facture externe est g\u00e9n\u00e9r\u00e9e"
     },
+    "facture_envoi_statut": {
+      "type": "string",
+      "enum": [
+        "a_envoyer",
+        "envoyee",
+        "echec"
+      ],
+      "default": "a_envoyer",
+      "description": "Etat d'envoi de la facture par e-mail au lecteur"
+    },
+    "facture_envoyee_le": {
+      "type": "string",
+      "description": "Date ISO du dernier envoi de la facture par e-mail"
+    },
+    "facture_envoi_erreur": {
+      "type": "string",
+      "description": "Derniere erreur rencontree lors de l'envoi de la facture"
+    },
     "statut": {
       "type": "string",
       "enum": [
@@ -161,6 +179,10 @@
     "visuel_bordero_serie": {
       "type": "string",
       "description": "Num\u00e9ro de s\u00e9rie du visuel Bordero assign\u00e9"
+    },
+    "visuel_bordero_code": {
+      "type": "string",
+      "description": "Code court unique imprim\u00e9 sur l'\u00e9tiquette du colis (ex: S04-K7M2)"
     },
     "format_livre_bordero": {
       "type": "string",
