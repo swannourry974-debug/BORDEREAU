@@ -1,6 +1,7 @@
 // Authentification maison : mots de passe PBKDF2, sessions en cookie HttpOnly.
 // Aucun jeton n'est stocké côté navigateur, rien n'est lisible en JavaScript.
 import { DB, newId, nowIso } from './db';
+import { isAdmin, relayLinkIsVerified } from './policies';
 import type { Env, SessionUser } from './types';
 
 const COOKIE_NAME = 'bordero_session';
@@ -190,6 +191,37 @@ export async function findUserById(db: DB, id: string): Promise<UserRow | null> 
   return db.first<UserRow>('SELECT * FROM users WHERE id = ?', id);
 }
 
+/**
+ * Le `point_relais_id` du profil n'est qu'un cache posé par un administrateur :
+ * il n'ouvre l'accès aux commandes d'un relais que si un PointRelais validé porte
+ * bien l'e-mail du compte. Sinon il est retiré de la session, donc ignoré par
+ * les règles RLS qui comparent `{{user.data.point_relais_id}}`.
+ */
+async function withVerifiedRelayLink(db: DB, user: SessionUser): Promise<SessionUser> {
+  const claimed = typeof user.data?.point_relais_id === 'string' ? user.data.point_relais_id.trim() : '';
+  if (!claimed || isAdmin(user)) return user;
+
+  const row = await db.first<{ doc: string }>(
+    'SELECT doc FROM entity_rows WHERE entity = ? AND id = ?',
+    'PointRelais',
+    claimed,
+  );
+  let relay: Record<string, unknown> | null = null;
+  if (row) {
+    try {
+      relay = JSON.parse(row.doc) as Record<string, unknown>;
+    } catch {
+      relay = null;
+    }
+  }
+  if (relayLinkIsVerified(user, relay)) return user;
+
+  const data = { ...user.data };
+  delete data.point_relais_id;
+  delete data.point_relais_nom;
+  return { ...user, data };
+}
+
 export async function userFromRequest(db: DB, request: Request): Promise<SessionUser | null> {
   const token = requestToken(request);
   if (!token) return null;
@@ -201,7 +233,7 @@ export async function userFromRequest(db: DB, request: Request): Promise<Session
     return null;
   }
   const user = await findUserById(db, row.user_id);
-  return user ? rowToUser(user) : null;
+  return user ? withVerifiedRelayLink(db, rowToUser(user)) : null;
 }
 
 export function publicUser(user: SessionUser): Record<string, unknown> {
