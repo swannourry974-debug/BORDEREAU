@@ -4,7 +4,7 @@ import ZoneSelector from '@/components/catalogue/ZoneSelector';
 import VentilationCard from '@/components/catalogue/VentilationCard';
 import SuiviFacturationChoice from '@/components/catalogue/SuiviFacturationChoice';
 import { base44 } from '@/api/base44Client';
-import { ZONES, POIDS_FORMAT, genererCodeSecret, getQuotaKg } from '@/lib/tarifsConfig';
+import { ZONES, POIDS_FORMAT, genererCodeSecret } from '@/lib/tarifsConfig';
 import { getComparativeSavings } from '@/lib/comparativeRates';
 
 const POIDS = POIDS_FORMAT;

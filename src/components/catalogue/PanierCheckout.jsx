@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useCart } from '@/lib/CartContext';
 import CouponButton from '@/components/shared/CouponButton';
 import SuiviFacturationChoice from '@/components/catalogue/SuiviFacturationChoice';

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle, AlertTriangle } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import SignalementPanel from './SignalementPanel';
 
 export default function ScanResult({ data, onConfirm, onClose }) {
