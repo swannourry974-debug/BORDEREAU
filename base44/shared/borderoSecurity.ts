@@ -8,20 +8,24 @@ export function assertFormatCoherent(livreType, format) {
   return getFormatLivre(livreType) === format;
 }
 
-const MIN_SECRET_LENGTH = 16;
-
-// Secret privé dédié à la signature des jetons Bordero.
-// Aucun repli : sans secret correctement configuré, la génération et la
-// validation des jetons doivent échouer explicitement.
-export function requireQrSecret(secrets) {
-  const secret = String(secrets.get('BORDERO_QR_SECRET') || '').trim();
-  if (!secret) {
-    throw new Error('Configuration de sécurité Bordero incomplète : secret BORDERO_QR_SECRET absent.');
+// Code court lisible au comptoir : série du visuel + 4 caractères dérivés de la commande.
+// Déterministe (même commande = même code) et sans caractères ambigus (0/O, 1/I).
+export function codeColisBordero(serie, commandeId) {
+  const prefix = String(serie || '').trim().toUpperCase();
+  if (!prefix) return '';
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let hash = 2166136261;
+  for (const char of String(commandeId || '')) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
   }
-  if (secret.length < MIN_SECRET_LENGTH) {
-    throw new Error(`Configuration de sécurité Bordero incomplète : le secret BORDERO_QR_SECRET doit contenir au moins ${MIN_SECRET_LENGTH} caractères.`);
+  let rest = Math.abs(hash);
+  let suffix = '';
+  for (let index = 0; index < 4; index += 1) {
+    suffix += alphabet[rest % alphabet.length];
+    rest = Math.floor(rest / alphabet.length);
   }
-  return secret;
+  return `${prefix}-${suffix}`;
 }
 
 function toBase64Url(value) {
@@ -33,46 +37,20 @@ function fromBase64Url(value) {
   return atob(padded);
 }
 
-async function hmacHex(secret, message) {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
-  return Array.from(new Uint8Array(signature)).map(byte => byte.toString(16).padStart(2, '0')).join('');
-}
-
 export async function hashSecurity(commandeId, lecteurId, formatLivre, secret) {
   const input = `${commandeId}|${lecteurId}|${formatLivre}|${secret}`;
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
   return Array.from(new Uint8Array(bytes)).map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function makeToken(payload, secret) {
-  const body = toBase64Url(JSON.stringify(payload));
-  const signature = await hmacHex(secret, body);
-  return `BORDERO-SECURE:${body}.${signature}`;
+export function makeToken(payload) {
+  return `BORDERO-SECURE:${toBase64Url(JSON.stringify(payload))}`;
 }
 
-export async function verifyToken(token, secret) {
+export function parseToken(token) {
   if (!token || !token.startsWith('BORDERO-SECURE:')) return null;
-  const raw = token.slice('BORDERO-SECURE:'.length);
-  const separator = raw.lastIndexOf('.');
-  if (separator <= 0) return null;
-  const body = raw.slice(0, separator);
-  const signature = raw.slice(separator + 1);
-  const expected = await hmacHex(secret, body);
-  if (signature.length !== expected.length) return null;
-  let mismatch = 0;
-  for (let i = 0; i < expected.length; i += 1) {
-    mismatch |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
-  }
-  if (mismatch !== 0) return null;
   try {
-    return JSON.parse(fromBase64Url(body));
+    return JSON.parse(fromBase64Url(token.replace('BORDERO-SECURE:', '')));
   } catch {
     return null;
   }
