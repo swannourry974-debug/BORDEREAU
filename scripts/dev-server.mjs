@@ -44,8 +44,8 @@ class Stmt {
     return sqlite.prepare(this.sql).get(...this.params) ?? null;
   }
   async run() {
-    sqlite.prepare(this.sql).run(...this.params);
-    return { success: true };
+    const info = sqlite.prepare(this.sql).run(...this.params);
+    return { success: true, meta: { changes: Number(info.changes) } };
   }
 }
 
@@ -77,7 +77,9 @@ const FILES = {
   },
 };
 
-const port = Number(process.env.PORT || 8787);
+// Certains shells exportent PORT=0 : on ignore toute valeur non strictement positive.
+const requestedPort = Number(process.env.PORT);
+const port = Number.isInteger(requestedPort) && requestedPort > 0 ? requestedPort : 8787;
 const env = {
   DB: D1,
   FILES,
