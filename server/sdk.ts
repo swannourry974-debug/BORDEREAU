@@ -14,6 +14,8 @@ import {
 import { publicUser, saveUserData } from './auth';
 import { filterSelfUserPatch, isAdmin } from './policies';
 import { sendMail } from './mail';
+import { detectFileType, safeBaseName } from './uploads';
+import { reserveUpload } from './uploadQuota';
 import { FUNCTIONS } from './generated/functions';
 import type { Env, SessionUser } from './types';
 
@@ -191,10 +193,21 @@ export function createClientFromRequest(request: Request) {
 async function uploadInput(context: FunctionContext, file: File, isPrivate: boolean) {
   if (!file) throw httpError('Fichier manquant', 400);
   if (!context.env.FILES) throw httpError('Stockage non configuré sur ce serveur.', 501);
-  const safeName = String(file.name || 'fichier').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
-  const key = `${isPrivate ? 'private' : 'public'}/${newId()}-${safeName}`;
-  await context.env.FILES.put(key, await file.arrayBuffer(), {
-    httpMetadata: { contentType: file.type || 'application/octet-stream' },
+  // Mêmes règles que /api/storage/upload : type déduit du contenu, et les
+  // fichiers privés sont rangés sous le compte qui les a déposés.
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const detected = detectFileType(bytes, file.name);
+  if (!detected) {
+    throw httpError('Format non autorisé : images (JPEG, PNG, GIF, WebP, AVIF), PDF, TXT et EML uniquement.', 415);
+  }
+  if (context.user?.id) {
+    const quota = await reserveUpload(context.db, context.user.id, bytes.length);
+    if (!quota.allowed) throw httpError(quota.message ?? 'Quota d’envoi atteint.', quota.status ?? 429);
+  }
+  const owner = context.user?.id ?? 'service';
+  const key = `${isPrivate ? `private/${owner}` : 'public'}/${newId()}-${safeBaseName(file.name)}.${detected.ext}`;
+  await context.env.FILES.put(key, bytes, {
+    httpMetadata: { contentType: detected.mime },
   });
   return {
     file_url: `/api/files/${key}`,
