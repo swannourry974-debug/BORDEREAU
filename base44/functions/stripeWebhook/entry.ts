@@ -1,18 +1,23 @@
 /**
  * stripeWebhook — Webhook Stripe pour confirmer les commandes après paiement réel
  *
- * Écoute l'événement checkout.session.completed.
+ * Écoute checkout.session.completed et checkout.session.async_payment_succeeded.
  * Crée la Commande en base et met son statut à "payee" de manière fiable,
  * indépendamment de la redirection navigateur (qui peut échouer si l'onglet est fermé).
+ * Une session clôturée sans encaissement (SEPA, prélèvement) est ignorée : la
+ * commande n'est créée qu'au paiement effectif.
  *
  * À enregistrer dans le Dashboard Stripe :
  *   URL : https://bordero.base44.app/api/functions/stripeWebhook
- *   Événements : checkout.session.completed
+ *   Événements : checkout.session.completed, checkout.session.async_payment_succeeded
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import Stripe from 'npm:stripe@14.21.0';
 import { waitUntil } from 'base44:runtime';
 import { ensureMissionAnnouncementsForCommande, cancelMissionAnnouncementsForCommande } from '../../shared/missionAnnouncements.ts';
+
+// Seuls les événements de paiement confirmé créent une commande.
+const PAID_EVENTS = new Set(['checkout.session.completed', 'checkout.session.async_payment_succeeded']);
 
 export default async function(req: Request): Promise<Response> {
   const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY');
@@ -55,13 +60,20 @@ export default async function(req: Request): Promise<Response> {
     return Response.json({ received: true, refunded: true, commandes: commandes?.length || 0 });
   }
 
-  // On ne traite que cet événement de paiement confirmé pour publier les annonces
-  if (event.type !== 'checkout.session.completed') {
+  if (!PAID_EVENTS.has(event.type)) {
     return Response.json({ received: true, skipped: event.type });
   }
 
   const session = event.data.object as Stripe.Checkout.Session;
   const meta = session.metadata || {};
+
+  // Un moyen de paiement différé (SEPA, prélèvement…) clôture la session avec
+  // payment_status = 'unpaid' : la commande n'est créée qu'au vrai encaissement
+  // (checkout.session.async_payment_succeeded).
+  if (session.payment_status !== 'paid') {
+    console.log(`[stripeWebhook] Session ${session.id} non réglée (${session.payment_status}) — commande non créée`);
+    return Response.json({ received: true, unpaid: true, payment_status: session.payment_status });
+  }
 
   // Idempotence : éviter de créer deux fois la même commande
   const existing = await base44.asServiceRole.entities.Commande.filter({ stripe_session_id: session.id }, '-created_date', 1).catch(() => []);
