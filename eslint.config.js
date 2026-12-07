@@ -52,7 +52,9 @@ export default [
       "react/react-in-jsx-scope": "off",
       "react/no-unknown-property": [
         "error",
-        { ignore: ["cmdk-input-wrapper", "toast-close"] },
+        // React 18 ne connaît pas `fetchPriority` (ajouté avec React 19) et avertit
+        // pour la forme camelCase : on écrit l'attribut HTML en minuscules.
+        { ignore: ["cmdk-input-wrapper", "toast-close", "fetchpriority"] },
       ],
       "react-hooks/rules-of-hooks": "error",
     },

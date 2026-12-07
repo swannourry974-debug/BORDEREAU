@@ -7,12 +7,13 @@ export default function PresentationHero() {
 
   return (
     <section className="relative flex min-h-screen items-center justify-center overflow-hidden py-16 sm:py-20">
-      {/* Full-screen background photo */}
+      {/* Photo plein écran ; `fetchpriority` reste en minuscules : React 18 ne reconnaît
+          pas la forme camelCase `fetchPriority` (arrivée avec React 19). */}
       <img
         src="/assets/photos/img/hero-voyageur-livre.webp"
         alt="Un voyageur lit un livre debout devant la verrière d'une gare, un sac en bandoulière à l'épaule"
         className="absolute inset-0 h-full w-full object-cover object-[64%_center] sm:object-center"
-        fetchPriority="high"
+        fetchpriority="high"
       />
       {/* Bordeaux gradient overlay */}
       <div className="absolute inset-0 bg-gradient-to-b from-bordeaux/40 via-bordeaux/35 to-bordeaux/70" />
