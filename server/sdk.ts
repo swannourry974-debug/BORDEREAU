@@ -15,6 +15,7 @@ import { publicUser, saveUserData } from './auth';
 import { filterSelfUserPatch, isAdmin } from './policies';
 import { sendMail } from './mail';
 import { detectFileType, safeBaseName } from './uploads';
+import { reserveUpload } from './uploadQuota';
 import { FUNCTIONS } from './generated/functions';
 import type { Env, SessionUser } from './types';
 
@@ -198,6 +199,10 @@ async function uploadInput(context: FunctionContext, file: File, isPrivate: bool
   const detected = detectFileType(bytes, file.name);
   if (!detected) {
     throw httpError('Format non autorisé : images (JPEG, PNG, GIF, WebP, AVIF), PDF, TXT et EML uniquement.', 415);
+  }
+  if (context.user?.id) {
+    const quota = await reserveUpload(context.db, context.user.id, bytes.length);
+    if (!quota.allowed) throw httpError(quota.message ?? 'Quota d’envoi atteint.', quota.status ?? 429);
   }
   const owner = context.user?.id ?? 'service';
   const key = `${isPrivate ? `private/${owner}` : 'public'}/${newId()}-${safeBaseName(file.name)}.${detected.ext}`;

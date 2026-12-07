@@ -77,6 +77,10 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   count        INTEGER NOT NULL DEFAULT 0,
   window_start TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS upload_usage (
+  user_id TEXT PRIMARY KEY,
+  state   TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS audit_log (
   id           TEXT PRIMARY KEY,
   actor_email  TEXT,

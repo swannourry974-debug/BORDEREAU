@@ -42,6 +42,7 @@ import { FUNCTIONS } from './generated/functions';
 import { bindFunctionContext } from './sdk';
 import { sendMail } from './mail';
 import { detectFileType, inlineDisposition, safeBaseName } from './uploads';
+import { reserveUpload } from './uploadQuota';
 import type { Env, SessionUser } from './types';
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
@@ -415,7 +416,6 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const form = await request.formData();
     const file = form.get('file');
     if (!(file instanceof File)) throw new Failure('Fichier manquant', 400);
-    if (file.size > 15 * 1024 * 1024) throw new Failure('Fichier trop volumineux (15 Mo max).', 413);
     const isPrivate = url.searchParams.get('private') === '1';
     // Le type est déduit du contenu, jamais du `file.type` envoyé par le navigateur.
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -423,6 +423,10 @@ async function handle(request: Request, env: Env): Promise<Response> {
     if (!detected) {
       throw new Failure('Format non autorisé : images (JPEG, PNG, GIF, WebP, AVIF), PDF, TXT et EML uniquement.', 415);
     }
+    // Plafond par compte : vérifié après le type pour ne pas consommer de quota
+    // sur un fichier de toute façon refusé.
+    const quota = await reserveUpload(database, user.id, bytes.length);
+    if (!quota.allowed) throw new Failure(quota.message ?? 'Quota d’envoi atteint.', quota.status ?? 429);
     const key = `${isPrivate ? `private/${user.id}` : 'public'}/${newId()}-${safeBaseName(file.name)}.${detected.ext}`;
     await env.FILES.put(key, bytes, {
       httpMetadata: { contentType: detected.mime },

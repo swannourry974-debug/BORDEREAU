@@ -81,3 +81,8 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_date);
+
+CREATE TABLE IF NOT EXISTS upload_usage (
+  user_id TEXT PRIMARY KEY,
+  state   TEXT NOT NULL
+);
