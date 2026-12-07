@@ -16,8 +16,12 @@ export class DB {
     return (await this.d1.prepare(sql).bind(...params).first<T>()) ?? null;
   }
 
-  async run(sql: string, ...params: unknown[]): Promise<void> {
-    await this.d1.prepare(sql).bind(...params).run();
+  /** Renvoie le nombre de lignes modifiées, dont dépendent les écritures conditionnelles. */
+  async run(sql: string, ...params: unknown[]): Promise<number> {
+    const result = (await this.d1.prepare(sql).bind(...params).run()) as
+      | { meta?: { changes?: number }; changes?: number }
+      | undefined;
+    return Number(result?.meta?.changes ?? result?.changes ?? 0);
   }
 }
 
@@ -76,6 +80,13 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   key          TEXT PRIMARY KEY,
   count        INTEGER NOT NULL DEFAULT 0,
   window_start TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS upload_quota (
+  user_id     TEXT PRIMARY KEY,
+  count       INTEGER NOT NULL DEFAULT 0,
+  count_since INTEGER NOT NULL,
+  bytes       INTEGER NOT NULL DEFAULT 0,
+  bytes_since INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS audit_log (
   id           TEXT PRIMARY KEY,
