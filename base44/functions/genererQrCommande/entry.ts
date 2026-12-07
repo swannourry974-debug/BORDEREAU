@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
-import { getFormatLivre, hashSecurity, makeToken, requireQrSecret } from '../../shared/borderoSecurity.ts';
+import { codeColisBordero, getFormatLivre, hashSecurity, makeToken } from '../../shared/borderoSecurity.ts';
 
 export default async function(req: Request): Promise<Response> {
   try {
@@ -19,9 +19,9 @@ export default async function(req: Request): Promise<Response> {
     if (!allowed) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     const formatLivre = getFormatLivre(commande.livre_type || 'Poche');
-    const secret = requireQrSecret(secrets);
+    const secret = secrets.get('BASE44_APP_ID') || 'bordero';
     const hash = await hashSecurity(commande.id, commande.lecteur_email || '', formatLivre, secret);
-    const token = await makeToken({
+    const token = makeToken({
       ID_Commande: commande.id,
       ID_Lecteur: commande.lecteur_email || '',
       Format_Livre: formatLivre,
@@ -45,6 +45,7 @@ export default async function(req: Request): Promise<Response> {
       visuel_bordero_id: visuel.id,
       visuel_bordero_url: visuel.image_url,
       visuel_bordero_serie: visuel.serie,
+      visuel_bordero_code: codeColisBordero(visuel.serie, commande.id),
       format_livre_bordero: formatLivre,
       qr_code_token: token,
       qr_code_depot: token,
