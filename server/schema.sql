@@ -81,3 +81,11 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_date);
+
+CREATE TABLE IF NOT EXISTS upload_quota (
+  user_id     TEXT PRIMARY KEY,
+  count       INTEGER NOT NULL DEFAULT 0,
+  count_since INTEGER NOT NULL,
+  bytes       INTEGER NOT NULL DEFAULT 0,
+  bytes_since INTEGER NOT NULL
+);
