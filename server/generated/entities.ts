@@ -106,6 +106,99 @@ export const ENTITY_SCHEMAS = {
       }
     }
   },
+  "CampagnePromoCollecte": {
+    "properties": {
+      "point_relais_id": {
+        "type": "string",
+        "description": "Point relais concerné par la relance Collecte"
+      },
+      "point_relais_nom": {
+        "type": "string",
+        "description": "Nom lisible du point relais"
+      },
+      "code": {
+        "type": "string",
+        "description": "Code promotionnel commun à partager"
+      },
+      "montant_reduction": {
+        "type": "number",
+        "default": 5,
+        "description": "Réduction en euros appliquée côté serveur au paiement Collecte"
+      },
+      "devise": {
+        "type": "string",
+        "default": "EUR"
+      },
+      "statut": {
+        "type": "string",
+        "enum": [
+          "active",
+          "terminee",
+          "expiree"
+        ],
+        "default": "active"
+      },
+      "seuil_stagnation_jours": {
+        "type": "number",
+        "default": 7,
+        "description": "Durée sans nouvelle commande avant relance"
+      },
+      "objectif_commandes": {
+        "type": "number",
+        "default": 40
+      },
+      "nombre_commandes_attente": {
+        "type": "number",
+        "default": 0
+      },
+      "nombre_utilisations": {
+        "type": "number",
+        "default": 0
+      },
+      "active_le": {
+        "type": "string",
+        "description": "Date ISO d'activation du code"
+      },
+      "valide_jusquau": {
+        "type": "string",
+        "description": "Date ISO d'expiration du code"
+      },
+      "derniere_commande_le": {
+        "type": "string",
+        "description": "Dernière progression observée du groupe Collecte"
+      },
+      "desactivee_le": {
+        "type": "string"
+      },
+      "message_partage": {
+        "type": "string",
+        "description": "Message affiché aux lecteurs pour encourager le partage"
+      }
+    },
+    "required": [
+      "point_relais_id",
+      "code",
+      "statut"
+    ],
+    "rls": {
+      "read": {},
+      "create": {
+        "user_condition": {
+          "role": "admin"
+        }
+      },
+      "update": {
+        "user_condition": {
+          "role": "admin"
+        }
+      },
+      "delete": {
+        "user_condition": {
+          "role": "admin"
+        }
+      }
+    }
+  },
   "Books": {
     "properties": {
       "product_identifier": {
@@ -269,99 +362,6 @@ export const ENTITY_SCHEMAS = {
           }
         ]
       },
-      "create": {
-        "user_condition": {
-          "role": "admin"
-        }
-      },
-      "update": {
-        "user_condition": {
-          "role": "admin"
-        }
-      },
-      "delete": {
-        "user_condition": {
-          "role": "admin"
-        }
-      }
-    }
-  },
-  "CampagnePromoCollecte": {
-    "properties": {
-      "point_relais_id": {
-        "type": "string",
-        "description": "Point relais concerné par la relance Collecte"
-      },
-      "point_relais_nom": {
-        "type": "string",
-        "description": "Nom lisible du point relais"
-      },
-      "code": {
-        "type": "string",
-        "description": "Code promotionnel commun à partager"
-      },
-      "montant_reduction": {
-        "type": "number",
-        "default": 5,
-        "description": "Réduction en euros appliquée côté serveur au paiement Collecte"
-      },
-      "devise": {
-        "type": "string",
-        "default": "EUR"
-      },
-      "statut": {
-        "type": "string",
-        "enum": [
-          "active",
-          "terminee",
-          "expiree"
-        ],
-        "default": "active"
-      },
-      "seuil_stagnation_jours": {
-        "type": "number",
-        "default": 7,
-        "description": "Durée sans nouvelle commande avant relance"
-      },
-      "objectif_commandes": {
-        "type": "number",
-        "default": 40
-      },
-      "nombre_commandes_attente": {
-        "type": "number",
-        "default": 0
-      },
-      "nombre_utilisations": {
-        "type": "number",
-        "default": 0
-      },
-      "active_le": {
-        "type": "string",
-        "description": "Date ISO d'activation du code"
-      },
-      "valide_jusquau": {
-        "type": "string",
-        "description": "Date ISO d'expiration du code"
-      },
-      "derniere_commande_le": {
-        "type": "string",
-        "description": "Dernière progression observée du groupe Collecte"
-      },
-      "desactivee_le": {
-        "type": "string"
-      },
-      "message_partage": {
-        "type": "string",
-        "description": "Message affiché aux lecteurs pour encourager le partage"
-      }
-    },
-    "required": [
-      "point_relais_id",
-      "code",
-      "statut"
-    ],
-    "rls": {
-      "read": {},
       "create": {
         "user_condition": {
           "role": "admin"
@@ -594,6 +594,24 @@ export const ENTITY_SCHEMAS = {
         "type": "string",
         "description": "URL de facture si une facture externe est générée"
       },
+      "facture_envoi_statut": {
+        "type": "string",
+        "enum": [
+          "a_envoyer",
+          "envoyee",
+          "echec"
+        ],
+        "default": "a_envoyer",
+        "description": "Etat d'envoi de la facture par e-mail au lecteur"
+      },
+      "facture_envoyee_le": {
+        "type": "string",
+        "description": "Date ISO du dernier envoi de la facture par e-mail"
+      },
+      "facture_envoi_erreur": {
+        "type": "string",
+        "description": "Derniere erreur rencontree lors de l'envoi de la facture"
+      },
       "statut": {
         "type": "string",
         "enum": [
@@ -631,6 +649,10 @@ export const ENTITY_SCHEMAS = {
       "visuel_bordero_serie": {
         "type": "string",
         "description": "Numéro de série du visuel Bordero assigné"
+      },
+      "visuel_bordero_code": {
+        "type": "string",
+        "description": "Code court unique imprimé sur l'étiquette du colis (ex: S04-K7M2)"
       },
       "format_livre_bordero": {
         "type": "string",
@@ -1404,129 +1426,6 @@ export const ENTITY_SCHEMAS = {
       }
     }
   },
-  "MalleCollecte": {
-    "properties": {
-      "point_relais_id": {
-        "type": "string",
-        "description": "Point relais de destination de la malle Collecte"
-      },
-      "point_relais_nom": {
-        "type": "string",
-        "description": "Nom lisible du point relais de destination"
-      },
-      "gerant_email": {
-        "type": "string",
-        "description": "Email du gérant du point relais destinataire"
-      },
-      "descriptif_commandes": {
-        "type": "string",
-        "description": "Liste détaillée des livres du carton : lecteur, taille, titre et coût total de chaque commande"
-      },
-      "statut": {
-        "type": "string",
-        "enum": [
-          "en_preparation",
-          "en_transit",
-          "arrivee_relais"
-        ],
-        "default": "en_preparation",
-        "description": "Statut logistique de la malle Collecte gérée par Bordero"
-      },
-      "transporteur_assigne": {
-        "type": "string",
-        "description": "Transporteur ou prestataire assigné manuellement par l'admin Bordero"
-      },
-      "reference_suivi": {
-        "type": "string",
-        "description": "Référence de suivi du transporteur si disponible"
-      },
-      "poids_actuel_kg": {
-        "type": "number",
-        "default": 0,
-        "description": "Poids cumulé de la malle Collecte"
-      },
-      "nombre_commandes": {
-        "type": "number",
-        "default": 0,
-        "description": "Nombre de commandes Collecte rattachées à cette malle"
-      },
-      "capacite_commandes": {
-        "type": "number",
-        "default": 40,
-        "description": "Capacité stricte du carton Collecte"
-      },
-      "numero_carton": {
-        "type": "string",
-        "description": "Référence opérationnelle du carton de 40 livres"
-      },
-      "seuil_atteint_le": {
-        "type": "string",
-        "description": "Date ISO à laquelle les 40 livres ont été réunis"
-      },
-      "date_fermeture": {
-        "type": "string",
-        "description": "Date ISO de fermeture de la malle"
-      },
-      "date_depart": {
-        "type": "string",
-        "description": "Date ISO de départ de la malle"
-      },
-      "date_arrivee_relais": {
-        "type": "string",
-        "description": "Date ISO d'arrivée au point relais"
-      },
-      "notes_admin": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "point_relais_id",
-      "statut"
-    ],
-    "rls": {
-      "create": {
-        "user_condition": {
-          "role": "admin"
-        }
-      },
-      "read": {
-        "$or": [
-          {
-            "user_condition": {
-              "role": "admin"
-            }
-          },
-          {
-            "user_condition": {
-              "role": "admin_secondaire"
-            }
-          },
-          {
-            "$and": [
-              {
-                "data.point_relais_id": "{{user.data.point_relais_id}}"
-              },
-              {
-                "data.point_relais_id": {
-                  "$ne": ""
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "update": {
-        "user_condition": {
-          "role": "admin"
-        }
-      },
-      "delete": {
-        "user_condition": {
-          "role": "admin"
-        }
-      }
-    }
-  },
   "MissionVoyageur": {
     "properties": {
       "voyageur_email": {
@@ -1760,6 +1659,129 @@ export const ENTITY_SCHEMAS = {
             }
           }
         ]
+      }
+    }
+  },
+  "MalleCollecte": {
+    "properties": {
+      "point_relais_id": {
+        "type": "string",
+        "description": "Point relais de destination de la malle Collecte"
+      },
+      "point_relais_nom": {
+        "type": "string",
+        "description": "Nom lisible du point relais de destination"
+      },
+      "gerant_email": {
+        "type": "string",
+        "description": "Email du gérant du point relais destinataire"
+      },
+      "descriptif_commandes": {
+        "type": "string",
+        "description": "Liste détaillée des livres du carton : lecteur, taille, titre et coût total de chaque commande"
+      },
+      "statut": {
+        "type": "string",
+        "enum": [
+          "en_preparation",
+          "en_transit",
+          "arrivee_relais"
+        ],
+        "default": "en_preparation",
+        "description": "Statut logistique de la malle Collecte gérée par Bordero"
+      },
+      "transporteur_assigne": {
+        "type": "string",
+        "description": "Transporteur ou prestataire assigné manuellement par l'admin Bordero"
+      },
+      "reference_suivi": {
+        "type": "string",
+        "description": "Référence de suivi du transporteur si disponible"
+      },
+      "poids_actuel_kg": {
+        "type": "number",
+        "default": 0,
+        "description": "Poids cumulé de la malle Collecte"
+      },
+      "nombre_commandes": {
+        "type": "number",
+        "default": 0,
+        "description": "Nombre de commandes Collecte rattachées à cette malle"
+      },
+      "capacite_commandes": {
+        "type": "number",
+        "default": 40,
+        "description": "Capacité stricte du carton Collecte"
+      },
+      "numero_carton": {
+        "type": "string",
+        "description": "Référence opérationnelle du carton de 40 livres"
+      },
+      "seuil_atteint_le": {
+        "type": "string",
+        "description": "Date ISO à laquelle les 40 livres ont été réunis"
+      },
+      "date_fermeture": {
+        "type": "string",
+        "description": "Date ISO de fermeture de la malle"
+      },
+      "date_depart": {
+        "type": "string",
+        "description": "Date ISO de départ de la malle"
+      },
+      "date_arrivee_relais": {
+        "type": "string",
+        "description": "Date ISO d'arrivée au point relais"
+      },
+      "notes_admin": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "point_relais_id",
+      "statut"
+    ],
+    "rls": {
+      "create": {
+        "user_condition": {
+          "role": "admin"
+        }
+      },
+      "read": {
+        "$or": [
+          {
+            "user_condition": {
+              "role": "admin"
+            }
+          },
+          {
+            "user_condition": {
+              "role": "admin_secondaire"
+            }
+          },
+          {
+            "$and": [
+              {
+                "data.point_relais_id": "{{user.data.point_relais_id}}"
+              },
+              {
+                "data.point_relais_id": {
+                  "$ne": ""
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "update": {
+        "user_condition": {
+          "role": "admin"
+        }
+      },
+      "delete": {
+        "user_condition": {
+          "role": "admin"
+        }
       }
     }
   },
@@ -2573,6 +2595,83 @@ export const ENTITY_SCHEMAS = {
       }
     }
   },
+  "ZonesTarifs": {
+    "properties": {
+      "zone_nom": {
+        "type": "string",
+        "description": "Nom de la destination (ex: Miami, Abidjan)"
+      },
+      "pays_code": {
+        "type": "string",
+        "description": "Code ISO pays (US, CA, CI, FR...)"
+      },
+      "pays_nom": {
+        "type": "string",
+        "description": "Nom complet du pays"
+      },
+      "frais_lecteur_express": {
+        "type": "number",
+        "description": "Prix total payé par le lecteur en mode Express"
+      },
+      "frais_lecteur_collectif": {
+        "type": "number",
+        "description": "Prix réduit payé par le lecteur en mode Collectif"
+      },
+      "part_voyageur_express": {
+        "type": "number",
+        "description": "Rémunération fixe versée au voyageur"
+      },
+      "part_relais": {
+        "type": "number",
+        "description": "Rémunération fixe versée au point relais partenaire"
+      },
+      "cout_fret_estime_kg": {
+        "type": "number",
+        "description": "Coût de transport moyen par kg pour le mode Collectif"
+      },
+      "taxe_assurance": {
+        "type": "number",
+        "description": "Provision pour risque pays (ex: 0.50 pour USA, 1.50 pour CI)"
+      },
+      "devise": {
+        "type": "string",
+        "description": "Devise locale d'affichage (USD, CAD, XOF, EUR)"
+      },
+      "actif": {
+        "type": "boolean",
+        "default": true,
+        "description": "Zone active ou désactivée"
+      },
+      "emoji_drapeau": {
+        "type": "string",
+        "description": "Emoji drapeau pour l'affichage (ex: 🇺🇸)"
+      }
+    },
+    "required": [
+      "zone_nom",
+      "pays_code",
+      "frais_lecteur_express",
+      "frais_lecteur_collectif"
+    ],
+    "rls": {
+      "create": {
+        "user_condition": {
+          "role": "admin"
+        }
+      },
+      "read": null,
+      "update": {
+        "user_condition": {
+          "role": "admin"
+        }
+      },
+      "delete": {
+        "user_condition": {
+          "role": "admin"
+        }
+      }
+    }
+  },
   "WishlistItem": {
     "properties": {
       "user_email": {
@@ -2654,83 +2753,6 @@ export const ENTITY_SCHEMAS = {
             }
           }
         ]
-      }
-    }
-  },
-  "ZonesTarifs": {
-    "properties": {
-      "zone_nom": {
-        "type": "string",
-        "description": "Nom de la destination (ex: Miami, Abidjan)"
-      },
-      "pays_code": {
-        "type": "string",
-        "description": "Code ISO pays (US, CA, CI, FR...)"
-      },
-      "pays_nom": {
-        "type": "string",
-        "description": "Nom complet du pays"
-      },
-      "frais_lecteur_express": {
-        "type": "number",
-        "description": "Prix total payé par le lecteur en mode Express"
-      },
-      "frais_lecteur_collectif": {
-        "type": "number",
-        "description": "Prix réduit payé par le lecteur en mode Collectif"
-      },
-      "part_voyageur_express": {
-        "type": "number",
-        "description": "Rémunération fixe versée au voyageur"
-      },
-      "part_relais": {
-        "type": "number",
-        "description": "Rémunération fixe versée au point relais partenaire"
-      },
-      "cout_fret_estime_kg": {
-        "type": "number",
-        "description": "Coût de transport moyen par kg pour le mode Collectif"
-      },
-      "taxe_assurance": {
-        "type": "number",
-        "description": "Provision pour risque pays (ex: 0.50 pour USA, 1.50 pour CI)"
-      },
-      "devise": {
-        "type": "string",
-        "description": "Devise locale d'affichage (USD, CAD, XOF, EUR)"
-      },
-      "actif": {
-        "type": "boolean",
-        "default": true,
-        "description": "Zone active ou désactivée"
-      },
-      "emoji_drapeau": {
-        "type": "string",
-        "description": "Emoji drapeau pour l'affichage (ex: 🇺🇸)"
-      }
-    },
-    "required": [
-      "zone_nom",
-      "pays_code",
-      "frais_lecteur_express",
-      "frais_lecteur_collectif"
-    ],
-    "rls": {
-      "create": {
-        "user_condition": {
-          "role": "admin"
-        }
-      },
-      "read": null,
-      "update": {
-        "user_condition": {
-          "role": "admin"
-        }
-      },
-      "delete": {
-        "user_condition": {
-          "role": "admin"
-        }
       }
     }
   }
