@@ -409,9 +409,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const isPrivate = url.searchParams.get('private') === '1';
     // Le type est déduit du contenu, jamais du `file.type` envoyé par le navigateur.
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const detected = detectFileType(bytes);
+    const detected = detectFileType(bytes, file.name);
     if (!detected) {
-      throw new Failure('Format non autorisé : images (JPEG, PNG, GIF, WebP, AVIF) et PDF uniquement.', 415);
+      throw new Failure('Format non autorisé : images (JPEG, PNG, GIF, WebP, AVIF), PDF, TXT et EML uniquement.', 415);
     }
     const key = `${isPrivate ? 'private' : 'public'}/${newId()}-${safeBaseName(file.name)}.${detected.ext}`;
     await env.FILES.put(key, bytes, {

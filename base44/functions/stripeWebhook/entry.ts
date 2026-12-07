@@ -14,6 +14,9 @@ import Stripe from 'npm:stripe@14.21.0';
 import { waitUntil } from 'base44:runtime';
 import { ensureMissionAnnouncementsForCommande, cancelMissionAnnouncementsForCommande } from '../../shared/missionAnnouncements.ts';
 
+// Seuls les événements de paiement confirmé créent une commande.
+const PAID_EVENTS = new Set(['checkout.session.completed', 'checkout.session.async_payment_succeeded']);
+
 export default async function(req: Request): Promise<Response> {
   const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY');
   const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
@@ -55,9 +58,7 @@ export default async function(req: Request): Promise<Response> {
     return Response.json({ received: true, refunded: true, commandes: commandes?.length || 0 });
   }
 
-  // Seuls les événements de paiement confirmé créent une commande.
-  const PAID_EVENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded'];
-  if (!PAID_EVENTS.includes(event.type)) {
+  if (!PAID_EVENTS.has(event.type)) {
     return Response.json({ received: true, skipped: event.type });
   }
 
