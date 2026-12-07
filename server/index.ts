@@ -318,6 +318,13 @@ async function handleEntities(db: DB, request: Request, method: string, parts: s
   return null;
 }
 
+/** Propriétaire d'une clé privée (`private/<userId>/<fichier>`). Null pour les
+ *  fichiers déposés avant ce rangement : leur propriétaire est inconnu. */
+function privateOwner(key: string): string | null {
+  const [owner, ...rest] = key.slice('private/'.length).split('/');
+  return rest.length > 0 ? owner : null;
+}
+
 async function handleFiles(db: DB, env: Env, request: Request, parts: string[]): Promise<Response | null> {
   if (parts[0] !== 'files') return null;
   const key = parts.slice(1).join('/');
@@ -325,6 +332,9 @@ async function handleFiles(db: DB, env: Env, request: Request, parts: string[]):
   if (key.startsWith('private/')) {
     const user = await userFromRequest(db, request);
     if (!user) return json({ error: 'Connexion requise' }, 401);
+    // Un justificatif n'appartient qu'à son déposant ; l'administration garde
+    // l'accès pour les contrôles, y compris sur les fichiers sans propriétaire.
+    if (!isAdmin(user) && privateOwner(key) !== user.id) return json({ error: 'Accès refusé' }, 403);
   }
   if (!env.FILES) return json({ error: 'Stockage non configuré' }, 501);
   const object = await env.FILES.get(key);
@@ -413,7 +423,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     if (!detected) {
       throw new Failure('Format non autorisé : images (JPEG, PNG, GIF, WebP, AVIF), PDF, TXT et EML uniquement.', 415);
     }
-    const key = `${isPrivate ? 'private' : 'public'}/${newId()}-${safeBaseName(file.name)}.${detected.ext}`;
+    const key = `${isPrivate ? `private/${user.id}` : 'public'}/${newId()}-${safeBaseName(file.name)}.${detected.ext}`;
     await env.FILES.put(key, bytes, {
       httpMetadata: { contentType: detected.mime },
     });
