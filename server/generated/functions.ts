@@ -18,33 +18,34 @@ import fn13 from '../../base44/functions/catalogSuggestionsDebug/entry.ts';
 import fn14 from '../../base44/functions/createCheckout/entry.ts';
 import fn15 from '../../base44/functions/demanderVirement/entry.ts';
 import fn16 from '../../base44/functions/envoyerAlerteAdmin/entry.ts';
-import fn17 from '../../base44/functions/envoyerFinalisationRelais/entry.ts';
-import fn18 from '../../base44/functions/expirerMissionAnnonces/entry.ts';
-import fn19 from '../../base44/functions/fermerMalleCollecte/entry.ts';
-import fn20 from '../../base44/functions/genererQrCommande/entry.ts';
-import fn21 from '../../base44/functions/getCatalogBook/entry.ts';
-import fn22 from '../../base44/functions/grouperCollectePayee/entry.ts';
-import fn23 from '../../base44/functions/importAwinCultura/entry.ts';
-import fn24 from '../../base44/functions/notifierDemandeRelais/entry.ts';
-import fn25 from '../../base44/functions/notifierLivraisonLecteur/entry.ts';
+import fn17 from '../../base44/functions/envoyerFactureCommande/entry.ts';
+import fn18 from '../../base44/functions/envoyerFinalisationRelais/entry.ts';
+import fn19 from '../../base44/functions/expirerMissionAnnonces/entry.ts';
+import fn20 from '../../base44/functions/fermerMalleCollecte/entry.ts';
+import fn21 from '../../base44/functions/genererQrCommande/entry.ts';
+import fn22 from '../../base44/functions/getCatalogBook/entry.ts';
+import fn23 from '../../base44/functions/grouperCollectePayee/entry.ts';
+import fn24 from '../../base44/functions/importAwinCultura/entry.ts';
+import fn25 from '../../base44/functions/notifierDemandeRelais/entry.ts';
+import fn26 from '../../base44/functions/notifierLivraisonLecteur/entry.ts';
 import '../../base44/functions/notifierRelais/entry.ts';
-import fn27 from '../../base44/functions/notifierSuiviCommande/entry.ts';
-import fn28 from '../../base44/functions/notifierValidationLivraison/entry.ts';
-import fn29 from '../../base44/functions/publierMissionAnnonces/entry.ts';
-import fn30 from '../../base44/functions/rappelVoyageurs/entry.ts';
-import fn31 from '../../base44/functions/rapportHebdoAdmin/entry.ts';
-import fn32 from '../../base44/functions/rapportLitigesQuotidien/entry.ts';
-import fn33 from '../../base44/functions/relancerCollecteStagnee/entry.ts';
+import fn28 from '../../base44/functions/notifierSuiviCommande/entry.ts';
+import fn29 from '../../base44/functions/notifierValidationLivraison/entry.ts';
+import fn30 from '../../base44/functions/publierMissionAnnonces/entry.ts';
+import fn31 from '../../base44/functions/rappelVoyageurs/entry.ts';
+import fn32 from '../../base44/functions/rapportHebdoAdmin/entry.ts';
+import fn33 from '../../base44/functions/rapportLitigesQuotidien/entry.ts';
+import fn34 from '../../base44/functions/relancerCollecteStagnee/entry.ts';
 import '../../base44/functions/resumeHebdoVoyageur/entry.ts';
-import fn35 from '../../base44/functions/runCatalogImport/entry.ts';
-import fn36 from '../../base44/functions/runCatalogImportTest/entry.ts';
-import fn37 from '../../base44/functions/searchCatalog/entry.ts';
-import fn38 from '../../base44/functions/stripeWebhook/entry.ts';
-import fn39 from '../../base44/functions/testAwinFeed/entry.ts';
-import fn40 from '../../base44/functions/updateRelayInventory/entry.ts';
-import fn41 from '../../base44/functions/validateCatalogCart/entry.ts';
-import fn42 from '../../base44/functions/validerLivraison/entry.ts';
-import fn43 from '../../base44/functions/validerRetraitBordero/entry.ts';
+import fn36 from '../../base44/functions/runCatalogImport/entry.ts';
+import fn37 from '../../base44/functions/runCatalogImportTest/entry.ts';
+import fn38 from '../../base44/functions/searchCatalog/entry.ts';
+import fn39 from '../../base44/functions/stripeWebhook/entry.ts';
+import fn40 from '../../base44/functions/testAwinFeed/entry.ts';
+import fn41 from '../../base44/functions/updateRelayInventory/entry.ts';
+import fn42 from '../../base44/functions/validateCatalogCart/entry.ts';
+import fn43 from '../../base44/functions/validerLivraison/entry.ts';
+import fn44 from '../../base44/functions/validerRetraitBordero/entry.ts';
 
 const __served = ((globalThis as any).__denoServeHandlers ?? []) as FunctionHandler[];
 
@@ -66,31 +67,32 @@ export const FUNCTIONS: Record<string, FunctionHandler> = {
   "createCheckout": fn14 as FunctionHandler,
   "demanderVirement": fn15 as FunctionHandler,
   "envoyerAlerteAdmin": fn16 as FunctionHandler,
-  "envoyerFinalisationRelais": fn17 as FunctionHandler,
-  "expirerMissionAnnonces": fn18 as FunctionHandler,
-  "fermerMalleCollecte": fn19 as FunctionHandler,
-  "genererQrCommande": fn20 as FunctionHandler,
-  "getCatalogBook": fn21 as FunctionHandler,
-  "grouperCollectePayee": fn22 as FunctionHandler,
-  "importAwinCultura": fn23 as FunctionHandler,
-  "notifierDemandeRelais": fn24 as FunctionHandler,
-  "notifierLivraisonLecteur": fn25 as FunctionHandler,
-  "notifierRelais": (__served[4] ?? fn26) as FunctionHandler,
-  "notifierSuiviCommande": fn27 as FunctionHandler,
-  "notifierValidationLivraison": fn28 as FunctionHandler,
-  "publierMissionAnnonces": fn29 as FunctionHandler,
-  "rappelVoyageurs": fn30 as FunctionHandler,
-  "rapportHebdoAdmin": fn31 as FunctionHandler,
-  "rapportLitigesQuotidien": fn32 as FunctionHandler,
-  "relancerCollecteStagnee": fn33 as FunctionHandler,
-  "resumeHebdoVoyageur": (__served[5] ?? fn34) as FunctionHandler,
-  "runCatalogImport": fn35 as FunctionHandler,
-  "runCatalogImportTest": fn36 as FunctionHandler,
-  "searchCatalog": fn37 as FunctionHandler,
-  "stripeWebhook": fn38 as FunctionHandler,
-  "testAwinFeed": fn39 as FunctionHandler,
-  "updateRelayInventory": fn40 as FunctionHandler,
-  "validateCatalogCart": fn41 as FunctionHandler,
-  "validerLivraison": fn42 as FunctionHandler,
-  "validerRetraitBordero": fn43 as FunctionHandler,
+  "envoyerFactureCommande": fn17 as FunctionHandler,
+  "envoyerFinalisationRelais": fn18 as FunctionHandler,
+  "expirerMissionAnnonces": fn19 as FunctionHandler,
+  "fermerMalleCollecte": fn20 as FunctionHandler,
+  "genererQrCommande": fn21 as FunctionHandler,
+  "getCatalogBook": fn22 as FunctionHandler,
+  "grouperCollectePayee": fn23 as FunctionHandler,
+  "importAwinCultura": fn24 as FunctionHandler,
+  "notifierDemandeRelais": fn25 as FunctionHandler,
+  "notifierLivraisonLecteur": fn26 as FunctionHandler,
+  "notifierRelais": (__served[4] ?? fn27) as FunctionHandler,
+  "notifierSuiviCommande": fn28 as FunctionHandler,
+  "notifierValidationLivraison": fn29 as FunctionHandler,
+  "publierMissionAnnonces": fn30 as FunctionHandler,
+  "rappelVoyageurs": fn31 as FunctionHandler,
+  "rapportHebdoAdmin": fn32 as FunctionHandler,
+  "rapportLitigesQuotidien": fn33 as FunctionHandler,
+  "relancerCollecteStagnee": fn34 as FunctionHandler,
+  "resumeHebdoVoyageur": (__served[5] ?? fn35) as FunctionHandler,
+  "runCatalogImport": fn36 as FunctionHandler,
+  "runCatalogImportTest": fn37 as FunctionHandler,
+  "searchCatalog": fn38 as FunctionHandler,
+  "stripeWebhook": fn39 as FunctionHandler,
+  "testAwinFeed": fn40 as FunctionHandler,
+  "updateRelayInventory": fn41 as FunctionHandler,
+  "validateCatalogCart": fn42 as FunctionHandler,
+  "validerLivraison": fn43 as FunctionHandler,
+  "validerRetraitBordero": fn44 as FunctionHandler,
 };
