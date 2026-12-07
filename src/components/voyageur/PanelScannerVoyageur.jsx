@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import ScanValidation from '@/components/missions/ScanValidation';
-import JustificatifPhotoModal from './JustificatifPhotoModal';
+const ScanValidation = lazy(() => import('@/components/missions/ScanValidation'));
+const JustificatifPhotoModal = lazy(() => import('./JustificatifPhotoModal'));
 import ScanConsole, { PAPER, EYEBROW, PILL, ScanStamp, ScanInfoRow, ScanRule, statutCommande, matchCommande } from '@/components/scan/ScanKit';
 
 const validationLabel = (status) => {
@@ -354,15 +354,19 @@ export default function PanelScannerVoyageur() {
       </ScanConsole>
 
       {selectedMission && (
-        <ScanValidation
-          mission={{ ...selectedMission, _missionId: selectedMission.id }}
-          commandeId={selectedMission._commandeId}
-          onClose={() => setSelectedMission(null)}
-          onValidated={handleValidated}
-        />
+        <Suspense fallback={null}>
+          <ScanValidation
+            mission={{ ...selectedMission, _missionId: selectedMission.id }}
+            commandeId={selectedMission._commandeId}
+            onClose={() => setSelectedMission(null)}
+            onValidated={handleValidated}
+          />
+        </Suspense>
       )}
       {photoMission && (
-        <JustificatifPhotoModal mission={photoMission} onClose={() => setPhotoMission(null)} onSaved={handlePhotoSaved} />
+        <Suspense fallback={null}>
+          <JustificatifPhotoModal mission={photoMission} onClose={() => setPhotoMission(null)} onSaved={handlePhotoSaved} />
+        </Suspense>
       )}
     </div>
   );

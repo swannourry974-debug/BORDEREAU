@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import QrScannerModal from '@/components/relais/QrScannerModal';
+import React, { lazy, Suspense, useState } from 'react';
+// Modale caméra (html5-qrcode) chargée à la demande : hors du bundle initial.
+const QrScannerModal = lazy(() => import('@/components/relais/QrScannerModal'));
 
 export const PAPER = {
   background: 'var(--bordero-surface-strong)',
@@ -277,13 +278,15 @@ export default function ScanConsole({
       {!hasResult && !loading && <ScanSteps steps={guide} />}
 
       {scanning && (
-        <QrScannerModal
-          onScan={(text) => { setScanning(false); submit(text); }}
-          onClose={() => setScanning(false)}
-          eyebrow={scannerEyebrow}
-          title={scannerTitle}
-          hint={scannerHint}
-        />
+        <Suspense fallback={null}>
+          <QrScannerModal
+            onScan={(text) => { setScanning(false); submit(text); }}
+            onClose={() => setScanning(false)}
+            eyebrow={scannerEyebrow}
+            title={scannerTitle}
+            hint={scannerHint}
+          />
+        </Suspense>
       )}
     </div>
   );

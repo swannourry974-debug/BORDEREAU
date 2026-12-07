@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import CouponButton from '@/components/shared/CouponButton';
-import ScanPhotoButton from '@/components/catalogue/ScanPhotoButton';
+const ScanPhotoButton = lazy(() => import('@/components/catalogue/ScanPhotoButton'));
 
 export default function SearchBlock({ onSearch, onScanOpen, onScanResult }) {
   const [query, setQuery] = useState('');
@@ -51,7 +51,9 @@ export default function SearchBlock({ onSearch, onScanOpen, onScanResult }) {
         >
           <span>📷</span> Scanner caméra
         </button>
-        <ScanPhotoButton onResult={onScanResult} />
+        <Suspense fallback={null}>
+          <ScanPhotoButton onResult={onScanResult} />
+        </Suspense>
       </div>
     </div>
   );

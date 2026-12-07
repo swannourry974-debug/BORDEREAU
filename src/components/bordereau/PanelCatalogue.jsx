@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import SectionTitle from '@/components/shared/SectionTitle';
 import SearchBlock from '@/components/catalogue/SearchBlock';
 import CatalogueSearchIntro from '@/components/catalogue/CatalogueSearchIntro';
@@ -6,7 +6,7 @@ import CatalogueOrderStep from '@/components/catalogue/CatalogueOrderStep';
 import CatalogueStepDots from '@/components/catalogue/CatalogueStepDots';
 import BookCard from '@/components/catalogue/BookCard';
 import AddToCartForm from '@/components/catalogue/AddToCartForm';
-import ISBNScanner from '@/components/catalogue/ISBNScanner';
+const ISBNScanner = lazy(() => import('@/components/catalogue/ISBNScanner'));
 import PullToRefresh from '@/components/shared/PullToRefresh';
 import PanierCheckout from '@/components/catalogue/PanierCheckout';
 import ConfirmationBordero from '@/components/catalogue/ConfirmationBordereau';
@@ -197,10 +197,12 @@ export default function PanelCatalogue() {
   return (
     <>
       {scannerOpen && (
-        <ISBNScanner
-          onResult={handleISBNResult}
-          onClose={() => setScannerOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <ISBNScanner
+            onResult={handleISBNResult}
+            onClose={() => setScannerOpen(false)}
+          />
+        </Suspense>
       )}
 
       {panierOpen && <PanierCheckout onClose={() => { setPanierOpen(false); clearModalParam('panier'); }} />}

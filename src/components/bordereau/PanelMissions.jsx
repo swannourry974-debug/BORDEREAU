@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { SectionTitle, BtnCoupon, PerfoStrip } from './shared';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
+import { SectionTitle, BtnCoupon } from './shared';
 import JaugeValise from '../missions/JaugeValise';
 import WalletCard from '../missions/WalletCard';
-import BadgeShowcase from '../missions/BadgeShowcase';
 import PullToRefresh from '../shared/PullToRefresh';
-import ScanValidation from '../missions/ScanValidation';
+const ScanValidation = lazy(() => import('../missions/ScanValidation'));
 import FormulaireVol from '../missions/FormulaireVol';
 import CalendrierVoyageur from '@/components/voyageur/CalendrierVoyageur';
 import CalculatriceRevenus from '@/components/voyageur/CalculatriceRevenus';
@@ -17,7 +16,7 @@ import VoyageurSecondarySearch from '@/components/voyageur/VoyageurSecondarySear
 import FiltreVille from '@/components/missions/FiltreVille';
 import { BADGES_CONFIG, getBadgesDebloques } from '@/lib/badges';
 import { base44 } from '@/api/base44Client';
-import { ZONES, POIDS_FORMAT, getQuotaLivres, getQuotaKg } from '@/lib/tarifsConfig';
+import { ZONES, getQuotaLivres, getQuotaKg } from '@/lib/tarifsConfig';
 import { useSearchParams } from 'react-router-dom';
 
 // Commission Express par zone et rang du livre dans la valise
@@ -400,15 +399,17 @@ export default function PanelMissions() {
         )}
 
         {scanMission && (
-          <ScanValidation
-            mission={scanMission}
-            onClose={() => { setScanMission(null); clearModalParam('scan-validation'); }}
-            onValidated={() => {
-              updateMissionStatus(scanMission.id, 'en_transit');
-              setScanMission(null);
-              clearModalParam('scan-validation');
-            }}
-          />
+          <Suspense fallback={null}>
+            <ScanValidation
+              mission={scanMission}
+              onClose={() => { setScanMission(null); clearModalParam('scan-validation'); }}
+              onValidated={() => {
+                updateMissionStatus(scanMission.id, 'en_transit');
+                setScanMission(null);
+                clearModalParam('scan-validation');
+              }}
+            />
+          </Suspense>
         )}
 
         <VoyageurSecondarySearch query={missionSearch} onQueryChange={setMissionSearch} />
