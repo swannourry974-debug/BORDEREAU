@@ -54,6 +54,11 @@ export function memoryD1() {
     count_since INTEGER NOT NULL,
     bytes       INTEGER NOT NULL DEFAULT 0,
     bytes_since INTEGER NOT NULL
+  );
+  CREATE TABLE rate_limits (
+    key          TEXT PRIMARY KEY,
+    count        INTEGER NOT NULL DEFAULT 0,
+    window_start TEXT NOT NULL
   )`);
 
   const d1 = {

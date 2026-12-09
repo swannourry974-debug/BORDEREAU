@@ -134,7 +134,7 @@ function paramInt(value: string | null): number | undefined {
 }
 
 async function handleAuth(db: DB, env: Env, request: Request, path: string, method: string): Promise<Response | null> {
-  const ip = clientIp(request);
+  const ip = clientIp(request, env);
 
   if (path === '/api/auth/signup' && method === 'POST') {
     if (env.ALLOW_SIGNUP === 'false') throw new Failure('Les inscriptions sont fermées.', 403);

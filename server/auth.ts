@@ -337,12 +337,18 @@ export async function rateLimit(db: DB, key: string, limit: number, windowMs: nu
   return true;
 }
 
-export function clientIp(request: Request): string {
-  return (
-    request.headers.get('CF-Connecting-IP') ??
-    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ??
-    'local'
-  );
+// Cloudflare pose CF-Connecting-IP et écrase la valeur envoyée par le client.
+// X-Forwarded-For n'est lisible que derrière un proxy de confiance déclaré
+// (TRUST_PROXY=true) : sinon un client pourrait changer d'IP à chaque requête
+// et contourner les limites de débit.
+export function clientIp(request: Request, env: Env): string {
+  const cloudflare = request.headers.get('CF-Connecting-IP')?.trim();
+  if (cloudflare) return cloudflare;
+  if (env.TRUST_PROXY === 'true') {
+    const forwarded = request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim();
+    if (forwarded) return forwarded;
+  }
+  return 'local';
 }
 
 // --- Contrôles de requête -------------------------------------------------

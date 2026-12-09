@@ -30,6 +30,7 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   ALLOW_SIGNUP?: string;
+  TRUST_PROXY?: string;
 }
 
 export interface SessionUser {
