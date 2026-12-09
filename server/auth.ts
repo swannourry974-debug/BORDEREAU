@@ -342,9 +342,11 @@ export async function rateLimit(db: DB, key: string, limit: number, windowMs: nu
 // (TRUST_PROXY=true) : sinon un client pourrait changer d'IP à chaque requête
 // et contourner les limites de débit.
 export function clientIp(request: Request, env: Env): string {
-  const cloudflare = request.headers.get('CF-Connecting-IP')?.trim();
-  if (cloudflare) return cloudflare;
+  // Les deux en-têtes viennent du client : ils ne sont crus que derrière un
+  // proxy de confiance, sinon un client choisit son seau de limite.
   if (env.TRUST_PROXY === 'true') {
+    const cloudflare = request.headers.get('CF-Connecting-IP')?.trim();
+    if (cloudflare) return cloudflare;
     const forwarded = request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim();
     if (forwarded) return forwarded;
   }
