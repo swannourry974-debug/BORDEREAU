@@ -21,6 +21,7 @@ import LandingPresentation from './pages/LandingPresentation';
 import PanelProfil from './pages/PanelProfil';
 import AdminDashboard from './pages/AdminDashboard';
 import Login from './pages/Login';
+import OAuthConsent from './pages/OAuthConsent';
 
 const RouteSpinner = () => <WaitScreen label="On ouvre le carnet…" />;
 
@@ -68,7 +69,7 @@ const AuthenticatedApp = () => {
   const { user, isLoading, authError } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const publicRoutes = ['/', '/login', '/Login', '/recherche', '/catalogue', '/panier', '/landing-lecteur', '/LandingLecteur', '/lecteur', '/Lecteur', '/landing-voyageur', '/LandingVoyageur', '/voyageur', '/Voyageur', '/landing-relais', '/LandingRelais', '/LandingRelais/', '/relais', '/Relais'];
+  const publicRoutes = ['/', '/login', '/Login', '/oauth/consent', '/recherche', '/catalogue', '/panier', '/landing-lecteur', '/LandingLecteur', '/lecteur', '/Lecteur', '/landing-voyageur', '/LandingVoyageur', '/voyageur', '/Voyageur', '/landing-relais', '/LandingRelais', '/LandingRelais/', '/relais', '/Relais'];
   const isPublicRoute = publicRoutes.includes(location.pathname) || location.pathname.startsWith('/livre/');
   const activeProfileChoice = user?.email ? localStorage.getItem(`bordero_active_profile_${user.email}`) : null;
   const shouldRespectManualProfile = ['lecteur', 'voyageur'].includes(activeProfileChoice);
@@ -151,6 +152,8 @@ const AuthenticatedApp = () => {
           <Route path="/admin" element={<RequireAuth><AdminDashboard /></RequireAuth>} />
           <Route path="/Admin" element={<RequireAuth><AdminDashboard /></RequireAuth>} />
           <Route path="/login" element={<Login />} />
+          {/* Consentement MCP : hors de toute garde d'authentification. */}
+          <Route path="/oauth/consent" element={<OAuthConsent />} />
           <Route path="*" element={<PageNotFound />} />
         </Routes>
       </motion.div>
