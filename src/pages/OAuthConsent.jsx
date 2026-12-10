@@ -147,6 +147,12 @@ export default function OAuthConsent() {
 
   const client = (info && info.client_name) || "An AI client";
   const appName = (info && info.app_name) || "this app";
+  const todayLabel = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
 
   if (decided) {
     return (
@@ -197,6 +203,10 @@ export default function OAuthConsent() {
           {error}
         </div>
       )}
+
+      <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        Demande du {todayLabel}
+      </p>
 
       <p className="text-sm font-medium text-foreground mb-2">
         {tools.length ? `It will be able to use these tools in ${appName}:` : "No tools requested"}
