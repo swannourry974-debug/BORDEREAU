@@ -341,14 +341,35 @@ export async function rateLimit(db: DB, key: string, limit: number, windowMs: nu
 // X-Forwarded-For n'est lisible que derrière un proxy de confiance déclaré
 // (TRUST_PROXY=true) : sinon un client pourrait changer d'IP à chaque requête
 // et contourner les limites de débit.
+// Un client IPv6 change d'adresse librement dans son /64 : toutes les
+// adresses d'un même /64 partagent donc le même seau de limite. Les adresses
+// IPv4 et les erreurs de forme sont renvoyées telles quelles.
+export function ipBucket(value: string): string {
+  const raw = value.trim().replace(/^\[|\]$/g, '').split('%')[0].toLowerCase();
+  if (!raw.includes(':')) return raw;
+  const mapped = raw.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (mapped) return mapped[1];
+  const halves = raw.split('::');
+  if (halves.length > 2) return raw;
+  const groups = (part: string) => (part ? part.split(':') : []);
+  const head = groups(halves[0]);
+  const tail = groups(halves[1] ?? '');
+  const missing = 8 - head.length - tail.length;
+  if (missing < 0 || (halves.length === 2 && missing < 1)) return raw;
+  const full = [...head, ...(halves.length === 2 ? Array(missing).fill('0') : []), ...tail];
+  if (full.length !== 8 || full.some((group) => !/^[0-9a-f]{1,4}$/.test(group))) return raw;
+  const prefix = full.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, ''));
+  return prefix.join(':') + '::/64';
+}
+
 export function clientIp(request: Request, env: Env): string {
   // Les deux en-têtes viennent du client : ils ne sont crus que derrière un
   // proxy de confiance, sinon un client choisit son seau de limite.
   if (env.TRUST_PROXY === 'true') {
     const cloudflare = request.headers.get('CF-Connecting-IP')?.trim();
-    if (cloudflare) return cloudflare;
+    if (cloudflare) return ipBucket(cloudflare);
     const forwarded = request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim();
-    if (forwarded) return forwarded;
+    if (forwarded) return ipBucket(forwarded);
   }
   return 'local';
 }

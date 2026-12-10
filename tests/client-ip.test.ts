@@ -39,8 +39,46 @@ test('sans en-tête, l’IP reste stable', () => {
   assert.equal(clientIp(request(), env), 'local');
 });
 
-function freshEnv() {
-  return { DB: memoryD1(), APP_ORIGIN: 'http://localhost' } as never;
+test('deux adresses IPv6 du même /64 partagent le même seau', () => {
+  const env = { TRUST_PROXY: 'true' } as never;
+  const first = clientIp(
+    request({ 'CF-Connecting-IP': '2001:861:3247:5730:b84b:1064:a203:2862' }),
+    env,
+  );
+  const second = clientIp(
+    request({ 'CF-Connecting-IP': '2001:861:3247:5730:ffff:aaaa:bbbb:cccc' }),
+    env,
+  );
+  const other = clientIp(
+    request({ 'CF-Connecting-IP': '2001:861:3247:5731::1' }),
+    env,
+  );
+  assert.equal(first, second);
+  assert.equal(first, '2001:861:3247:5730::/64');
+  assert.notEqual(first, other);
+});
+
+test('les formes compressées du même /64 donnent la même clé', () => {
+  const env = { TRUST_PROXY: 'true' } as never;
+  const long = clientIp(
+    request({ 'CF-Connecting-IP': '2001:0db8:0000:0000:0000:0000:0000:0001' }),
+    env,
+  );
+  const short = clientIp(request({ 'CF-Connecting-IP': '2001:db8::1' }), env);
+  assert.equal(long, short);
+  assert.equal(short, '2001:db8:0:0::/64');
+});
+
+test('une adresse IPv4 garde sa valeur entière', () => {
+  const env = { TRUST_PROXY: 'true' } as never;
+  assert.equal(
+    clientIp(request({ 'CF-Connecting-IP': '198.51.100.4' }), env),
+    '198.51.100.4',
+  );
+});
+
+function freshEnv(extra: Record<string, string> = {}) {
+  return { DB: memoryD1(), APP_ORIGIN: 'http://localhost', ...extra } as never;
 }
 
 function postWith(
@@ -127,4 +165,26 @@ test('un CF-Connecting-IP falsifié ne change pas le seau', async () => {
     password: 'motdepasse1',
   }, { 'CF-Connecting-IP': '192.0.2.50' });
   assert.equal(blocked.status, 429);
+});
+
+test('la connexion reste limitée quand l’adresse IPv6 change dans le même /64', async () => {
+  const env = freshEnv({ TRUST_PROXY: 'true' });
+  for (let i = 0; i < 20; i += 1) {
+    const response = await postWith(env, '/api/auth/login', {
+      email: `v6-${i}@test.fr`,
+      password: 'motdepasse1',
+    }, { 'CF-Connecting-IP': `2001:861:3247:5730::${(i + 1).toString(16)}` });
+    assert.equal(response.status, 401, `connexion ${i + 1}`);
+  }
+  const blocked = await postWith(env, '/api/auth/login', {
+    email: 'v6-20@test.fr',
+    password: 'motdepasse1',
+  }, { 'CF-Connecting-IP': '2001:861:3247:5730:dead:beef:cafe:babe' });
+  assert.equal(blocked.status, 429);
+
+  const otherPrefix = await postWith(env, '/api/auth/login', {
+    email: 'v6-21@test.fr',
+    password: 'motdepasse1',
+  }, { 'CF-Connecting-IP': '2001:861:3247:5731::1' });
+  assert.equal(otherPrefix.status, 401);
 });
