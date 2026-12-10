@@ -33,6 +33,26 @@ Variables utiles (facultatives en local) :
   sont mis en file dans la table `outbox` (consultable, rien n'est perdu).
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` — paiement.
 - `CRON_SECRET` — protège `/api/cron/:nom`.
+- `TRUST_PROXY=true` — n'activez cette variable que si un proxy que vous
+  contrôlez écrit `CF-Connecting-IP` ou `X-Forwarded-For` (voir ci-dessous).
+
+### Limitation des tentatives et `TRUST_PROXY`
+
+Les limites de connexion, d'inscription et de mot de passe oublié rangent
+chaque client dans un seau. Le seau vient de l'adresse IP lue dans
+`CF-Connecting-IP` (prioritaire) puis dans `X-Forwarded-For`. Ces en-têtes
+sont écrits par le client : l'application ne les lit que si
+`TRUST_PROXY=true`.
+
+Mettez `TRUST_PROXY=true` seulement quand les requêtes passent par un proxy
+que vous contrôlez et qui remplace ces en-têtes (Cloudflare, ou un reverse
+proxy devant le Worker). Sinon un client peut choisir son seau et contourner
+les limites.
+
+Si la variable est absente ou différente de `true`, les deux en-têtes sont
+ignorés : tous les clients partagent alors un seul seau, nommé `local`. Les
+limites restent actives, mais un attaquant peut les épuiser pour tout le
+monde et bloquer la connexion des autres pendant la fenêtre.
 
 ## Déployer
 
