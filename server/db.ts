@@ -102,6 +102,18 @@ CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_date);
 
 let schemaEnsured = false;
 
+// La fenêtre la plus longue est d'une heure. Au-delà, une ligne de limite
+// ne peut plus servir : on la supprime pour que la table ne grossisse pas
+// sans fin.
+export const RATE_LIMIT_MAX_WINDOW_MS = 3600_000;
+
+export async function purgeRateLimits(database: DB, now = Date.now()): Promise<number> {
+  return database.run(
+    'DELETE FROM rate_limits WHERE window_start < ?',
+    new Date(now - RATE_LIMIT_MAX_WINDOW_MS).toISOString(),
+  );
+}
+
 export async function ensureSchema(env: Env): Promise<void> {
   if (schemaEnsured) return;
   const database = env.DB;
@@ -110,6 +122,12 @@ export async function ensureSchema(env: Env): Promise<void> {
     if (clean) await database.prepare(clean).run();
   }
   schemaEnsured = true;
+  // Une fois par démarrage : si la purge échoue, le service répond quand même.
+  try {
+    await purgeRateLimits(new DB(env.DB));
+  } catch (error) {
+    console.error('[bordero] purge rate_limits', error);
+  }
 }
 
 export function db(env: Env): DB {
