@@ -54,6 +54,9 @@ ignorés : tous les clients partagent alors un seul seau, nommé `local`. Les
 limites restent actives, mais un attaquant peut les épuiser pour tout le
 monde et bloquer la connexion des autres pendant la fenêtre.
 
+Pour l'IPv6, la clé est le préfixe /64 : toutes les adresses d'un même /64
+partagent donc un seul seau.
+
 ## Déployer
 
 Site créé sur Freebuff Sites : `sites.json` contient l'ID et les URLs.
