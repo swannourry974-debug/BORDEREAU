@@ -208,3 +208,23 @@ test('la connexion reste limitée quand l’adresse IPv6 change dans le même /6
   }, { 'CF-Connecting-IP': '2001:861:3247:5731::1' });
   assert.equal(otherPrefix.status, 401);
 });
+
+test('la demande de réinitialisation est limitée par adresse e-mail', async () => {
+  const env = freshEnv({ TRUST_PROXY: 'true' });
+  for (let i = 0; i < 10; i += 1) {
+    const response = await postWith(env, '/api/auth/forgot', {
+      email: 'inonde@test.fr',
+    }, { 'CF-Connecting-IP': `203.0.113.${i + 1}` });
+    assert.equal(response.status, 200, `demande ${i + 1}`);
+  }
+  const blocked = await postWith(env, '/api/auth/forgot', {
+    email: 'inonde@test.fr',
+  }, { 'CF-Connecting-IP': '203.0.113.99' });
+  assert.equal(blocked.status, 429);
+
+  // Une autre adresse garde son propre seau.
+  const autre = await postWith(env, '/api/auth/forgot', {
+    email: 'autre@test.fr',
+  }, { 'CF-Connecting-IP': '203.0.113.99' });
+  assert.equal(autre.status, 200);
+});

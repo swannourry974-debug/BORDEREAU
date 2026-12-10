@@ -223,6 +223,11 @@ async function handleAuth(db: DB, env: Env, request: Request, path: string, meth
     if (!(await rateLimit(db, `forgot:${ip}`, 10, 3600_000))) throw new Failure('Trop de demandes. Réessayez plus tard.', 429);
     const body = await readJson(request);
     const email = normalizeEmail(body.email);
+    // Sans ce plafond, plusieurs adresses IP pouvaient inonder la boîte d'une
+    // même personne avec des demandes de réinitialisation.
+    if (!(await rateLimit(db, `forgot-email:${email}`, 10, 900_000))) {
+      throw new Failure('Trop de demandes pour cette adresse. Réessayez plus tard.', 429);
+    }
     const row = await findUserByEmail(db, email);
     if (row) {
       const token = Array.from(crypto.getRandomValues(new Uint8Array(32)))
