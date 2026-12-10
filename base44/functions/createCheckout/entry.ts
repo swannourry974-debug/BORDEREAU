@@ -26,7 +26,6 @@ async function getTrustedBookPrice(book = {}) {
   return Number.isFinite(amount) && amount > 0 ? amount : 0;
 }
 
-const APP_BASE_URL = 'https://bordero.base44.app';
 const STATIC_PROMO_CODES = { BIENVENUE: 2, AMI10: 1, BORDERO: 3 };
 
 const COMPARATIVE_RATES = {
@@ -54,8 +53,15 @@ function getComparativeRate(destination = '') {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Non autorisé' }, { status: 401 });
+    // Le catalogue et le panier sont publics : un visiteur non connecté peut payer.
+    const user = await base44.auth.me().catch(() => null);
+
+    // Les URLs de retour viennent de l'en-tête posé par la plateforme.
+    const appUrl = String(req.headers.get('x-base44-app-url') || '').replace(/\/+$/, '');
+    if (!appUrl) {
+      console.error('[createCheckout] En-tête X-Base44-App-Url absent — session non créée');
+      return Response.json({ error: "URL de l'application indisponible" }, { status: 500 });
+    }
 
     const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY');
     if (!stripeSecret) return Response.json({ error: 'Stripe non configuré' }, { status: 500 });
@@ -127,7 +133,6 @@ export default async function(req) {
     const partAdmin = Math.max(0, prixLivraison - partVoyageur - partRelais);
 
     const session = await stripe.checkout.sessions.create({
-      automatic_payment_methods: { enabled: true },
       line_items: [{
         price_data: {
           currency: 'eur',
@@ -140,11 +145,11 @@ export default async function(req) {
         quantity: 1,
       }],
       mode: 'payment',
-      success_url: `${APP_BASE_URL}/?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${APP_BASE_URL}/?payment=cancel`,
+      success_url: `${appUrl}/?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${appUrl}/?payment=cancel`,
       metadata: {
         base44_app_id: Deno.env.get('BASE44_APP_ID'),
-        user_email: user.email,
+        user_email: user?.email || '',
         book_title: book?.title || '',
         book_author: book?.author || '',
         zone_id: zoneKey,

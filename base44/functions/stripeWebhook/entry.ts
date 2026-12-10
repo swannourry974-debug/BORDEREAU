@@ -7,9 +7,9 @@
  * Une session clôturée sans encaissement (SEPA, prélèvement) est ignorée : la
  * commande n'est créée qu'au paiement effectif.
  *
- * À enregistrer dans le Dashboard Stripe :
- *   URL : https://bordero.base44.app/api/functions/stripeWebhook
- *   Événements : checkout.session.completed, checkout.session.async_payment_succeeded
+ * Endpoint Stripe enregistré :
+ *   URL : https://bordero.base44.app/functions/stripeWebhook
+ *   Événements : checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded
  */
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import Stripe from 'npm:stripe@14.21.0';
@@ -66,6 +66,12 @@ export default async function(req: Request): Promise<Response> {
 
   const session = event.data.object as Stripe.Checkout.Session;
   const meta = session.metadata || {};
+
+  // Auto-test marchand Base44 : ce n'est pas une commande client.
+  if (meta.base44_test_checkout === 'true') {
+    console.log(`[stripeWebhook] Session ${session.id} = test marchand Base44 — ignorée`);
+    return Response.json({ received: true, test_checkout: true });
+  }
 
   // Un moyen de paiement différé (SEPA, prélèvement…) clôture la session avec
   // payment_status = 'unpaid' : la commande n'est créée qu'au vrai encaissement
@@ -155,6 +161,9 @@ export default async function(req: Request): Promise<Response> {
 
   // Déclencher les suites de paiement en arrière-plan (non bloquant)
   waitUntil(Promise.all([
+    base44.asServiceRole.functions.invoke('genererQrCommande', { commande_id: commande.id }).catch(e =>
+      console.warn('[stripeWebhook] Génération QR échouée:', e.message)
+    ),
     ensureMissionAnnouncementsForCommande(base44, commande, { notifyReader: true, notifyTravelers: true }).catch(e =>
       console.warn('[stripeWebhook] Publication mission échouée:', e.message)
     ),

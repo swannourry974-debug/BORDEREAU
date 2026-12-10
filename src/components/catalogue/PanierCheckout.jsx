@@ -6,10 +6,8 @@ import SuiviFacturationChoice from '@/components/catalogue/SuiviFacturationChoic
 import { base44 } from '@/api/base44Client';
 import { getComparativeSavings } from '@/lib/comparativeRates';
 import { formatEuro } from '@/lib/bookPricing';
-import { getZoneById } from '@/lib/tarifsConfig';
 import { toast } from 'sonner';
 
-const FORFAITS_STRIPE = { S: 'poche', M: 'broche', L: 'bd' };
 const TRANSIT_STRIPE = { express: 'express', collecte: 'collecte' };
 
 export default function PanierCheckout({ onClose }) {
@@ -21,7 +19,6 @@ export default function PanierCheckout({ onClose }) {
   const [availablePromos, setAvailablePromos] = useState([]);
   const [suiviMode, setSuiviMode] = useState('application');
   const [loading, setLoading] = useState(false);
-  const isTestPreview = window.self !== window.top;
 
   // Codes de parrainage fixes + codes Partenaria activés par stagnation Collecte.
   const CODES_VALIDES = { 'BIENVENUE': 2, 'AMI10': 1, 'BORDERO': 3 };
@@ -62,114 +59,61 @@ export default function PanierCheckout({ onClose }) {
     return sum + comparative.savings;
   }, 0);
 
-  const createCommandes = async (statut) => {
-    const user = await base44.auth.me().catch(() => null);
-    const codeSecret = String(Math.floor(100 + Math.random() * 900));
-    const created = await base44.entities.Commande.bulkCreate(items.map((item, index) => {
-      const itemSecret = index === 0 ? codeSecret : String(Math.floor(100 + Math.random() * 900));
-      const prixLivre = Number(item.prixLivre || 0);
-      const prixLivraison = Number(item.prixLivraison ?? item.prixVal ?? 0);
-      const itemTotal = Math.max(0, prixLivre + prixLivraison - (couponDiscount / items.length));
-      const modeLivraison = item.transit === 'collecte' ? 'collectif' : 'express';
-      const zone = getZoneById(item.selectedCity?.zone_id || 'international');
-      const partVoyageur = modeLivraison === 'express' ? Number(zone.express?.part_voyageur || 0) : 0;
-      const partRelais = modeLivraison === 'express' ? Number(zone.express?.part_relais || 0) : Number(zone.collectif?.part_relais || 0);
-      const partAdmin = Math.max(0, prixLivraison - partVoyageur - partRelais);
-      return {
-        lecteur_email: user?.email || '',
-        livre_titre: item.book?.title || 'Livre',
-        livre_auteur: item.book?.author || '',
-        livre_type: FORFAITS_STRIPE[item.forfait] === 'broche' ? 'Broché' : FORFAITS_STRIPE[item.forfait] === 'bd' ? 'BD' : 'Poche',
-        zone_id: item.selectedCity?.zone_id || 'international',
-        zone_nom: item.selectedCity?.label || item.adresse || 'International',
-        point_relais_id: item.selectedRelay?.id || '',
-        point_relais_nom: item.selectedRelay?.name || '',
-        mode_livraison: modeLivraison,
-        collecte_batch_statut: modeLivraison === 'collectif' ? 'en_attente_40' : undefined,
-        montant_paye: itemTotal,
-        campagne_promo_id: couponCampaign?.id || '',
-        code_promo_collecte: couponCampaign?.code || '',
-        montant_reduction_collecte: couponCampaign ? couponDiscount / items.length : 0,
-        prix_livre_neuf: prixLivre,
-        frais_port_ref: prixLivraison,
-        frais_bordereau: prixLivraison,
-        prix_livre_a_rembourser: item.prixLivreARembourser === true,
-        remboursement_livre_libere: false,
-        part_voyageur: partVoyageur,
-        part_relais: partRelais,
-        part_admin: partAdmin,
-        statut,
-        suivi_facturation_mode: suiviMode,
-        suivi_active: true,
-        facture_reference: `BORD-${new Date().getFullYear()}-${itemSecret}`,
-        facture_emise_le: new Date().toISOString(),
-        code_secret: itemSecret,
-      };
-    }));
-    await Promise.all((created || []).map(cmd => base44.functions.invoke('genererQrCommande', { commande_id: cmd.id }).catch(() => null)));
-    await Promise.all((created || []).filter(cmd => cmd.mode_livraison === 'collectif' && cmd.statut === 'payee').map(cmd => base44.functions.invoke('grouperCollectePayee', { commande_id: cmd.id }).catch(() => null)));
-  };
-
-  const completeSimulatedPurchase = async () => {
-    await createCommandes('payee');
-    await clearCart();
-    toast.success('Achat test simulé : commande ajoutée à votre étagère.');
-    onClose?.();
-  };
-
   const handlePay = async () => {
     if (items.length === 0 || loading) return;
-    setLoading(true);
 
+    // En aperçu (iframe), l'onglet Stripe s'ouvre pendant le clic, avant tout appel
+    // réseau : sinon le navigateur bloque la fenêtre. Sinon on navigue la page.
+    const isFramed = window.self !== window.top;
+    const checkoutTab = isFramed ? window.open('', '_blank') : null;
+    if (isFramed && !checkoutTab) {
+      toast.error('Autorisez les fenêtres pop-up pour continuer vers le paiement.');
+      return;
+    }
+    if (checkoutTab) checkoutTab.opener = null;
+
+    setLoading(true);
     try {
       const validation = await base44.functions.invoke('validateCatalogCart', { items });
       if (validation.data?.ok === false) {
+        checkoutTab?.close();
         const change = validation.data.changes?.[0];
         toast.error('Prix ou disponibilité à vérifier', { description: change?.title ? `${change.title} : ${change.reason}` : 'Un livre du catalogue a changé.' });
         return;
       }
 
-      if (isTestPreview) {
-        await completeSimulatedPurchase();
-        return;
-      }
-
       const first = items[0];
-      let res = null;
-      try {
-        res = await base44.functions.invoke('createCheckout', {
-          book: first.book,
-          forfait: FORFAITS_STRIPE[first.forfait] || 'poche',
-          transit: TRANSIT_STRIPE[first.transit] || 'express',
-          adresse: first.adresse || '',
-          zone_id: first.selectedCity?.zone_id || '',
-          zone_nom: first.selectedCity?.label || first.adresse || '',
-          mode_livraison: first.transit === 'collecte' ? 'collectif' : 'express',
-          suivi_facturation_mode: suiviMode,
-          point_relais_id: first.selectedRelay?.id || '',
-          point_relais_nom: first.selectedRelay?.name || '',
-          code_promo: couponApplied ? coupon.trim().toUpperCase() : '',
-          forfait: first.forfait,
-          prix_livre: first.prixLivre || 0,
-          frais_livraison: first.prixLivraison ?? first.prixVal ?? 0,
-          prix_livre_a_rembourser: first.prixLivreARembourser === true,
-        });
-      } catch (paymentError) {
-        console.warn('Paiement indisponible, passage en simulation test:', paymentError);
-      }
+      const res = await base44.functions.invoke('createCheckout', {
+        book: first.book,
+        forfait: first.forfait,
+        transit: TRANSIT_STRIPE[first.transit] || 'express',
+        adresse: first.adresse || '',
+        zone_id: first.selectedCity?.zone_id || '',
+        zone_nom: first.selectedCity?.label || first.adresse || '',
+        mode_livraison: first.transit === 'collecte' ? 'collectif' : 'express',
+        suivi_facturation_mode: suiviMode,
+        point_relais_id: first.selectedRelay?.id || '',
+        point_relais_nom: first.selectedRelay?.name || '',
+        code_promo: couponApplied ? coupon.trim().toUpperCase() : '',
+        prix_livre: first.prixLivre || 0,
+        frais_livraison: first.prixLivraison ?? first.prixVal ?? 0,
+        prix_livre_a_rembourser: first.prixLivreARembourser === true,
+      });
 
-      if (res?.data?.url) {
-        await createCommandes('en_attente_paiement');
-        toast.success('Commande confirmée : facture et suivi activés.');
-        await clearCart();
-        window.location.href = res.data.url;
-        return;
-      }
+      const url = res?.data?.url;
+      if (!url) throw new Error(res?.data?.error || 'Session de paiement indisponible');
 
-      await completeSimulatedPurchase();
+      // La commande est créée par le webhook au paiement confirmé.
+      await clearCart();
+      if (checkoutTab) {
+        checkoutTab.location.replace(url);
+      } else {
+        window.location.assign(url);
+      }
     } catch (error) {
-      console.error('Erreur paiement / simulation achat:', error);
-      toast.error("Impossible de valider l'achat. Réessayez dans un instant.");
+      checkoutTab?.close();
+      console.error('Erreur paiement Stripe:', error);
+      toast.error("Le paiement n'a pas pu démarrer. Réessayez dans un instant.");
     } finally {
       setLoading(false);
     }
@@ -342,7 +286,7 @@ export default function PanierCheckout({ onClose }) {
             </div>
 
             <CouponButton onClick={handlePay} disabled={loading} className="w-full py-4 text-center">
-              {loading ? '⟳ Chargement...' : isTestPreview ? `✦ Simuler l’achat test ${formatEuro(totalFinal)}` : `✦ Payer par carte ou PayPal ${formatEuro(totalFinal)}`}
+              {loading ? '⟳ Chargement...' : `✦ Payer par carte ${formatEuro(totalFinal)}`}
             </CouponButton>
           </>
         )}

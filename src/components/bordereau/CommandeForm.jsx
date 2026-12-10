@@ -24,14 +24,18 @@ export default function CommandeForm({ book, onClose }) {
   const total = currentForfait ? currentForfait.price + '€' : '—';
 
   const confirmer = async () => {
-    if (window.self !== window.top) {
-      alert('⚠️ Le paiement ne fonctionne que depuis l\'application publiée, pas depuis la prévisualisation.');
-      return;
-    }
     if (!adresse.trim()) {
       alert('Veuillez renseigner une adresse de livraison.');
       return;
     }
+    // En aperçu (iframe), l'onglet Stripe s'ouvre pendant le clic, avant tout appel réseau.
+    const isFramed = window.self !== window.top;
+    const checkoutTab = isFramed ? window.open('', '_blank') : null;
+    if (isFramed && !checkoutTab) {
+      alert('Autorisez les fenêtres pop-up pour continuer vers le paiement.');
+      return;
+    }
+    if (checkoutTab) checkoutTab.opener = null;
     setLoading(true);
     try {
       const res = await base44.functions.invoke('createCheckout', {
@@ -44,12 +48,18 @@ export default function CommandeForm({ book, onClose }) {
         mode_livraison: selectedTransit,
       });
       if (res.data?.url) {
-        window.location.href = res.data.url;
+        if (checkoutTab) {
+          checkoutTab.location.replace(res.data.url);
+        } else {
+          window.location.assign(res.data.url);
+        }
       } else {
+        checkoutTab?.close();
         const msg = res.data?.error || 'Erreur lors de la création du paiement.';
         alert('❌ ' + msg);
       }
     } catch (e) {
+      checkoutTab?.close();
       alert('❌ Erreur réseau : ' + (e?.message || 'réessayez plus tard.'));
     } finally {
       setLoading(false);
