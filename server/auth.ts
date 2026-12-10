@@ -320,21 +320,24 @@ export async function createUser(
 
 export async function rateLimit(db: DB, key: string, limit: number, windowMs: number): Promise<boolean> {
   const now = Date.now();
-  const row = await db.first<{ count: number; window_start: string }>(
-    'SELECT count, window_start FROM rate_limits WHERE key = ?',
+  const startedAt = new Date(now).toISOString();
+  const cutoff = new Date(now - windowMs).toISOString();
+  // Une seule requête increment conditionnel : deux appels simultanés ne
+  // peuvent pas lire le même compteur puis dépasser le plafond ensemble.
+  const changed = await db.run(
+    `INSERT INTO rate_limits (key, count, window_start) VALUES (?, 1, ?)
+     ON CONFLICT(key) DO UPDATE SET
+       count = CASE WHEN rate_limits.window_start < ? THEN 1 ELSE rate_limits.count + 1 END,
+       window_start = CASE WHEN rate_limits.window_start < ? THEN excluded.window_start ELSE rate_limits.window_start END
+     WHERE rate_limits.window_start < ? OR rate_limits.count < ?`,
     key,
+    startedAt,
+    cutoff,
+    cutoff,
+    cutoff,
+    limit,
   );
-  if (!row || now - new Date(row.window_start).getTime() > windowMs) {
-    await db.run(
-      'INSERT INTO rate_limits (key, count, window_start) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET count = 1, window_start = excluded.window_start',
-      key,
-      new Date(now).toISOString(),
-    );
-    return true;
-  }
-  if (row.count >= limit) return false;
-  await db.run('UPDATE rate_limits SET count = count + 1 WHERE key = ?', key);
-  return true;
+  return changed > 0;
 }
 
 // Cloudflare pose CF-Connecting-IP et écrase la valeur envoyée par le client.

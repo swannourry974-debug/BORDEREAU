@@ -57,3 +57,28 @@ test('la purge ne rouvre pas un seau encore actif', async () => {
   assert.equal(removed, 0);
   assert.equal(await rateLimit(db, 'forgot:en-cours', 10, 3600_000), false);
 });
+
+test('une rafale parallèle ne dépasse pas le plafond', async () => {
+  const db = new DB(memoryD1());
+  const results = await Promise.all(
+    Array.from({ length: 30 }, () => rateLimit(db, 'login:rafale', 10, 900_000)),
+  );
+  assert.equal(results.filter((allowed) => allowed).length, 10);
+  const row = await db.first<{ count: number }>(
+    'SELECT count FROM rate_limits WHERE key = ?',
+    'login:rafale',
+  );
+  assert.equal(row?.count, 10);
+});
+
+test('une fenêtre finie repart à un', async () => {
+  const db = new DB(memoryD1());
+  await insert(db, 'signup:finie', 10, RATE_LIMIT_MAX_WINDOW_MS + 60_000);
+
+  assert.equal(await rateLimit(db, 'signup:finie', 10, 3600_000), true);
+  const row = await db.first<{ count: number }>(
+    'SELECT count FROM rate_limits WHERE key = ?',
+    'signup:finie',
+  );
+  assert.equal(row?.count, 1);
+});
