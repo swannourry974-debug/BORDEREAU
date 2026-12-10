@@ -1,6 +1,6 @@
 // Point d'entrée du backend Bordero autonome (Worker compatible Cloudflare / Node).
 import { setRuntimeEnv } from './runtime';
-import { DB, db, ensureSchema, newId, nowIso } from './db';
+import { DB, db, ensureSchema, newId, nowIso, purgeRateLimits } from './db';
 import {
   audit,
   clearSessionCookie,
@@ -528,6 +528,10 @@ async function handle(request: Request, env: Env): Promise<Response> {
     if (method !== 'POST' && method !== 'GET') throw new Failure('Méthode non autorisée', 405);
     const secret = request.headers.get('X-Cron-Secret') ?? '';
     if (!env.CRON_SECRET || secret !== env.CRON_SECRET) throw new Failure('Non autorisé', 401);
+    // Une instance qui reste chaude ne repasse pas par ensureSchema : chaque
+    // appel cron purge donc les fenêtres de limite finies.
+    const purged = await purgeRateLimits(database);
+    if (segments[1] === 'purgerLimites') return securityHeaders(json({ purged }));
     const handler = FUNCTIONS[segments[1]];
     if (!handler) throw new Failure('Fonction inconnue', 404);
     const internal = new Request(request.url, {
