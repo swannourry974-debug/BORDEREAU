@@ -368,7 +368,14 @@ export function clientIp(request: Request, env: Env): string {
   if (env.TRUST_PROXY === 'true') {
     const cloudflare = request.headers.get('CF-Connecting-IP')?.trim();
     if (cloudflare) return ipBucket(cloudflare);
-    const forwarded = request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim();
+    // Un proxy qui ajoute l'IP réelle écrit en dernier : la première valeur
+    // peut venir du client.
+    const forwarded = request.headers
+      .get('X-Forwarded-For')
+      ?.split(',')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .pop();
     if (forwarded) return ipBucket(forwarded);
   }
   return 'local';

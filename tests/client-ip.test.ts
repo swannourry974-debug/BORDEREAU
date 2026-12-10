@@ -18,7 +18,27 @@ test('X-Forwarded-For seul est ignoré', () => {
 
 test('X-Forwarded-For est lu derrière un proxy de confiance', () => {
   const env = { TRUST_PROXY: 'true' } as never;
-  assert.equal(clientIp(request({ 'X-Forwarded-For': '203.0.113.7, 10.0.0.1' }), env), '203.0.113.7');
+  assert.equal(clientIp(request({ 'X-Forwarded-For': '203.0.113.7' }), env), '203.0.113.7');
+});
+
+test('X-Forwarded-For : seule la dernière valeur compte', () => {
+  const env = { TRUST_PROXY: 'true' } as never;
+  // Le client écrit la première valeur, le proxy ajoute la vraie IP à la fin.
+  assert.equal(
+    clientIp(request({ 'X-Forwarded-For': '203.0.113.7, 10.0.0.1' }), env),
+    '10.0.0.1',
+  );
+  const forged = clientIp(request({ 'X-Forwarded-For': '198.51.100.99, 10.0.0.1' }), env);
+  const honest = clientIp(request({ 'X-Forwarded-For': '10.0.0.1' }), env);
+  assert.equal(forged, honest);
+  // La dernière valeur passe aussi par le préfixe IPv6 /64.
+  assert.equal(
+    clientIp(
+      request({ 'X-Forwarded-For': '203.0.113.7, 2001:861:3247:5730::abcd' }),
+      env,
+    ),
+    '2001:861:3247:5730::/64',
+  );
 });
 
 test('CF-Connecting-IP seul est ignoré', () => {
