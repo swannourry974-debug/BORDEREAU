@@ -34,15 +34,23 @@ const buttonVariants = cva(
   }
 )
 
-const Button = React.forwardRef(({ className, variant, size, asChild = false, ...props }, ref) => {
+/**
+ * @param {any} props
+ * @param {any} ref
+ */
+function ButtonRender(props, ref) {
+  const { className, variant, size, asChild = false, ...rest } = props
   const Comp = asChild ? Slot : "button"
   return (
     (<Comp
       className={cn(buttonVariants({ variant, size, className }))}
       ref={ref}
-      {...props} />)
+      {...rest} />)
   );
-})
+}
+
+/** @type {any} */
+const Button = React.forwardRef(ButtonRender)
 Button.displayName = "Button"
 
 export { Button, buttonVariants }

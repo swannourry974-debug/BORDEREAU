@@ -309,7 +309,7 @@ export default function PanelScannerVoyageur() {
               <tbody>
                 {commandes.length === 0 ? (
                   <tr>
-                    <td colSpan="4" className="bordero-copy" style={{ padding: 16, textAlign: 'center', fontStyle: 'italic' }}>
+                    <td colSpan={4} className="bordero-copy" style={{ padding: 16, textAlign: 'center', fontStyle: 'italic' }}>
                       Aucune validation envoyée.
                     </td>
                   </tr>

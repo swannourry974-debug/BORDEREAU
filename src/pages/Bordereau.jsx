@@ -26,7 +26,7 @@ const PanelWalletAdmin = lazy(() => import('../components/wallet/PanelWalletAdmi
 const PanelAide = lazy(() => import('../components/aide/PanelAide'));
 const PanelProgressionCollecte = lazy(() => import('@/components/collecte/PanelProgressionCollecte'));
 
-function SidebarItem({ icon, label, active, onClick, badge }) {
+function SidebarItem({ icon, label, active, onClick, badge = undefined }) {
   return (
     <button
       onClick={onClick}
@@ -383,13 +383,12 @@ export default function Bordero({ initialPanel }) {
                 key={item.panel}
                 icon={item.icon}
                 label={item.label}
-                panelId={item.panel}
                 active={activePanel === item.panel}
                 onClick={() => switchPanel(item.panel)}
               />
             ))}
             {(role === 'admin' || role === 'admin_secondaire') && (
-              <SidebarItem icon="⌘" label="Console admin" panelId="admin" active={false} onClick={() => switchPanel('admin')} />
+              <SidebarItem icon="⌘" label="Console admin" active={false} onClick={() => switchPanel('admin')} />
             )}
           </nav>
 
@@ -415,10 +414,6 @@ export default function Bordero({ initialPanel }) {
             <div className="w-full max-w-[640px] mx-auto overflow-visible">
               {activePanel === 'catalogue' && (
                 <PanelCatalogue
-                  commandeOpen={commandeOpen}
-                  commandeBook={commandeBook}
-                  onOpenCommande={openCommande}
-                  onCloseCommande={closeCommande}
                 />
               )}
               {['etagere', 'wishlist', 'favoris'].includes(activePanel) && <PanelEtagere initialTab={activePanel === 'wishlist' ? 'wishlist' : activePanel === 'favoris' ? 'favoris' : 'bibliotheque'} />}

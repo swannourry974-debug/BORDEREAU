@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function CouponButton({ children, secondary, disabled, className = '', onClick, ...props }) {
+export default function CouponButton({ children, secondary = false, disabled = false, className = '', onClick = undefined, ...props }) {
   if (secondary) {
     return (
       <button

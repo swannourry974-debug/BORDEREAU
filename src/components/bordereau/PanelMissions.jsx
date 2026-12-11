@@ -56,7 +56,7 @@ function formatMissionRecord(record) {
   };
 }
 
-function MissionCard({ mission, rang, onAccept, disabled, onScan, onRemove }) {
+function MissionCard({ mission, rang = undefined, onAccept = undefined, disabled = false, onScan = undefined, onRemove = undefined }) {
   const [loading, setLoading] = useState(false);
   const missionZone = Object.values(ZONES).find(z => z.id === mission.zone_id) || ZONES.INTERNATIONAL;
   const commission = rang ? (mission.commission || getCommission(missionZone, rang)) : null;

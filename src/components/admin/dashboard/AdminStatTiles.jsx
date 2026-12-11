@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, BookOpen, PackageCheck, Store } from 'lucide-react';
 
+/** @type {[string, string, string, any][]} */
 const tiles = [
   ['Commandes en transit', 'commandesTransit', 'Acheminement actif', PackageCheck],
   ['Livres au relais', 'livresRelais', 'En attente retrait', BookOpen],

@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function WalletCard({ soldeDisponible, gainsPrevisionnels, virementSuspendu, hideTransfer }) {
+export default function WalletCard({ soldeDisponible, gainsPrevisionnels, virementSuspendu, hideTransfer = false }) {
   const MIN_VIREMENT = 20;
   const peutVirer = soldeDisponible >= MIN_VIREMENT && !virementSuspendu;
   const manque = Math.max(0, MIN_VIREMENT - soldeDisponible).toFixed(2);

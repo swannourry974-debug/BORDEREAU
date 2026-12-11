@@ -2,7 +2,7 @@ import React from 'react';
 import { formatEuro, getBookPriceInfo } from '@/lib/bookPricing';
 import { getComparativeSavings } from '@/lib/comparativeRates';
 
-export default function PriceBreakdownLine({ book, bookPrice, deliveryPrice = 0, destination, className = '' }) {
+export default function PriceBreakdownLine({ book, bookPrice = undefined, deliveryPrice = 0, destination = undefined, className = '' }) {
   const priceInfo = getBookPriceInfo(book || { prixLivre: bookPrice, prixLivreDisponible: Number(bookPrice) > 0, prixLivreSource: Number(bookPrice) > 0 ? 'google' : 'livraison_seule' });
   const delivery = Number(deliveryPrice || 0);
   const comparative = getComparativeSavings(destination, delivery);

@@ -4,7 +4,7 @@ import CouponButton from '@/components/shared/CouponButton';
 const loadScanPhotoButton = () => import('@/components/catalogue/ScanPhotoButton');
 const ScanPhotoButton = lazy(loadScanPhotoButton);
 
-export default function SearchBlock({ onSearch, onScanOpen, onScanResult }) {
+export default function SearchBlock({ onSearch, onScanOpen = undefined, onScanResult = undefined }) {
   useEffect(() => { preloadOnIdle([loadScanPhotoButton]); }, []);
   const [query, setQuery] = useState('');
   const [feedback, setFeedback] = useState('');

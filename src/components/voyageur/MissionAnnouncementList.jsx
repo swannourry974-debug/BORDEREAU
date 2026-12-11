@@ -18,7 +18,7 @@ const TONE_COLORS = {
   valide: 'var(--statut-valide)',
 };
 
-export default function MissionAnnouncementList({ title, missions = [], emptyText = 'Aucune annonce pour l’instant.', onAccept, disabled = false, grouped = false }) {
+export default function MissionAnnouncementList({ title, missions = [], emptyText = 'Aucune annonce pour l’instant.', onAccept = undefined, disabled = false, grouped = false }) {
   const groups = grouped
     ? missions.reduce((acc, mission) => {
         const key = missionRoute(mission);

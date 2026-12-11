@@ -13,20 +13,27 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * @param {string} path
+ * @param {{ method?: string, body?: any, headers?: Record<string, string>, raw?: boolean }} [options]
+ * @returns {Promise<any>}
+ */
 async function request(path, { method = 'GET', body, headers = {}, raw = false } = {}) {
-  const init = {
-    method,
-    credentials: 'include',
-    headers: { ...headers },
-  };
+  const allHeaders = { ...headers };
+  /** @type {BodyInit | undefined} */
+  let bodyInit;
   if (body !== undefined) {
     if (raw) {
-      init.body = body;
+      bodyInit = body;
     } else {
-      init.headers['Content-Type'] = 'application/json';
-      init.body = JSON.stringify(body);
+      allHeaders['Content-Type'] = 'application/json';
+      bodyInit = JSON.stringify(body);
     }
   }
+  /** @type {RequestInit} */
+  const init = bodyInit === undefined
+    ? { method, credentials: 'include', headers: allHeaders }
+    : { method, credentials: 'include', headers: allHeaders, body: bodyInit };
 
   let response;
   try {
@@ -109,7 +116,8 @@ function entityApi(name) {
   };
 }
 
-const entities = new Proxy(
+/** @type {Record<string, ReturnType<typeof entityApi>>} */
+const entities = /** @type {any} */ (new Proxy(
   {},
   {
     get: (_target, name) => {
@@ -117,7 +125,7 @@ const entities = new Proxy(
       return entityApi(name);
     },
   },
-);
+));
 
 async function currentUser() {
   const payload = await request('/api/auth/me');
@@ -163,7 +171,7 @@ export const localClient = {
       const payload = await request('/api/auth/login', { method: 'POST', body: { email, password } });
       return payload.user;
     },
-    signup: async ({ email, password, full_name, role }) => {
+    signup: async ({ email, password, full_name = undefined, role = undefined }) => {
       const payload = await request('/api/auth/signup', {
         method: 'POST',
         body: { email, password, full_name, role },

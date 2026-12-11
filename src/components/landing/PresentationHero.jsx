@@ -13,7 +13,7 @@ export default function PresentationHero() {
         src="/assets/photos/img/hero-voyageur-livre.webp"
         alt="Un voyageur lit un livre debout devant la verrière d'une gare, un sac en bandoulière à l'épaule"
         className="absolute inset-0 h-full w-full object-cover object-[64%_center] sm:object-center"
-        fetchpriority="high"
+        fetchPriority="high"
       />
       {/* Bordeaux gradient overlay */}
       <div className="absolute inset-0 bg-gradient-to-b from-bordeaux/40 via-bordeaux/35 to-bordeaux/70" />

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 
-const RoleContext = createContext();
+const RoleContext = createContext(/** @type {any} */ (null));
 
 const ROLES = {
   lecteur: { label: 'LECTEUR', icon: '📖', badge: '✦ LECTEUR', desc: 'Acheter un livre depuis l\'étranger' },

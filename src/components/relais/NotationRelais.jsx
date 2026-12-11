@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 
-function StarRating({ value, onChange, disabled }) {
+function StarRating({ value, onChange, disabled = false }) {
   const [hovered, setHovered] = useState(0);
   return (
     <div style={{ display: 'flex', gap: 6 }}>

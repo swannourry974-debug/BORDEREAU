@@ -50,7 +50,7 @@ function SectionRule({ label, tone = 'var(--bordeaux)' }) {
   );
 }
 
-function ColisRow({ titre, meta, tone, badge, dim = false, children }) {
+function ColisRow({ titre, meta, tone, badge, dim = false, children = undefined }) {
   return (
     <div
       style={{

@@ -139,7 +139,6 @@ export default function PanierCheckout({ onClose }) {
       try {
         res = await base44.functions.invoke('createCheckout', {
           book: first.book,
-          forfait: FORFAITS_STRIPE[first.forfait] || 'poche',
           transit: TRANSIT_STRIPE[first.transit] || 'express',
           adresse: first.adresse || '',
           zone_id: first.selectedCity?.zone_id || '',

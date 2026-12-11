@@ -36,7 +36,7 @@ function EtoilesInput({ value, onChange, label }) {
   );
 }
 
-export default function NotationVoyageur({ commande, onDone }) {
+export default function NotationVoyageur({ commande, onDone = undefined }) {
   const [notePonctualite, setNotePonctualite] = useState(0);
   const [noteSoin, setNoteSoin] = useState(0);
   const [commentaire, setCommentaire] = useState('');

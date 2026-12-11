@@ -49,7 +49,9 @@ export default function FormulaireVol({ user, onVolDeclare }) {
     }
   };
 
+  /** @type {import('react').CSSProperties} */
   const inputStyle = { width: '100%', padding: '10px 12px', background: 'var(--bordero-surface-strong)', border: '1.5px solid var(--bordero-line-strong)', fontFamily: "'Inter', sans-serif", fontSize: 13, color: 'var(--encre)', outline: 'none', boxSizing: 'border-box', marginBottom: 12 };
+  /** @type {import('react').CSSProperties} */
   const labelStyle = { fontFamily: "'Inter', sans-serif", fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--encre-douce)', marginBottom: 5, display: 'block' };
 
   if (success) {

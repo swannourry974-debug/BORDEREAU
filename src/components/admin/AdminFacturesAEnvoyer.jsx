@@ -67,11 +67,11 @@ export default function AdminFacturesAEnvoyer() {
   const aEnvoyer = useMemo(
     () => commandes
       .filter(factureAEnvoyer)
-      .sort((a, b) => new Date(a.facture_emise_le || a.created_date || 0) - new Date(b.facture_emise_le || b.created_date || 0)),
+      .sort((a, b) => new Date(a.facture_emise_le || a.created_date || 0).getTime() - new Date(b.facture_emise_le || b.created_date || 0).getTime()),
     [commandes],
   );
   const envoyees = useMemo(
-    () => commandes.filter(c => c.facture_envoyee_le).sort((a, b) => new Date(b.facture_envoyee_le) - new Date(a.facture_envoyee_le)),
+    () => commandes.filter(c => c.facture_envoyee_le).sort((a, b) => new Date(b.facture_envoyee_le).getTime() - new Date(a.facture_envoyee_le).getTime()),
     [commandes],
   );
   const echecs = useMemo(() => commandes.filter(c => c.facture_envoi_statut === 'echec'), [commandes]);

@@ -6,7 +6,7 @@ import ISBNScanner from '../catalogue/ISBNScanner';
 const ETAPES = ['isbn', 'ticket', 'confirming'];
 
 // Simule un scan de code-barres ISBN via caméra (input file fallback)
-export default function ScanValidation({ mission, commandeId, onValidated, onClose }) {
+export default function ScanValidation({ mission, commandeId = undefined, onValidated = undefined, onClose = undefined }) {
   const [step, setStep] = useState('isbn'); // isbn | ticket | confirming | done
   const [isbn, setIsbn] = useState('');
   const [showScanner, setShowScanner] = useState(false);

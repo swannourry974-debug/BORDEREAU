@@ -44,7 +44,7 @@ export function SectionTitle({ children }) {
   );
 }
 
-export function BtnCoupon({ children, onClick, secondary, style, disabled }) {
+export function BtnCoupon({ children, onClick = undefined, secondary = false, style = undefined, disabled = false }) {
   if (secondary) {
     return (
       <button

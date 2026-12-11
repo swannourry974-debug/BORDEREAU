@@ -33,7 +33,7 @@ export function buildAdminStats({ commandes = [], relais = [], missions = [], us
   const profilsAttente = relaisAttente + users.filter(u => u.voyageur_validation_status === 'en_attente' || u.identite_validation_status === 'en_attente').length;
 
   const delivered = filteredCommandes.filter(c => c.statut === 'livree');
-  const avgDelay = delivered.length ? delivered.reduce((s, c) => s + Math.max(0, ((toDate(c.date_retrait || c.updated_date) || now) - (toDate(c.created_date) || now)) / 864e5), 0) / delivered.length : 0;
+  const avgDelay = delivered.length ? delivered.reduce((s, c) => s + Math.max(0, ((toDate(c.date_retrait || c.updated_date) || now).getTime() - (toDate(c.created_date) || now).getTime()) / 864e5), 0) / delivered.length : 0;
   const monthOrders = filteredCommandes.filter(c => isThisMonth(c.created_date));
   const topRelais = Object.entries(monthOrders.reduce((acc, c) => ({ ...acc, [c.point_relais_id || 'none']: (acc[c.point_relais_id || 'none'] || 0) + 1 }), {}))
     .map(([id, count]) => ({ id, count, name: relayById[id]?.nom || 'Relais non assigné' })).sort((a, b) => b.count - a.count).slice(0, 3);
