@@ -25,10 +25,16 @@ export default async function(req) {
       book = (page.items || page || [])[0] || null;
     }
     if (!book) return Response.json({ error: 'Livre introuvable' }, { status: 404 });
+    // La complétion de l'auteur écrit dans le catalogue : elle n'est autorisée
+    // que pour un administrateur connecté, jamais déclenchée par un visiteur anonyme.
     if (!String(book.author || '').trim() && book.isbn13 && !book.author_enriched_at) {
-      const author = await enrichAuthorFromOpenLibrary(book.isbn13);
-      const patch = author ? { author, author_norm: normalizeText(author), author_source: 'openlibrary', author_enriched_at: new Date().toISOString() } : { author: '', author_norm: '', author_source: 'none', author_enriched_at: new Date().toISOString() };
-      book = await base44.asServiceRole.entities.Books.update(book.id, patch);
+      const caller = await base44.auth.me().catch(() => null);
+      if (caller?.role === 'admin' || caller?.role === 'admin_secondaire') {
+        const author = await enrichAuthorFromOpenLibrary(book.isbn13);
+        const patch = author ? { author, author_norm: normalizeText(author), author_source: 'openlibrary', author_enriched_at: new Date().toISOString() } : { author: '', author_norm: '', author_source: 'none', author_enriched_at: new Date().toISOString() };
+        // Client utilisateur : les règles d'accès de Books s'appliquent à l'écriture.
+        book = await base44.entities.Books.update(book.id, patch).catch(() => book);
+      }
     }
     const offersMap = await fetchOffersByBookIds(base44, [book.id]);
     const suggestions = await buildSuggestionsForBook(base44, book, Math.min(Number(body.suggestions ?? 5), 5));
