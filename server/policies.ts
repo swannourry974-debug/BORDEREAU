@@ -164,6 +164,11 @@ const REVALIDATE_ON_CHANGE: Record<string, RegExp[]> = {
   Commande: [/^ticket_montant$/, /^ecart_prix_ticket$/, /^prix_livre_a_rembourser$/],
 };
 
+/** Champs d'une commande que le navigateur ne peut ni poser ni changer :
+ *  l'affectation à un voyageur, le rattachement à un relais et le statut
+ *  viennent des fonctions serveur (missions, paiement, retrait). */
+const BROWSER_LOCKED_COMMANDE = new Set(['voyageur_email', 'mission_id', 'point_relais_id']);
+
 /** Champs strictement réservés à l'administration, par entité. */
 const ADMIN_ONLY_FIELDS: Record<string, string[]> = {
   Commande: ['validation_admin', 'admin_notes', 'notification_lecteur_envoyee', 'code_secret', 'colis_prix_achat', 'facture_envoi_statut', 'facture_envoyee_le', 'facture_envoi_erreur'],
@@ -221,16 +226,25 @@ export function guardWrite(
       blocked.push(key);
       continue;
     }
-    // Le statut « payee » n'est posé que par le webhook Stripe. Seule exception
-    // hors serveur : un voyageur qui valide en boutique l'achat d'une commande
-    // express qui lui a été attribuée, jamais une commande qu'il a créée.
-    if (entity === 'Commande' && key === 'statut' && value === 'payee' && mode === 'update') {
-      const assigned = String(current.voyageur_email ?? '').toLowerCase() === String(user?.email ?? '').toLowerCase();
-      const ownOrder = !!current.created_by_id && current.created_by_id === user?.id;
-      const validVoyageur = user?.role === 'voyageur' && assigned && !ownOrder && current.mode_livraison === 'express';
-      if (!validVoyageur) {
+    if (entity === 'Commande' && mode === 'update') {
+      // Écrire la valeur déjà en place ne change rien : on la laisse passer pour
+      // ne pas casser les écrans qui renvoient le document entier.
+      if (current[key] === value) continue;
+      if (BROWSER_LOCKED_COMMANDE.has(key)) {
         blocked.push(key);
         continue;
+      }
+      // Le statut « payee » n'est posé que par le webhook Stripe. Seule exception
+      // hors serveur : un voyageur qui valide en boutique l'achat d'une commande
+      // express qui lui a été attribuée, jamais une commande qu'il a créée.
+      if (key === 'statut') {
+        const assigned = String(current.voyageur_email ?? '').toLowerCase() === String(user?.email ?? '').toLowerCase();
+        const ownOrder = !!current.created_by_id && current.created_by_id === user?.id;
+        const validVoyageur = value === 'payee' && user?.role === 'voyageur' && assigned && !ownOrder && current.mode_livraison === 'express';
+        if (!validVoyageur) {
+          blocked.push(key);
+          continue;
+        }
       }
     }
     const revalidating = revalidateFields.some((re) => re.test(key));

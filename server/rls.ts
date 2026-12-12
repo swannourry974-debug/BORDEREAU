@@ -19,23 +19,30 @@ function getPath(source: Record<string, unknown> | undefined, path: string): unk
   }, source);
 }
 
+// Un jeton non résolu ne doit jamais égaler un champ absent. Sans cela,
+// « {{user.data.point_relais_id}} » (vide pour un compte ordinaire) correspondait
+// à un « point_relais_id » vide, et ouvrait la commande à n'importe quel compte.
+const UNRESOLVED = Symbol('unresolved');
+
 function resolve(value: unknown, user: SessionUser | null): unknown {
   if (typeof value === 'string') {
     const match = value.match(/^\{\{\s*user\.([a-zA-Z0-9_.]+)\s*\}\}$/);
     if (match) {
       const path = match[1];
-      if (path === 'id') return user?.id;
-      if (path === 'email') return user?.email;
-      if (path === 'role') return user?.role;
-      if (path === 'full_name') return user?.full_name;
-      if (path.startsWith('data.')) return getPath({ data: user?.data ?? {} }, path);
-      return getPath({ data: user?.data ?? {} }, path);
+      let resolved: unknown;
+      if (path === 'id') resolved = user?.id;
+      else if (path === 'email') resolved = user?.email;
+      else if (path === 'role') resolved = user?.role;
+      else if (path === 'full_name') resolved = user?.full_name;
+      else resolved = getPath({ data: user?.data ?? {} }, path);
+      return resolved === undefined || resolved === null || resolved === '' ? UNRESOLVED : resolved;
     }
   }
   return value;
 }
 
 function compare(actual: unknown, expected: unknown): boolean {
+  if (expected === UNRESOLVED) return false;
   if (expected !== null && typeof expected === 'object' && !Array.isArray(expected)) {
     const ops = Object.keys(expected as Record<string, unknown>);
     if (ops.some((op) => OPERATORS.has(op))) {
