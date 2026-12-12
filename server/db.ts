@@ -67,6 +67,8 @@ CREATE TABLE IF NOT EXISTS outbox (
   body         TEXT,
   status       TEXT NOT NULL DEFAULT 'en_attente',
   error        TEXT,
+  attempts     INTEGER NOT NULL DEFAULT 0,
+  sent_date    TEXT,
   created_date TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS password_resets (
@@ -120,6 +122,19 @@ export async function ensureSchema(env: Env): Promise<void> {
   for (const statement of SCHEMA.split(';')) {
     const clean = statement.trim();
     if (clean) await database.prepare(clean).run();
+  }
+  // Bases déjà créées : les colonnes de relance de l'outbox arrivent par ALTER.
+  try {
+    const info = await database.prepare('PRAGMA table_info(outbox)').all<{ name: string }>();
+    const columns = new Set((info?.results ?? []).map((column) => column.name));
+    if (!columns.has('attempts')) {
+      await database.prepare('ALTER TABLE outbox ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0').run();
+    }
+    if (!columns.has('sent_date')) {
+      await database.prepare('ALTER TABLE outbox ADD COLUMN sent_date TEXT').run();
+    }
+  } catch (error) {
+    console.error('[bordero] migration outbox', error);
   }
   schemaEnsured = true;
   // Une fois par démarrage : si la purge échoue, le service répond quand même.

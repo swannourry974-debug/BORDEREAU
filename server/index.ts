@@ -40,7 +40,7 @@ import {
 import { ADMIN_FUNCTIONS, filterSelfUserPatch, isAdmin } from './policies';
 import { FUNCTIONS } from './generated/functions';
 import { bindFunctionContext } from './sdk';
-import { sendMail } from './mail';
+import { flushOutbox, sendMail } from './mail';
 import { detectFileType, inlineDisposition, safeBaseName } from './uploads';
 import { reserveUpload } from './uploadQuota';
 import type { Env, SessionUser } from './types';
@@ -532,6 +532,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
     // appel cron purge donc les fenêtres de limite finies.
     const purged = await purgeRateLimits(database);
     if (segments[1] === 'purgerLimites') return securityHeaders(json({ purged }));
+    // Envoie les e-mails en attente : la clé Resend peut arriver après la file.
+    if (segments[1] === 'envoyerEmails') return securityHeaders(json(await flushOutbox(env, database)));
     const handler = FUNCTIONS[segments[1]];
     if (!handler) throw new Failure('Fonction inconnue', 404);
     const internal = new Request(request.url, {
