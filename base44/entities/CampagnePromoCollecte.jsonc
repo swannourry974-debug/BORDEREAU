@@ -75,11 +75,39 @@
     "statut"
   ],
   "rls": {
-    "read": {},
     "create": {
       "user_condition": {
         "role": "admin"
       }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "lecteur"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "voyageur"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "relais"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin_secondaire"
+          }
+        }
+      ]
     },
     "update": {
       "user_condition": {
