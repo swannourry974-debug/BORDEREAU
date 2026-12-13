@@ -59,6 +59,16 @@ export default async function(req) {
       }
     }
 
+    // KPI marketing : mission acceptée par un voyageur (la mesure ne bloque jamais l'acceptation).
+    try {
+      base44.analytics?.track({
+        eventName: 'mission_acceptee',
+        properties: { mission_id: mission.id },
+      });
+    } catch (trackingError) {
+      console.warn('[accepterMissionAnnonce] Mesure KPI ignorée:', trackingError.message);
+    }
+
     return Response.json({ success: true, mission: updatedMission });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

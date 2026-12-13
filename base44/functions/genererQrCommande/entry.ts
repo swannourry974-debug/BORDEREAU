@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
-import { codeColisBordero, getFormatLivre, hashSecurity, makeToken } from '../../shared/borderoSecurity.ts';
+import { codeColisBordero, getFormatLivre, hashSecurity, makeToken, requireQrSecret } from '../../shared/borderoSecurity.ts';
 
 export default async function(req: Request): Promise<Response> {
   try {
@@ -19,7 +19,8 @@ export default async function(req: Request): Promise<Response> {
     if (!allowed) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     const formatLivre = getFormatLivre(commande.livre_type || 'Poche');
-    const secret = secrets.get('BASE44_APP_ID') || 'bordero';
+    // Même secret serveur que celui utilisé pour vérifier le QR au retrait.
+    const secret = requireQrSecret(secrets);
     const hash = await hashSecurity(commande.id, commande.lecteur_email || '', formatLivre, secret);
     const token = makeToken({
       ID_Commande: commande.id,

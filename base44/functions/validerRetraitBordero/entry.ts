@@ -120,6 +120,18 @@ export default async function(req: Request): Promise<Response> {
       }).catch(() => null);
     }
 
+    if (action === 'retrait_lecteur') {
+      // KPI marketing : livre retiré au point relais (la mesure ne bloque jamais la validation).
+      try {
+        base44.analytics?.track({
+          eventName: 'retrait_relais_valide',
+          properties: { commande_id: commande.id },
+        });
+      } catch (trackingError) {
+        console.warn('[validerRetraitBordero] Mesure KPI ignorée:', trackingError.message);
+      }
+    }
+
     return Response.json({ valide: true, action, recu: receipt, commande: updated, visuel, montant_rembourse_voyageur: montantRembourse });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

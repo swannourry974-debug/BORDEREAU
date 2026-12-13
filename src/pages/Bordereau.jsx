@@ -72,6 +72,27 @@ function SidebarItem({ icon, label, active, onClick, badge }) {
   );
 }
 
+// KPI marketing : une commande payée n'est comptée qu'une seule fois par session Stripe.
+async function trackCommandePayee(sessionId) {
+  const key = `bordero_kpi_commande_payee_${sessionId || 'sans_session'}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch {
+    // Stockage indisponible : l'événement part une seule fois par chargement.
+  }
+  let montant = 0;
+  if (sessionId) {
+    // La commande est créée par le webhook Stripe : on laisse quelques instants.
+    for (let attempt = 0; attempt < 3 && !montant; attempt += 1) {
+      if (attempt) await new Promise(resolve => setTimeout(resolve, 1500));
+      const page = await base44.entities.Commande.filter({ stripe_session_id: sessionId }, { limit: 1 }).catch(() => null);
+      montant = Number((page?.items || page || [])[0]?.montant_paye || 0);
+    }
+  }
+  base44.analytics?.track?.({ eventName: 'commande_payee', properties: { montant } });
+}
+
 export default function Bordero({ initialPanel }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -88,6 +109,7 @@ export default function Bordero({ initialPanel }) {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const payment = params.get('payment');
+    const sessionId = params.get('session_id');
     if (payment === 'success' || payment === 'cancel') {
       setPaymentStatus(payment);
       // Nettoyer l'URL sans recharger la page
@@ -96,6 +118,7 @@ export default function Bordero({ initialPanel }) {
       clean.searchParams.delete('session_id');
       window.history.replaceState({}, '', clean.toString());
     }
+    if (payment === 'success') trackCommandePayee(sessionId);
   }, []);
 
   useEffect(() => {

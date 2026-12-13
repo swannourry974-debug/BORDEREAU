@@ -55,3 +55,18 @@ export function parseToken(token) {
     return null;
   }
 }
+
+// Secret serveur à haute entropie : le jeton QR ne peut pas être recalculé côté client.
+export function requireQrSecret(secrets) {
+  const secret = secrets.get('BORDERO_QR_SECRET');
+  if (!secret) throw new Error('BORDERO_QR_SECRET manquant');
+  return secret;
+}
+
+// Vérifie que le hash porté par le jeton a bien été signé avec le secret serveur.
+export async function verifyToken(token, secret) {
+  const payload = parseToken(token);
+  if (!payload?.ID_Commande) return null;
+  const expected = await hashSecurity(payload.ID_Commande, payload.ID_Lecteur || '', payload.Format_Livre || '', secret);
+  return expected === payload.Hash_Securite ? payload : null;
+}
