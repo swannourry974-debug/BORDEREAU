@@ -347,6 +347,12 @@ export default function LandingBeta({ onClose }) {
           <nav className="flex items-center gap-2 text-sm font-medium sm:gap-5">
             <a href="#fonctionnement" className="hidden text-encre transition hover:text-bordeaux md:inline-block">Comment ça marche</a>
             <a href="#registre" className="hidden text-encre transition hover:text-bordeaux md:inline-block">Registre des inscrits</a>
+            <Link
+              to="/login?from_url=%2F"
+              className="whitespace-nowrap text-xs text-encre transition hover:text-bordeaux sm:text-sm"
+            >
+              Déjà membre ? <span className="font-semibold text-bordeaux underline decoration-or/60 underline-offset-4">Se connecter</span>
+            </Link>
             <a href="#inscription" className="inline-flex items-center gap-2 rounded-lg bg-bordeaux px-4 py-2.5 font-semibold text-creme shadow-sm transition hover:bg-bordeaux-dark active:scale-95">
               <span>Rejoindre la Bêta</span>
               <Feather className="h-4 w-4 text-or" />
