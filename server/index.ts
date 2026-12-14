@@ -41,6 +41,7 @@ import { ADMIN_FUNCTIONS, filterSelfUserPatch, isAdmin } from './policies';
 import { FUNCTIONS } from './generated/functions';
 import { bindFunctionContext } from './sdk';
 import { flushOutbox, sendMail } from './mail';
+import { handleBeta } from './beta';
 import { detectFileType, inlineDisposition, safeBaseName } from './uploads';
 import { reserveUpload } from './uploadQuota';
 import type { Env, SessionUser } from './types';
@@ -438,6 +439,12 @@ async function handle(request: Request, env: Env): Promise<Response> {
 
   if (segments[0] === 'files') {
     const response = await handleFiles(database, env, request, segments);
+    if (response) return securityHeaders(response);
+  }
+
+  // Inscriptions bêta-testeurs : liste publique anonyme, enregistrement et export admin.
+  if (segments[0] === 'beta') {
+    const response = await handleBeta(database, env, request, method, segments);
     if (response) return securityHeaders(response);
   }
 

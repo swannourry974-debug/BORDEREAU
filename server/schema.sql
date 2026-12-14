@@ -89,3 +89,16 @@ CREATE TABLE IF NOT EXISTS upload_quota (
   bytes       INTEGER NOT NULL DEFAULT 0,
   bytes_since INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS beta_signups (
+  id           TEXT PRIMARY KEY,
+  pass_number  TEXT NOT NULL UNIQUE,
+  prenom       TEXT NOT NULL,
+  email        TEXT NOT NULL UNIQUE,
+  role         TEXT NOT NULL,
+  ville        TEXT NOT NULL,
+  detail       TEXT,
+  created_date TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_beta_signups_created ON beta_signups(created_date);

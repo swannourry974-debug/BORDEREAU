@@ -31,6 +31,8 @@ Variables utiles (facultatives en local) :
 - `ALLOW_SIGNUP=false` — ferme les inscriptions publiques.
 - `RESEND_API_KEY` + `MAIL_FROM` — envoi réel des e-mails. Sans clé, les messages
   sont mis en file dans la table `outbox` (consultable, rien n'est perdu).
+- `BETA_NOTIFY_EMAIL` — adresse prévenue à chaque inscription bêta-testeurs.
+  Par défaut : `contact.swangroupe@gmail.com`.
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` — paiement.
 - `CRON_SECRET` — protège `/api/cron/:nom`.
 - `TRUST_PROXY=true` — n'activez cette variable que si un proxy que vous

@@ -18,6 +18,7 @@ import LandingLecteur from './pages/LandingLecteur';
 import LandingVoyageur from './pages/LandingVoyageur';
 import LandingRelais from './pages/LandingRelais';
 import LandingPresentation from './pages/LandingPresentation';
+import LandingBeta from './pages/LandingBeta';
 import PanelProfil from './pages/PanelProfil';
 import AdminDashboard from './pages/AdminDashboard';
 import Login from './pages/Login';
@@ -68,7 +69,23 @@ const AuthenticatedApp = () => {
   const { user, isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const publicRoutes = ['/', '/login', '/Login', '/landing-lecteur', '/LandingLecteur', '/lecteur', '/Lecteur', '/landing-voyageur', '/LandingVoyageur', '/voyageur', '/Voyageur', '/landing-relais', '/LandingRelais', '/LandingRelais/', '/relais', '/Relais'];
+  // La page bêta s'affiche en premier. Le X la ferme et ouvre le site classique.
+  const [betaDismissed, setBetaDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('bordero_beta_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const dismissBeta = () => {
+    try {
+      localStorage.setItem('bordero_beta_dismissed', '1');
+    } catch {
+      /* stockage indisponible : on ferme seulement pour la session */
+    }
+    setBetaDismissed(true);
+  };
+  const publicRoutes = ['/', '/login', '/Login', '/landing-lecteur', '/LandingLecteur', '/lecteur', '/Lecteur', '/landing-voyageur', '/LandingVoyageur', '/voyageur', '/Voyageur', '/landing-relais', '/LandingRelais', '/LandingRelais/', '/relais', '/Relais', '/beta', '/Beta', '/beta-testeurs'];
   const isPublicRoute = publicRoutes.includes(location.pathname);
   const activeProfileChoice = user?.email ? localStorage.getItem(`bordero_active_profile_${user.email}`) : null;
   const shouldRespectManualProfile = ['lecteur', 'voyageur'].includes(activeProfileChoice);
@@ -107,7 +124,7 @@ const AuthenticatedApp = () => {
         transition={{ duration: 0.22, ease: 'easeOut' }}
       >
         <Routes location={location}>
-          <Route path="/" element={user ? <Bordero /> : <LandingPresentation />} />
+          <Route path="/" element={user ? <Bordero /> : betaDismissed ? <LandingPresentation /> : <LandingBeta onClose={dismissBeta} />} />
           {/* Espaces privés : un visiteur non connecté voit l'écran de connexion. */}
           <Route path="/catalogue" element={<RequireAuth><Bordero initialPanel="catalogue" /></RequireAuth>} />
           <Route path="/etagere" element={<RequireAuth><Bordero initialPanel="etagere" /></RequireAuth>} />
@@ -138,6 +155,9 @@ const AuthenticatedApp = () => {
           <Route path="/LandingRelais/" element={<LandingRelais />} />
           <Route path="/relais" element={<LandingRelais />} />
           <Route path="/Relais" element={<LandingRelais />} />
+          <Route path="/beta" element={<LandingBeta />} />
+          <Route path="/Beta" element={<LandingBeta />} />
+          <Route path="/beta-testeurs" element={<LandingBeta />} />
           <Route path="/panel-profil" element={<RequireAuth><PanelProfil /></RequireAuth>} />
           <Route path="/PanelProfil" element={<RequireAuth><PanelProfil /></RequireAuth>} />
           <Route path="/PanelProfil/" element={<RequireAuth><PanelProfil /></RequireAuth>} />

@@ -62,12 +62,18 @@ export default function LandingPresentation() {
           <p className="mx-auto mt-4 max-w-xl font-ui text-lg text-encre/70">
             Rejoignez Bordero comme lecteur, voyageur ou point relais.
           </p>
-          <div className="mt-10">
+          <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               to="/landing-lecteur"
               className="inline-block min-h-[48px] bg-bordeaux px-10 py-3 font-ui text-sm font-bold uppercase tracking-[0.16em] text-creme transition-all duration-300 hover:bg-bordeaux-dark"
             >
               Commencer
+            </Link>
+            <Link
+              to="/beta"
+              className="inline-block min-h-[48px] border border-bordeaux/40 px-10 py-3 font-ui text-sm font-bold uppercase tracking-[0.16em] text-bordeaux transition-all duration-300 hover:bg-bordeaux/10"
+            >
+              Devenir bêta-testeur
             </Link>
           </div>
         </div>

@@ -89,6 +89,7 @@ const env = {
   ALLOW_SIGNUP: process.env.ALLOW_SIGNUP || 'true',
   RESEND_API_KEY: process.env.RESEND_API_KEY || '',
   MAIL_FROM: process.env.MAIL_FROM || 'Bordero <noreply@thebordero.com>',
+  BETA_NOTIFY_EMAIL: process.env.BETA_NOTIFY_EMAIL || '',
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || '',
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || '',
 };

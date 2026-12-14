@@ -25,6 +25,7 @@ export interface Env {
   CRON_SECRET?: string;
   RESEND_API_KEY?: string;
   MAIL_FROM?: string;
+  BETA_NOTIFY_EMAIL?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
