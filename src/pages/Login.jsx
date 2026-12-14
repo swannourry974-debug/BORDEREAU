@@ -28,22 +28,44 @@ export default function Login() {
     event.preventDefault();
     setError('');
     setMessage('');
+
+    // Le formulaire n'utilise plus la validation native du navigateur : elle
+    // bloquait l'envoi sans message quand l'e-mail contenait un espace ou que
+    // le mot de passe était court.
+    const cleanEmail = email.trim();
+    if (mode !== 'reset' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Entrez une adresse e-mail valide.');
+      return;
+    }
+    if (mode !== 'forgot' && !password) {
+      setError('Entrez votre mot de passe.');
+      return;
+    }
+    if ((mode === 'signup' || mode === 'reset') && password.length < 8) {
+      setError('Le mot de passe doit contenir au moins 8 caractères.');
+      return;
+    }
+    if (mode === 'signup' && !fullName.trim()) {
+      setError('Entrez votre nom complet.');
+      return;
+    }
+
     setLoading(true);
     try {
       if (mode === 'login') {
-        await base44.auth.login(email, password);
+        await base44.auth.login(cleanEmail, password);
         await checkUserAuth();
         window.location.replace(fromUrl);
         return;
       }
       if (mode === 'signup') {
-        await base44.auth.signup({ email, password, full_name: fullName });
+        await base44.auth.signup({ email: cleanEmail, password, full_name: fullName.trim() });
         await checkUserAuth();
         window.location.replace(fromUrl);
         return;
       }
       if (mode === 'forgot') {
-        await base44.auth.forgotPassword(email);
+        await base44.auth.forgotPassword(cleanEmail);
         setMessage('Si un compte existe avec cette adresse, un lien de réinitialisation vient d’être envoyé.');
         return;
       }
@@ -79,7 +101,7 @@ export default function Login() {
           </p>
         </div>
 
-        <form onSubmit={submit} className="bordero-card-premium space-y-4 p-7 sm:p-8">
+        <form onSubmit={submit} noValidate className="bordero-card-premium space-y-4 p-7 sm:p-8">
           {mode === 'signup' && (
             <label className="block">
               <span className="mb-1 block font-body text-sm text-encre/70">Nom complet</span>
@@ -118,8 +140,6 @@ export default function Login() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                minLength={8}
-                required
               />
               {(mode === 'signup' || mode === 'reset') && (
                 <span className="mt-1 block font-body text-xs text-encre/50">
@@ -129,7 +149,11 @@ export default function Login() {
             </label>
           )}
 
-          {error && <p className="font-body text-sm text-bordeaux">{error}</p>}
+          {error && (
+            <p role="alert" className="font-body text-sm text-bordeaux">
+              {error}
+            </p>
+          )}
           {message && <p className="font-body text-sm text-encre/70">{message}</p>}
 
           <button type="submit" disabled={loading} className="bordero-action-primary w-full px-6 py-3 text-xs">
