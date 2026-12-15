@@ -135,7 +135,7 @@ function factureHtml(commande) {
     <p class="note">Paiement reçu. Aucun montant restant dû. Conservez cette facture : elle peut être demandée lors du retrait du livre en point relais.</p>
 
     <div class="foot">
-      <span>Bordero · bordero.base44.app</span>
+      <span>Bordero · thebordero.com</span>
       <span>${reference}</span>
     </div>
   </div>
