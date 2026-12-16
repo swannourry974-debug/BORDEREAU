@@ -99,6 +99,12 @@ export default function Bordero({ initialPanel }) {
   const { t } = useLang();
   const [role, setRole] = useState('lecteur');
   const [currentUser, setCurrentUser] = useState(null);
+  const todayLabel = (() => {
+    const now = new Date();
+    const mois = now.toLocaleDateString('fr-FR', { month: 'long' });
+    return `${now.getDate()} ${mois.charAt(0).toUpperCase()}${mois.slice(1)} ${now.getFullYear()}`;
+  })();
+  const destinationLabel = currentUser?.ville_destination || currentUser?.voyageur_destination || 'votre destination';
   const [roleSwitcherOpen, setRoleSwitcherOpen] = useState(false);
   const [rolePromptOpen, setRolePromptOpen] = useState(false);
   const [commandeOpen, setCommandeOpen] = useState(false);
@@ -364,7 +370,7 @@ export default function Bordero({ initialPanel }) {
         }}>
           {/* Date */}
           <div className="font-fell" style={{ textAlign: 'center', padding: '0 16px 20px', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.4)', letterSpacing: 2, borderBottom: '1px dashed rgba(26,16,8,0.15)' }}>
-            3 Mai 2026<br />Paris → le Monde
+            {todayLabel}<br />France → {destinationLabel}
           </div>
 
           {/* Nav items */}
@@ -397,7 +403,7 @@ export default function Bordero({ initialPanel }) {
         >
           {/* Date mobile uniquement */}
           <div className="md:hidden font-fell" style={{ textAlign: 'center', padding: '8px 0 4px', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.4)', letterSpacing: 2 }}>
-            3 Mai 2026 · Paris → le Monde
+            {todayLabel} · France → {destinationLabel}
           </div>
 
           {/* Wrapper qui centre le contenu sur grands écrans */}
