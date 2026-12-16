@@ -31,7 +31,7 @@ export default function RoleOnboardingPrompt({ open, currentRole, currentUser, o
           <RoleProfileForm role={selectedRole} currentUser={currentUser} onSave={onSelect} onBack={() => setSelectedRole(null)} onClose={onClose} />
         ) : (
           <>
-            <h2 className="text-[22px] sm:text-[26px] font-bold text-encre leading-tight mb-2">Choisissez votre rôle pour commencer au bon endroit.</h2>
+            <h2 className="text-[22px] sm:text-[26px] font-bold text-encre leading-tight mb-2">Retrouvez les livres que vous aimez, où que vous soyez.</h2>
             <p className="text-[13px] leading-relaxed text-encre/65 mb-5">
               Votre espace s’adapte à votre besoin. Vous pouvez changer de rôle plus tard depuis l’en-tête.
             </p>
