@@ -73,27 +73,24 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
         alerte_prix_livre: alertePrix ? `Écart ticket ${ecartPrix.toFixed(2)} € par rapport au prix Google.` : '',
         scan_valide_par_voyageur: true,
         voyageur_email: voyageurEmail,
-        validation_admin: alertePrix ? 'en_attente' : 'validee',
         statut: 'payee',
       });
     } else {
-      await base44.entities.Commande.create({
-        livre_titre: mission.livre || mission.livre_titre,
-        lecteur_email: mission.lecteur_email || 'inconnu@bordero.com',
-        zone_nom: mission.ville_destination || mission.ville || '',
-        mode_livraison: 'express',
-        code_barre_isbn: isbn,
-        ticket_caisse_url: file_uri,
-        ticket_montant: montantTicket,
-        prix_livre_neuf: 0,
-        prix_livre_a_rembourser: true,
-        ecart_prix_ticket: 0,
-        alerte_prix_livre: 'Prix Google indisponible : remboursement achat à régulariser sur justificatif.',
-        scan_valide_par_voyageur: true,
-        voyageur_email: voyageurEmail,
-        validation_admin: 'en_attente',
-        statut: 'en_transit',
-      });
+      try {
+        await base44.functions.invoke('validerAchatVoyageur', {
+          mission_id: mission?.id || mission?._missionId || undefined,
+          livre_titre: mission?.livre || mission?.livre_titre,
+          lecteur_email: mission?.lecteur_email,
+          zone_nom: mission?.ville_destination || mission?.ville || '',
+          code_barre_isbn: isbn,
+          ticket_caisse_url: file_uri,
+          ticket_montant: montantTicket,
+        });
+      } catch (err) {
+        setLoading(false);
+        setError(err?.message || t('shr_sval_err_commande'));
+        return;
+      }
     }
 
     setLoading(false);

@@ -42,7 +42,7 @@ import { FUNCTIONS } from './generated/functions';
 import { bindFunctionContext } from './sdk';
 import { flushOutbox, sendMail } from './mail';
 import { handleBeta } from './beta';
-import { detectFileType, inlineDisposition, safeBaseName } from './uploads';
+import { FILE_CONTENT_SECURITY_POLICY, detectFileType, inlineDisposition, safeBaseName } from './uploads';
 import { reserveUpload } from './uploadQuota';
 import type { Env, SessionUser } from './types';
 
@@ -78,7 +78,8 @@ const CONTENT_SECURITY_POLICY = [
 
 function securityHeaders(response: Response): Response {
   const headers = new Headers(response.headers);
-  headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
+  // Une réponse peut imposer une CSP plus stricte (ex. fichiers déposés).
+  if (!headers.has('Content-Security-Policy')) headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -375,6 +376,9 @@ async function handleFiles(db: DB, env: Env, request: Request, parts: string[]):
       // Seules les images s'affichent en ligne : tout le reste est téléchargé,
       // sinon un fichier déposé avant ce correctif s'exécuterait dans l'origine.
       'Content-Disposition': inlineDisposition(contentType),
+      // CSP dédiée : même servi dans l'origine, le fichier ne peut rien exécuter.
+      'Content-Security-Policy': FILE_CONTENT_SECURITY_POLICY,
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }

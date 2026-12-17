@@ -31,12 +31,15 @@ const TEXT_FILES: Record<string, DetectedFile> = {
   eml: { mime: 'message/rfc822', ext: 'eml' },
 };
 
-// Types affichés dans le navigateur : images et PDF (le lecteur PDF natif ne
-// s'exécute pas dans l'origine de l'app). Tout le reste est téléchargé.
-const INLINE_SAFE = new Set([
-  ...SIGNATURES.filter((signature) => signature.mime.startsWith('image/')).map((signature) => signature.mime),
-  'application/pdf',
-]);
+// Seules les images s'affichent en ligne. Tout le reste (PDF, texte, etc.) est
+// téléchargé, donc jamais interprété dans l'origine de l'application.
+const INLINE_SAFE = new Set(
+  SIGNATURES.filter((signature) => signature.mime.startsWith('image/')).map((signature) => signature.mime),
+);
+
+// CSP appliquée aux fichiers servis : aucun script ni ressource, et origine
+// isolée (sandbox) même si un contenu actif réussissait à être stocké.
+export const FILE_CONTENT_SECURITY_POLICY = "default-src 'none'; sandbox";
 
 function looksLikeText(bytes: Uint8Array): boolean {
   for (let i = 0; i < bytes.length; i += 1) if (bytes[i] === 0) return false;

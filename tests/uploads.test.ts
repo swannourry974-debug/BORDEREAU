@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { detectFileType, inlineDisposition, safeBaseName } from '../server/uploads.ts';
+import { FILE_CONTENT_SECURITY_POLICY, detectFileType, inlineDisposition, safeBaseName } from '../server/uploads.ts';
 
 const text = (value: string) => new TextEncoder().encode(value);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -26,13 +26,19 @@ test('refuse HTML et SVG, même déguisés', () => {
   assert.equal(detectFileType(text('<script>alert(1)</script>'), 'photo.png'), null);
 });
 
-test("n'affiche en ligne que les images et les PDF", () => {
+test("n'affiche en ligne que les images, tout le reste est téléchargé", () => {
   assert.equal(inlineDisposition('image/png'), 'inline');
-  assert.equal(inlineDisposition('application/pdf'), 'inline');
+  assert.equal(inlineDisposition('image/jpeg'), 'inline');
+  assert.equal(inlineDisposition('application/pdf'), 'attachment');
   assert.equal(inlineDisposition('text/plain'), 'attachment');
   assert.equal(inlineDisposition('message/rfc822'), 'attachment');
   assert.equal(inlineDisposition('text/html'), 'attachment');
   assert.equal(inlineDisposition('image/svg+xml'), 'attachment');
+});
+
+test('la CSP des fichiers bloques scripts et isole le contenu', () => {
+  assert.ok(FILE_CONTENT_SECURITY_POLICY.includes("default-src 'none'"));
+  assert.ok(FILE_CONTENT_SECURITY_POLICY.includes('sandbox'));
 });
 
 test("assainit le nom de fichier et retire l'extension", () => {

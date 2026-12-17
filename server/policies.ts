@@ -226,6 +226,13 @@ export function guardWrite(
       blocked.push(key);
       continue;
     }
+    // À la création d'une Commande par un non-admin, aucun champ financier ne
+    // vient du navigateur : montants, frais, prix, parts et économies sont
+    // réservés au checkout Stripe (rôle service) ou à l'administration.
+    if (entity === 'Commande' && mode === 'create' && MONEY_FIELD.test(key)) {
+      blocked.push(key);
+      continue;
+    }
     if (entity === 'Commande' && mode === 'update') {
       // Écrire la valeur déjà en place ne change rien : on la laisse passer pour
       // ne pas casser les écrans qui renvoient le document entier.

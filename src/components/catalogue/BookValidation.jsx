@@ -76,8 +76,6 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
         livre_type: format,
         code_barre_isbn: book.isbn || '',
         mode_livraison: modeLivraison,
-        montant_paye: parseFloat(total),
-        statut: 'en_attente_paiement',
         suivi_facturation_mode: suiviMode,
         suivi_active: true,
         facture_reference: `BORD-${new Date().getFullYear()}-${codeSecret}`,
@@ -85,11 +83,6 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
         zone_nom: zone.label,
         zone_id: zone.id,
         notes: `Prix achat: ${prixNum}€ · Format: ${format} · Poids: ~${poids}g · Condition: ${condition} · Code: ${codeSecret}`,
-        prix_livre_neuf: prixNum,
-        frais_port_ref: comparative?.bestAlternative || 0,
-        frais_bordereau: fraisService,
-        economie_realisee: comparative?.savings || 0,
-        code_secret: codeSecret,
       });
       await base44.functions.invoke('genererQrCommande', { commande_id: commande.id }).catch(() => null);
       onConfirm({ book, format, prix: prixNum, total, poids, zone, modeLivraison, suiviMode, codeSecret, commandeId: commande.id });

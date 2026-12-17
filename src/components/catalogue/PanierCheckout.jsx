@@ -6,7 +6,6 @@ import SuiviFacturationChoice from '@/components/catalogue/SuiviFacturationChoic
 import { base44 } from '@/api/base44Client';
 import { getComparativeSavings } from '@/lib/comparativeRates';
 import { formatEuro } from '@/lib/bookPricing';
-import { getZoneById } from '@/lib/tarifsConfig';
 import { toast } from 'sonner';
 import { useLang } from '@/lib/LangContext';
 
@@ -64,19 +63,11 @@ export default function PanierCheckout({ onClose }) {
     return sum + comparative.savings;
   }, 0);
 
-  const createCommandes = async (statut) => {
+  const createCommandes = async () => {
     const user = await base44.auth.me().catch(() => null);
-    const codeSecret = String(Math.floor(100 + Math.random() * 900));
-    const created = await base44.entities.Commande.bulkCreate(items.map((item, index) => {
-      const itemSecret = index === 0 ? codeSecret : String(Math.floor(100 + Math.random() * 900));
-      const prixLivre = Number(item.prixLivre || 0);
-      const prixLivraison = Number(item.prixLivraison ?? item.prixVal ?? 0);
-      const itemTotal = Math.max(0, prixLivre + prixLivraison - (couponDiscount / items.length));
+    const created = await base44.entities.Commande.bulkCreate(items.map((item) => {
+      const itemSecret = String(Math.floor(100 + Math.random() * 900));
       const modeLivraison = item.transit === 'collecte' ? 'collectif' : 'express';
-      const zone = getZoneById(item.selectedCity?.zone_id || 'international');
-      const partVoyageur = modeLivraison === 'express' ? Number(zone.express?.part_voyageur || 0) : 0;
-      const partRelais = modeLivraison === 'express' ? Number(zone.express?.part_relais || 0) : Number(zone.collectif?.part_relais || 0);
-      const partAdmin = Math.max(0, prixLivraison - partVoyageur - partRelais);
       return {
         lecteur_email: user?.email || '',
         livre_titre: item.book?.title || t('cat_book_default'),
@@ -88,24 +79,12 @@ export default function PanierCheckout({ onClose }) {
         point_relais_nom: item.selectedRelay?.name || '',
         mode_livraison: modeLivraison,
         collecte_batch_statut: modeLivraison === 'collectif' ? 'en_attente_40' : undefined,
-        montant_paye: itemTotal,
         campagne_promo_id: couponCampaign?.id || '',
         code_promo_collecte: couponCampaign?.code || '',
-        montant_reduction_collecte: couponCampaign ? couponDiscount / items.length : 0,
-        prix_livre_neuf: prixLivre,
-        frais_port_ref: prixLivraison,
-        frais_bordereau: prixLivraison,
-        prix_livre_a_rembourser: item.prixLivreARembourser === true,
-        remboursement_livre_libere: false,
-        part_voyageur: partVoyageur,
-        part_relais: partRelais,
-        part_admin: partAdmin,
-        statut,
         suivi_facturation_mode: suiviMode,
         suivi_active: true,
         facture_reference: `BORD-${new Date().getFullYear()}-${itemSecret}`,
         facture_emise_le: new Date().toISOString(),
-        code_secret: itemSecret,
       };
     }));
     await Promise.all((created || []).map(cmd => base44.functions.invoke('genererQrCommande', { commande_id: cmd.id }).catch(() => null)));
@@ -113,7 +92,7 @@ export default function PanierCheckout({ onClose }) {
   };
 
   const completeSimulatedPurchase = async () => {
-    await createCommandes('en_attente_paiement');
+    await createCommandes();
     await clearCart();
     toast.success(t('cat_test_purchase_done'));
     onClose?.();
@@ -160,7 +139,7 @@ export default function PanierCheckout({ onClose }) {
       }
 
       if (res?.data?.url) {
-        await createCommandes('en_attente_paiement');
+        await createCommandes();
         toast.success(t('cat_order_confirmed_invoice'));
         await clearCart();
         window.location.href = res.data.url;
