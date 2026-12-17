@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import AdminSidebar from '@/components/admin/dashboard/AdminSidebar';
 import AdminContentRouter from '@/components/admin/dashboard/AdminContentRouter';
@@ -22,7 +23,11 @@ const TABS = [
 ];
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('onglet');
+    return TABS.some(tab => tab.id === requested) ? requested : 'dashboard';
+  });
   const [user, setUser] = useState(null);
   const [authorized, setAuthorized] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -59,6 +64,19 @@ export default function AdminDashboard() {
 
   const isAgentBordeur = user?.role === 'admin_secondaire';
   const visibleTabs = isAgentBordeur ? TABS.filter(t => !['validation-relais', 'validation-voyageurs', 'analytics'].includes(t.id)) : TABS;
+  const effectiveTab = visibleTabs.some(tab => tab.id === activeTab) ? activeTab : 'dashboard';
+
+  const changeTab = (tab) => {
+    setActiveTab(tab);
+    setSearchParams(tab === 'dashboard' ? {} : { onglet: tab }, { replace: true });
+  };
+
+  // L'arborescence pointe directement sur /admin?onglet=<rubrique>.
+  useEffect(() => {
+    const requested = searchParams.get('onglet');
+    const next = TABS.some(tab => tab.id === requested) ? requested : 'dashboard';
+    setActiveTab(current => (current === next ? current : next));
+  }, [searchParams]);
   const stats = useMemo(() => buildAdminStats({ ...data, selectedCountry, selectedRelay }), [data, selectedCountry, selectedRelay]);
   const searchResults = useMemo(() => searchAdminData(query, data), [query, data]);
   const openOfficialLogin = () => base44.auth.logout('/admin');
@@ -77,11 +95,11 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background text-foreground md:flex">
-      <AdminSidebar tabs={visibleTabs} activeTab={activeTab} onTabChange={setActiveTab} isAgentBordeur={isAgentBordeur} onOfficialLogin={openOfficialLogin} />
+      <AdminSidebar tabs={visibleTabs} activeTab={effectiveTab} onTabChange={changeTab} isAgentBordeur={isAgentBordeur} onOfficialLogin={openOfficialLogin} />
       <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-hidden space-y-5">
-        <AdminCategoryButtons tabs={visibleTabs} activeTab={activeTab} onTabChange={setActiveTab} />
+        <AdminCategoryButtons tabs={visibleTabs} activeTab={effectiveTab} onTabChange={changeTab} />
         <AdminContentRouter
-          activeTab={activeTab}
+          activeTab={effectiveTab}
           homeProps={{
             stats,
             filters: { country: selectedCountry, relay: selectedRelay },

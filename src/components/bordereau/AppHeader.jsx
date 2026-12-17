@@ -1,13 +1,13 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, List } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useLang } from '@/lib/LangContext';
 import LanguageMenu from '@/components/shared/LanguageMenu';
 
 const ROOT_PANELS = ['/', '/catalogue', '/etagere', '/progression-collecte', '/missions', '/accueil-voyageur', '/stock'];
 
-export default function AppHeader({ role, roleSwitcherOpen, onToggleRoleSwitcher }) {
+export default function AppHeader({ role, roleSwitcherOpen, onToggleRoleSwitcher, onOpenPageTree }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useLang();
@@ -69,6 +69,25 @@ export default function AppHeader({ role, roleSwitcherOpen, onToggleRoleSwitcher
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {onOpenPageTree && (
+            <button
+              type="button"
+              onClick={onOpenPageTree}
+              aria-label="Ouvrir l’arborescence des pages"
+              className="md:hidden"
+              style={{
+                background: 'var(--bordero-surface-strong)',
+                color: 'var(--bordeaux)',
+                border: '1px solid var(--bordero-line-strong)',
+                padding: 8,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
+              <List size={18} />
+            </button>
+          )}
           <LanguageMenu />
           <button
             type="button"

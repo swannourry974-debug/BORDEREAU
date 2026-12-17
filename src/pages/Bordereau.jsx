@@ -21,56 +21,8 @@ import PanelAide from '../components/aide/PanelAide';
 import PanelProgressionCollecte from '@/components/collecte/PanelProgressionCollecte';
 import AppFooter from '../components/bordereau/AppFooter';
 import { TEST_MODE_OPEN_ALL_PROFILES } from '@/lib/testMode';
-import { useLang } from '@/lib/LangContext';
-
-function SidebarItem({ icon, label, active, onClick, badge }) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        width: '100%',
-        padding: '11px 20px',
-        background: active ? 'rgba(128,0,32,0.07)' : 'transparent',
-        borderLeft: active ? '3px solid var(--bordeaux)' : '3px solid transparent',
-        border: 'none',
-        borderLeftStyle: 'solid',
-        cursor: 'pointer',
-        textAlign: 'left',
-        transition: 'all 0.15s',
-        position: 'relative',
-        outline: 'none',
-        WebkitTapHighlightColor: 'transparent',
-      }}
-    >
-      <span style={{ fontSize: 18 }}>{icon}</span>
-      <span className="font-special" style={{
-        fontSize: 11,
-        letterSpacing: 2,
-        textTransform: 'uppercase',
-        color: active ? 'var(--bordeaux)' : 'rgba(26,16,8,0.55)',
-        fontWeight: active ? 'bold' : 'normal',
-      }}>{label}</span>
-      {badge && (
-        <span style={{
-          marginLeft: 'auto',
-          background: 'var(--bordeaux)',
-          color: 'var(--creme)',
-          fontSize: 9,
-          width: 16,
-          height: 16,
-          borderRadius: '50%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontFamily: 'monospace',
-        }}>{badge}</span>
-      )}
-    </button>
-  );
-}
+import PageTreeNav from '@/components/navigation/PageTreeNav';
+import PageTreeSheet from '@/components/navigation/PageTreeSheet';
 
 // KPI marketing : une commande payée n'est comptée qu'une seule fois par session Stripe.
 async function trackCommandePayee(sessionId) {
@@ -96,7 +48,6 @@ async function trackCommandePayee(sessionId) {
 export default function Bordero({ initialPanel }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useLang();
   const [role, setRole] = useState('lecteur');
   const [currentUser, setCurrentUser] = useState(null);
   const todayLabel = (() => {
@@ -110,6 +61,9 @@ export default function Bordero({ initialPanel }) {
   const [commandeOpen, setCommandeOpen] = useState(false);
   const [commandeBook, setCommandeBook] = useState(null);
   const [paymentStatus, setPaymentStatus] = useState(null); // 'success' | 'cancel' | null
+  const [pageTreeOpen, setPageTreeOpen] = useState(false);
+  const canSeeAdminSpace = TEST_MODE_OPEN_ALL_PROFILES || ['admin', 'admin_secondaire'].includes(currentUser?.role);
+  const activeSpaceId = role === 'admin' ? 'admin' : role;
 
   // Détecter le retour Stripe via query param
   useEffect(() => {
@@ -346,6 +300,14 @@ export default function Bordero({ initialPanel }) {
         role={role}
         roleSwitcherOpen={roleSwitcherOpen}
         onToggleRoleSwitcher={() => setRoleSwitcherOpen(o => !o)}
+        onOpenPageTree={() => setPageTreeOpen(true)}
+      />
+
+      <PageTreeSheet
+        open={pageTreeOpen}
+        onClose={() => setPageTreeOpen(false)}
+        activeSpaceId={activeSpaceId}
+        canSeeAdmin={canSeeAdminSpace}
       />
 
       <RoleSwitcher
@@ -373,21 +335,10 @@ export default function Bordero({ initialPanel }) {
             {todayLabel}<br />France → {destinationLabel}
           </div>
 
-          {/* Nav items */}
-          <nav style={{ padding: '16px 0' }}>
-            <SidebarItem icon="🏠" label={t('nav_accueil_lecteur')} panelId="catalogue" active={activePanel === 'catalogue'} onClick={() => switchPanel('catalogue')} />
-            <SidebarItem icon="▥" label={t('nav_bibliotheque')} panelId="etagere" active={activePanel === 'etagere'} onClick={() => switchPanel('etagere')} />
-            <SidebarItem icon="♡" label={t('nav_wishlist')} panelId="wishlist" active={activePanel === 'wishlist'} onClick={() => switchPanel('wishlist')} />
-            <SidebarItem icon="✈️" label={t('nav_voyageur')} panelId="accueil-voyageur" active={activePanel === 'accueil-voyageur'} onClick={() => switchPanel('accueil-voyageur')} />
-            <SidebarItem icon="🗺️" label={t('nav_missions')} panelId="missions" active={activePanel === 'missions'} onClick={() => switchPanel('missions')} />
-            <SidebarItem icon="📷" label={t('nav_scanner')} panelId="scanner" active={activePanel === 'scanner'} onClick={() => switchPanel('scanner')} />
-            <SidebarItem icon="📦" label={t('nav_stock_relais')} panelId="stock" active={activePanel === 'stock'} onClick={() => switchPanel('stock')} />
-            <SidebarItem icon="📊" label={t('nav_profils_relais')} panelId="profils" active={activePanel === 'profils'} onClick={() => switchPanel('profils')} />
-            <SidebarItem icon="⚖️" label={t('nav_collecte')} panelId="progression-collecte" active={activePanel === 'progression-collecte'} onClick={() => switchPanel('progression-collecte')} />
-            <SidebarItem icon="👛" label={t('nav_wallet')} panelId="wallet" active={activePanel === 'wallet'} onClick={() => switchPanel('wallet')} />
-            <SidebarItem icon="👤" label={t('nav_profil')} panelId="profil" active={activePanel === 'profil'} onClick={() => switchPanel('profil')} />
-            <SidebarItem icon="⌘" label={t('nav_admin')} panelId="admin" active={false} onClick={() => switchPanel('admin')} />
-          </nav>
+          {/* Arborescence : espaces → rubriques → sous-rubriques */}
+          <div style={{ padding: '16px 0' }}>
+            <PageTreeNav activeSpaceId={activeSpaceId} canSeeAdmin={canSeeAdminSpace} />
+          </div>
 
           {/* Footer sidebar */}
           <div style={{ marginTop: 'auto', padding: '16px', borderTop: '1px dashed rgba(26,16,8,0.15)' }}>
