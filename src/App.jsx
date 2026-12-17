@@ -11,7 +11,7 @@ import WaitScreen from '@/components/shared/WaitScreen';
 import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CartProvider } from '@/lib/CartContext';
-import { LangProvider } from '@/lib/LangContext';
+import { LangProvider, useLang } from '@/lib/LangContext';
 // Add page imports here
 import Bordero from './pages/Bordero.jsx';
 import LandingLecteur from './pages/LandingLecteur';
@@ -19,15 +19,22 @@ import LandingVoyageur from './pages/LandingVoyageur';
 import LandingRelais from './pages/LandingRelais';
 import LandingPresentation from './pages/LandingPresentation';
 import LandingBeta from './pages/LandingBeta';
-import PanelProfil from './pages/PanelProfil';
 import AdminDashboard from './pages/AdminDashboard';
 import Login from './pages/Login';
+import { getPages } from '@/config/arborescence';
 
-const RouteSpinner = () => <WaitScreen label="On ouvre le carnet…" />;
+// Chaque rubrique de l'arborescence devient une route et une vue distinctes.
+const privatePages = getPages();
+
+const RouteSpinner = () => {
+  const { t } = useLang();
+  return <WaitScreen label={t('loading_carnet')} />;
+};
 
 // Écran affiché aux visiteurs non connectés sur un espace privé.
 // Avant, l'application entière s'affichait sans compte (données bloquées côté serveur, mais parcours faux).
 const LoginGate = () => {
+  const { t } = useLang();
   const location = useLocation();
   const currentPath = `${location.pathname}${location.search}`;
 
@@ -39,17 +46,17 @@ const LoginGate = () => {
   return (
     <main className="bordero-shell min-h-screen px-5 py-10 text-encre sm:px-8">
       <div className="mx-auto max-w-xl bordero-card-premium p-7 sm:p-10 text-center">
-        <p className="bordero-heading-section">Espace réservé</p>
-        <h1 className="mt-4 font-heading text-4xl text-bordeaux sm:text-5xl">Connectez-vous pour continuer.</h1>
+        <p className="bordero-heading-section">{t('auth_reserved')}</p>
+        <h1 className="mt-4 font-heading text-4xl text-bordeaux sm:text-5xl">{t('auth_login_title')}</h1>
         <p className="mt-4 font-body text-xl leading-8 text-encre/70">
-          Le catalogue, votre étagère, vos missions et votre profil demandent un compte Bordero.
+          {t('auth_login_desc')}
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <button type="button" onClick={goToLogin} className="bordero-action-primary px-6 py-3 text-xs">
-            Se connecter
+            {t('auth_login_btn')}
           </button>
           <button type="button" onClick={goToHome} className="bordero-action-secondary px-6 py-3 text-xs">
-            Retour à l’accueil
+            {t('auth_home_btn')}
           </button>
         </div>
       </div>
@@ -126,22 +133,19 @@ const AuthenticatedApp = () => {
         <Routes location={location}>
           <Route path="/" element={user ? <Bordero /> : betaDismissed ? <LandingPresentation /> : <LandingBeta onClose={dismissBeta} />} />
           {/* Espaces privés : un visiteur non connecté voit l'écran de connexion. */}
-          <Route path="/catalogue" element={<RequireAuth><Bordero initialPanel="catalogue" /></RequireAuth>} />
-          <Route path="/etagere" element={<RequireAuth><Bordero initialPanel="etagere" /></RequireAuth>} />
-          <Route path="/bibliotheque" element={<RequireAuth><Bordero initialPanel="etagere" /></RequireAuth>} />
-          <Route path="/wishlist" element={<RequireAuth><Bordero initialPanel="wishlist" /></RequireAuth>} />
-          <Route path="/favoris" element={<RequireAuth><Bordero initialPanel="favoris" /></RequireAuth>} />
-          <Route path="/progression-collecte" element={<RequireAuth><Bordero initialPanel="progression-collecte" /></RequireAuth>} />
-          <Route path="/missions" element={<RequireAuth><Bordero initialPanel="missions" /></RequireAuth>} />
-          <Route path="/accueil-voyageur" element={<RequireAuth><Bordero initialPanel="accueil-voyageur" /></RequireAuth>} />
-          <Route path="/stock" element={<RequireAuth><Bordero initialPanel="stock" /></RequireAuth>} />
-          <Route path="/Stock" element={<RequireAuth><Bordero initialPanel="stock" /></RequireAuth>} />
-          <Route path="/scanner" element={<RequireAuth><Bordero initialPanel="scanner" /></RequireAuth>} />
-          <Route path="/profils" element={<RequireAuth><Bordero initialPanel="profils" /></RequireAuth>} />
-          <Route path="/profil" element={<RequireAuth><Bordero initialPanel="profil" /></RequireAuth>} />
-          <Route path="/wallet" element={<RequireAuth><Bordero initialPanel="wallet" /></RequireAuth>} />
-          <Route path="/aide" element={<RequireAuth><Bordero initialPanel="aide" /></RequireAuth>} />
-          {/* Add your page Route elements here */}
+          {privatePages.flatMap((page) =>
+            [page.path, ...(page.aliases || [])].map((path) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <RequireAuth>
+                    {page.view === 'admin' ? <AdminDashboard /> : <Bordero initialPanel={page.view} />}
+                  </RequireAuth>
+                }
+              />
+            ))
+          )}
           <Route path="/landing-lecteur" element={<LandingLecteur />} />
           <Route path="/LandingLecteur" element={<LandingLecteur />} />
           <Route path="/lecteur" element={<LandingLecteur />} />
@@ -158,12 +162,6 @@ const AuthenticatedApp = () => {
           <Route path="/beta" element={<LandingBeta />} />
           <Route path="/Beta" element={<LandingBeta />} />
           <Route path="/beta-testeurs" element={<LandingBeta />} />
-          <Route path="/panel-profil" element={<RequireAuth><PanelProfil /></RequireAuth>} />
-          <Route path="/PanelProfil" element={<RequireAuth><PanelProfil /></RequireAuth>} />
-          <Route path="/PanelProfil/" element={<RequireAuth><PanelProfil /></RequireAuth>} />
-          <Route path="/panelprofil" element={<RequireAuth><PanelProfil /></RequireAuth>} />
-          <Route path="/admin" element={<RequireAuth><AdminDashboard /></RequireAuth>} />
-          <Route path="/Admin" element={<RequireAuth><AdminDashboard /></RequireAuth>} />
           <Route path="/login" element={<Login />} />
           <Route path="*" element={<PageNotFound />} />
         </Routes>

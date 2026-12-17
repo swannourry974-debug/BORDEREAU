@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { BADGES_CONFIG, RARETE_STYLES } from '@/lib/badges';
+import { useLang } from '@/lib/LangContext';
 
 // Stats simulées — à connecter à la vraie BDD plus tard
 const STATS_DEMO = {
@@ -12,6 +13,7 @@ const STATS_DEMO = {
 };
 
 function BadgeItem({ badge, unlocked }) {
+  const { t } = useLang();
   const style = RARETE_STYLES[badge.rarete];
   return (
     <div style={{
@@ -36,7 +38,7 @@ function BadgeItem({ badge, unlocked }) {
         color: unlocked ? 'var(--encre)' : 'hsl(var(--muted-foreground))',
         textAlign: 'center', lineHeight: 1.3,
       }}>
-        {badge.nom}
+        {t(badge.nameKey)}
       </div>
 
       {/* Rareté */}
@@ -46,7 +48,7 @@ function BadgeItem({ badge, unlocked }) {
           letterSpacing: 2, textTransform: 'uppercase',
           color: style.labelColor, opacity: 0.8,
         }}>
-          {style.label}
+          {t(style.labelKey)}
         </div>
       )}
 
@@ -64,6 +66,7 @@ function BadgeItem({ badge, unlocked }) {
 }
 
 export default function BadgeShowcase({ stats = STATS_DEMO }) {
+  const { t } = useLang();
   const [detail, setDetail] = useState(null);
 
   const debloques = BADGES_CONFIG.filter(b => b.condition(stats)).map(b => b.id);
@@ -80,10 +83,10 @@ export default function BadgeShowcase({ stats = STATS_DEMO }) {
       }}>
         <div>
           <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', opacity: 0.6, marginBottom: 4 }}>
-            Vos distinctions
+            {t('lec_badge_vos')}
           </div>
           <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 16, fontWeight: 700 }}>
-            Palmarès Voyageur
+            {t('lec_badge_palmares')}
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
@@ -91,7 +94,7 @@ export default function BadgeShowcase({ stats = STATS_DEMO }) {
             {obtenus}<span style={{ fontSize: 13, opacity: 0.6 }}>/{total}</span>
           </div>
           <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', opacity: 0.5 }}>
-            Badges
+            {t('lec_badge_badges')}
           </div>
         </div>
       </div>
@@ -131,17 +134,17 @@ export default function BadgeShowcase({ stats = STATS_DEMO }) {
             <div style={{ fontSize: 36 }}>{debloques.includes(detail.id) ? detail.emoji : '🔒'}</div>
             <div>
               <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--encre)', marginBottom: 4 }}>
-                {detail.nom}
+                {t(detail.nameKey)}
                 <span style={{ marginLeft: 8, fontFamily: "'Inter', sans-serif", fontSize: 9, letterSpacing: 2, color: RARETE_STYLES[detail.rarete].labelColor }}>
-                  · {RARETE_STYLES[detail.rarete].label}
+                  · {t(RARETE_STYLES[detail.rarete].labelKey)}
                 </span>
               </div>
               <div style={{ fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontSize: 13, color: 'hsl(var(--muted-foreground))', lineHeight: 1.5 }}>
-                {detail.description}
+                {t(detail.descriptionKey)}
               </div>
               {!debloques.includes(detail.id) && (
                 <div style={{ marginTop: 6, fontFamily: "'Inter', sans-serif", fontSize: 9, letterSpacing: 2, color: 'hsl(var(--muted-foreground))', textTransform: 'uppercase' }}>
-                  🔒 Non débloqué
+                  {t('lec_badge_non_debloque')}
                 </div>
               )}
             </div>

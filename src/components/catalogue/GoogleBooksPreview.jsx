@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLang } from '@/lib/LangContext';
 
 export default function GoogleBooksPreview({ isbn, title }) {
+  const { t } = useLang();
   const containerRef = useRef(null);
   const [loaded, setLoaded] = useState(false);
   const [noPreview, setNoPreview] = useState(false);
@@ -57,7 +59,7 @@ export default function GoogleBooksPreview({ isbn, title }) {
       fontSize: 12,
       color: 'rgba(26,16,8,0.45)',
     }}>
-      Aperçu non disponible pour ce livre
+      {t('cat_preview_unavailable')}
     </div>
   );
 
@@ -72,7 +74,7 @@ export default function GoogleBooksPreview({ isbn, title }) {
           color: 'rgba(26,16,8,0.4)',
           letterSpacing: 1,
         }}>
-          Chargement de l'aperçu…
+          {t('cat_preview_loading')}
         </div>
       )}
       <div

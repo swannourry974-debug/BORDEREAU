@@ -81,7 +81,7 @@ function TimelineDots({ statut }) {
 }
 
 function CommandeCard({ commande }) {
-  const { t } = useLang();
+  const { t, locale } = useLang();
   const [expanded, setExpanded] = useState(false);
   const cfg = STATUT_META[commande.statut] || STATUT_META.en_attente_paiement;
 
@@ -96,7 +96,7 @@ function CommandeCard({ commande }) {
       <div style={{ background: cfg.color, padding: '5px 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ fontSize: 14 }}>{cfg.emoji}</span>
         <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--creme)' }}>
-          {cfg.label}
+          {t(cfg.key)}
         </span>
         {commande.statut === 'en_transit' && (
           <span style={{ marginLeft: 'auto', fontFamily: 'Special Elite, monospace', fontSize: 8, color: 'rgba(253,252,240,0.7)', letterSpacing: 1 }}>
@@ -155,7 +155,7 @@ function CommandeCard({ commande }) {
           )}
           {commande.mode_livraison && (
             <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, color: 'rgba(26,16,8,0.45)', letterSpacing: 1 }}>
-              {commande.mode_livraison === 'express' ? '✈ Express' : '📦 Collectif'}
+              {commande.mode_livraison === 'express' ? t('lec_ml_express') : t('lec_ml_collectif')}
             </span>
           )}
         </div>
@@ -171,9 +171,9 @@ function CommandeCard({ commande }) {
           padding: '12px 16px', background: 'rgba(26,16,8,0.02)',
         }}>
           {[
-            [t('livre_date_commande'), commande.created_date ? new Date(commande.created_date).toLocaleDateString('fr-FR') : null],
-            [t('livre_arrivee_relais'), commande.date_arrivee_relais ? new Date(commande.date_arrivee_relais).toLocaleDateString('fr-FR') : null],
-            [t('livre_retirer_avant'), commande.date_limite_collecte ? new Date(commande.date_limite_collecte).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : null],
+            [t('livre_date_commande'), commande.created_date ? new Date(commande.created_date).toLocaleDateString(locale) : null],
+            [t('livre_arrivee_relais'), commande.date_arrivee_relais ? new Date(commande.date_arrivee_relais).toLocaleDateString(locale) : null],
+            [t('livre_retirer_avant'), commande.date_limite_collecte ? new Date(commande.date_limite_collecte).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }) : null],
           ].filter(([, v]) => v).map(([label, val]) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
               <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, color: 'rgba(26,16,8,0.4)', textTransform: 'uppercase' }}>{label}</span>

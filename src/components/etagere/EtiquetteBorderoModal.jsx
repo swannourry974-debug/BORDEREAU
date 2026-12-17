@@ -1,22 +1,23 @@
 import React from 'react';
 import CouponButton from '@/components/shared/CouponButton';
+import { useLang } from '@/lib/LangContext';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
 const codeColis = (commande) => commande?.visuel_bordero_code || commande?.visuel_bordero_serie || '';
 
-function etiquetteHtml(commande) {
+function etiquetteHtml(commande, t, lang = 'fr') {
   const code = codeColis(commande) || '—';
   const image = commande.visuel_bordero_url || '';
   const format = commande.format_livre_bordero || '—';
-  const titre = commande.livre_titre || 'Livre Bordero';
+  const titre = commande.livre_titre || t('cat_book_default');
   const auteur = commande.livre_auteur || '';
 
   return `<!doctype html>
-<html lang="fr">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
-<title>Étiquette ${esc(code)} — Bordero</title>
+<title>${esc(t('cat_label_doc_title', { code }))}</title>
 <style>
   @page { size: A6; margin: 0; }
   * { box-sizing: border-box; }
@@ -38,11 +39,11 @@ function etiquetteHtml(commande) {
   <div class="label">
     <div class="top"><span class="brand">BORDERO</span><span class="format">${esc(format)}</span></div>
     <div class="visual">${image ? `<img src="${esc(image)}" alt="">` : ''}</div>
-    <div class="serie">${esc(commande.visuel_bordero_serie || 'SÉRIE')}</div>
+    <div class="serie">${esc(commande.visuel_bordero_serie || t('cat_label_series'))}</div>
     <div class="code">${esc(code)}</div>
     <div class="title">${esc(titre)}</div>
     ${auteur ? `<div class="author">${esc(auteur)}</div>` : ''}
-    <div class="foot">Repérez le colis par ce code<br>Retrait sur code à 3 chiffres<br>Aucune donnée personnelle</div>
+    <div class="foot">${t('cat_label_footer')}</div>
   </div>
 </body>
 </html>`;
@@ -79,11 +80,12 @@ const EYEBROW = {
 };
 
 export default function EtiquetteBorderoModal({ commande, onClose }) {
+  const { t, lang } = useLang();
   if (!commande) return null;
 
   const code = codeColis(commande) || '—';
   const format = commande.format_livre_bordero || '—';
-  const titre = commande.livre_titre || 'Livre Bordero';
+  const titre = commande.livre_titre || t('cat_book_default');
   const auteur = commande.livre_auteur || '';
 
   return (
@@ -91,12 +93,12 @@ export default function EtiquetteBorderoModal({ commande, onClose }) {
       <div style={{ width: '100%', maxWidth: 520, maxHeight: '88vh', overflowY: 'auto', background: 'var(--creme)', padding: 22 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 16 }}>
           <div>
-            <div style={EYEBROW}>Étiquette colis · A6</div>
+            <div style={EYEBROW}>{t('cat_label_package_a6')}</div>
             <div className="bordero-title" style={{ fontSize: 20, lineHeight: 1.2, marginTop: 4 }}>{code}</div>
           </div>
           <button
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t('cat_close')}
             style={{ background: 'none', border: 'none', fontSize: 20, color: 'var(--bordeaux)', cursor: 'pointer' }}
           >✕</button>
         </div>
@@ -110,24 +112,24 @@ export default function EtiquetteBorderoModal({ commande, onClose }) {
             {commande.visuel_bordero_url ? (
               <img src={commande.visuel_bordero_url} alt="" style={{ width: '100%', height: 88, objectFit: 'cover', border: '1px solid #C7A15A', display: 'block' }} />
             ) : (
-              <div style={{ width: '100%', height: 88, border: '1px dashed #C7A15A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Special Elite', monospace", fontSize: 9, color: 'var(--encre-douce)' }}>Visuel</div>
+              <div style={{ width: '100%', height: 88, border: '1px dashed #C7A15A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Special Elite', monospace", fontSize: 9, color: 'var(--encre-douce)' }}>{t('cat_label_visual')}</div>
             )}
-            <div style={{ fontFamily: "'Special Elite', monospace", fontSize: 9, letterSpacing: 1.5, color: 'var(--sepia)', marginTop: 6 }}>{commande.visuel_bordero_serie || 'SÉRIE'}</div>
+            <div style={{ fontFamily: "'Special Elite', monospace", fontSize: 9, letterSpacing: 1.5, color: 'var(--sepia)', marginTop: 6 }}>{commande.visuel_bordero_serie || t('cat_label_series')}</div>
             <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: 15, lineHeight: 1.1, letterSpacing: 0.5, color: 'var(--bordeaux)', marginTop: 2 }}>{code}</div>
             <div style={{ fontFamily: "'IM Fell English', serif", fontSize: 10, lineHeight: 1.3, marginTop: 6 }}>{titre}</div>
             {auteur && <div style={{ fontFamily: "'IM Fell English', serif", fontStyle: 'italic', fontSize: 9, color: 'var(--sepia)', marginTop: 2 }}>{auteur}</div>}
           </div>
           <div>
             <div className="bordero-copy" style={{ fontSize: 13, lineHeight: 1.6 }}>
-              À coller sur la couverture du livre. Le relais retrouve le colis par ce code, sans lire de nom ni d’adresse.
+              {t('cat_label_instructions')}
             </div>
             <div className="bordero-note" data-tone="valide" style={{ marginTop: 10 }}>
-              Aucun nom, e-mail ou adresse n’est imprimé. Le retrait reste validé par le code à 3 chiffres et le QR sécurisé de l’application.
+              {t('cat_label_privacy')}
             </div>
           </div>
         </div>
 
-        <CouponButton onClick={() => imprimer(etiquetteHtml(commande))} className="w-full py-3">Imprimer l’étiquette (A6)</CouponButton>
+        <CouponButton onClick={() => imprimer(etiquetteHtml(commande, t, lang))} className="w-full py-3">{t('cat_label_print')}</CouponButton>
       </div>
     </div>
   );

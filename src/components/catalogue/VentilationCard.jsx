@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLang } from '@/lib/LangContext';
 
 /**
  * Affiche la ventilation transparente des frais pour une zone donnée
@@ -6,6 +7,7 @@ import React, { useState } from 'react';
  * Collectif : Malle | Relais | Admin
  */
 export default function VentilationCard({ zone, mode = 'express' }) {
+  const { t } = useLang();
   const [open, setOpen] = useState(false);
   if (!zone) return null;
 
@@ -23,7 +25,7 @@ export default function VentilationCard({ zone, mode = 'express' }) {
           padding: 0, display: 'flex', alignItems: 'center', gap: 6,
         }}
       >
-        {open ? '▼' : '▶'} Voir la ventilation des frais
+        {open ? '▼' : '▶'} {t('cat_see_cost_breakdown')}
       </button>
 
       {open && (
@@ -34,17 +36,17 @@ export default function VentilationCard({ zone, mode = 'express' }) {
         }}>
           {isExpress ? (
             <>
-              <Row label="💼 Part Voyageur" value={data.part_voyageur} color="#1a5276" />
-              <Row label="🏪 Part Point Relais" value={data.part_relais} color="#6c3483" />
-              <Row label="⚙️ Part Admin (Bordero)" value={data.part_admin} color="var(--bordeaux)" />
-              <TotalRow value={data.prix_client} />
+              <Row label={t('cat_part_traveler')} value={data.part_voyageur} color="#1a5276" />
+              <Row label={t('cat_part_relay')} value={data.part_relais} color="#6c3483" />
+              <Row label={t('cat_part_admin')} value={data.part_admin} color="var(--bordeaux)" />
+              <TotalRow value={data.prix_client} label={t('cat_total_client')} />
             </>
           ) : (
             <>
-              <Row label="🏪 Part Relais / Malle" value={data.part_relais} color="#6c3483" />
-              <Row label="⚙️ Logistique Admin" value={data.part_admin} color="var(--bordeaux)" />
+              <Row label={t('cat_part_relay_trunk')} value={data.part_relais} color="#6c3483" />
+              <Row label={t('cat_admin_logistics')} value={data.part_admin} color="var(--bordeaux)" />
               <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px dashed hsl(var(--border))', fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
-                Malle complète : <strong>{data.prix_malle.toFixed(2)} €</strong> · Coût moyen/livre : ~{data.cout_moyen_livre.toFixed(2)} €
+                {t('cat_full_trunk', { price: data.prix_malle.toFixed(2), avg: data.cout_moyen_livre.toFixed(2) })}
               </div>
             </>
           )}
@@ -63,10 +65,10 @@ function Row({ label, value, color }) {
   );
 }
 
-function TotalRow({ value }) {
+function TotalRow({ value, label }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid hsl(var(--border))', paddingTop: 8, marginTop: 4 }}>
-      <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, letterSpacing: 2, textTransform: 'uppercase' }}>Total client</span>
+      <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, letterSpacing: 2, textTransform: 'uppercase' }}>{label}</span>
       <span style={{ fontFamily: 'Playfair Display, serif', fontSize: 18, fontWeight: 700, color: 'var(--bordeaux)' }}>{value.toFixed(2)} €</span>
     </div>
   );

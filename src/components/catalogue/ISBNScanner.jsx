@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { X } from 'lucide-react';
 import { extractValidIsbn, isValidIsbn, normalizeIsbn } from '@/lib/isbn';
+import { useLang } from '@/lib/LangContext';
 
 export default function ISBNScanner({ onResult, onClose }) {
+  const { t } = useLang();
   const scannerRef = useRef(null);
   const fileScannerRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -26,7 +28,7 @@ export default function ISBNScanner({ onResult, onClose }) {
         verbose: false,
       });
     } catch {
-      setError('Caméra indisponible.');
+      setError(t('cat_scanner_camera_unavailable'));
       return;
     }
     scannerRef.current = html5Qrcode;
@@ -46,7 +48,7 @@ export default function ISBNScanner({ onResult, onClose }) {
       },
       () => {}
     ).then(() => { startedRef.current = true; })
-     .catch(() => setError('Impossible d\'accéder à la caméra. Veuillez autoriser l\'accès.'));
+     .catch(() => setError(t('cat_scanner_camera_denied')));
 
     return () => {
       if (scannerRef.current && startedRef.current) {
@@ -103,11 +105,11 @@ export default function ISBNScanner({ onResult, onClose }) {
         if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
         onResult(isbn);
       } else {
-        setError('Aucun ISBN valide détecté sur cette photo. Essayez une image plus nette ou utilisez la saisie manuelle.');
+        setError(t('cat_scanner_no_isbn_photo'));
         setManualMode(true);
       }
     } catch {
-      setError('Aucun code-barres ISBN détecté sur cette photo. Essayez une image plus nette ou utilisez la saisie manuelle.');
+      setError(t('cat_scanner_no_barcode_photo'));
       setManualMode(true);
     } finally {
       setPhotoLoading(false);
@@ -133,13 +135,13 @@ export default function ISBNScanner({ onResult, onClose }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <div>
             <div style={{ color: '#FDFCF0', fontFamily: 'Special Elite, monospace', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', opacity: 0.6 }}>
-              Catalogue · Lecteur
+              {t('cat_scanner_eyebrow')}
             </div>
             <div style={{ color: '#FDFCF0', fontFamily: 'Playfair Display, serif', fontSize: 22, fontWeight: 700, marginTop: 2 }}>
-              Scanner un ISBN
+              {t('cat_scanner_title')}
             </div>
           </div>
-          <button onClick={handleClose} style={{ color: '#FDFCF0', opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer', padding: 8 }}>
+          <button onClick={handleClose} aria-label={t('cat_close')} style={{ color: '#FDFCF0', opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer', padding: 8 }}>
             <X size={24} />
           </button>
         </div>
@@ -156,7 +158,7 @@ export default function ISBNScanner({ onResult, onClose }) {
               </div>
             )}
             <div style={{ color: 'rgba(253,252,240,0.6)', fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 13, marginBottom: 12, textAlign: 'center', lineHeight: 1.6 }}>
-              Saisissez un ISBN (10 ou 13 chiffres)<br />ou un titre / auteur pour rechercher.
+              {t('cat_scanner_manual_hint')}<br />{t('cat_scanner_manual_hint_or')}
             </div>
             <input
               autoFocus
@@ -164,7 +166,7 @@ export default function ISBNScanner({ onResult, onClose }) {
               value={manualValue}
               onChange={e => setManualValue(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleManualSubmit()}
-              placeholder="9782070360024 ou titre…"
+              placeholder={t('cat_scanner_placeholder')}
               style={{
                 width: '100%', padding: '12px 14px', fontSize: 14,
                 background: 'rgba(253,252,240,0.08)', border: '1px solid rgba(253,252,240,0.25)',
@@ -179,7 +181,7 @@ export default function ISBNScanner({ onResult, onClose }) {
                 padding: '11px 0', cursor: manualValue.trim() ? 'pointer' : 'not-allowed',
                 textTransform: 'uppercase', opacity: manualValue.trim() ? 1 : 0.5,
               }}>
-                Rechercher
+                {t('cat_scanner_search')}
               </button>
               <button onClick={() => fileInputRef.current?.click()} disabled={photoLoading} style={{
                 flex: '1 1 150px', background: 'transparent', color: 'rgba(253,252,240,0.75)',
@@ -187,7 +189,7 @@ export default function ISBNScanner({ onResult, onClose }) {
                 fontSize: 10, letterSpacing: 1, padding: '11px 14px', cursor: photoLoading ? 'wait' : 'pointer',
                 textTransform: 'uppercase', opacity: photoLoading ? 0.6 : 1,
               }}>
-                {photoLoading ? 'Analyse…' : '🖼️ Photo'}
+                {photoLoading ? t('cat_scanner_analyzing') : t('cat_scanner_photo')}
               </button>
               {!error && (
                 <button onClick={() => setManualMode(false)} style={{
@@ -196,7 +198,7 @@ export default function ISBNScanner({ onResult, onClose }) {
                   fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 1,
                   padding: '11px 14px', cursor: 'pointer', textTransform: 'uppercase',
                 }}>
-                  📷 Caméra
+                  {t('cat_scanner_camera')}
                 </button>
               )}
             </div>
@@ -221,7 +223,7 @@ export default function ISBNScanner({ onResult, onClose }) {
         {!error && !manualMode && (
           <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
             <div style={{ color: 'rgba(253,252,240,0.5)', fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, textAlign: 'center', letterSpacing: 1 }}>
-              Cadrez le code-barres ISBN dans le rectangle. Gardez le livre bien à plat et la lumière stable.
+              {t('cat_scanner_frame_hint')}
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button onClick={() => fileInputRef.current?.click()} disabled={photoLoading} style={{
@@ -230,14 +232,14 @@ export default function ISBNScanner({ onResult, onClose }) {
                 padding: '7px 16px', cursor: photoLoading ? 'wait' : 'pointer', textTransform: 'uppercase',
                 opacity: photoLoading ? 0.65 : 1,
               }}>
-                {photoLoading ? 'Analyse…' : '🖼️ Importer photo'}
+                {photoLoading ? t('cat_scanner_analyzing') : t('cat_scanner_import_photo')}
               </button>
               <button onClick={() => setManualMode(true)} style={{
                 background: 'transparent', border: '1px dashed rgba(253,252,240,0.3)',
                 color: 'rgba(253,252,240,0.6)', fontFamily: 'Special Elite, monospace',
                 fontSize: 10, letterSpacing: 2, padding: '7px 16px', cursor: 'pointer', textTransform: 'uppercase',
               }}>
-                ✏️ Saisie manuelle
+                {t('cat_scanner_manual')}
               </button>
             </div>
           </div>

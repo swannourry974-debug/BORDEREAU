@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 export default function FormulaireVol({ user, onVolDeclare }) {
+  const { t } = useLang();
   const [form, setForm] = useState({ depart_ville: '', arrivee_ville: '', date_vol: '' });
   const [documentVol, setDocumentVol] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -12,11 +14,11 @@ export default function FormulaireVol({ user, onVolDeclare }) {
     setMessage('');
     if (!form.depart_ville || !form.arrivee_ville || !form.date_vol || !documentVol) return;
     if (new Date(`${form.date_vol}T00:00:00`) <= new Date(new Date().setHours(0, 0, 0, 0))) {
-      setMessage('Le vol doit être futur pour être validé.');
+      setMessage(t('vol_erreur_futur'));
       return;
     }
     if (user?.voyageur_bloque || user?.voyageur_validation_status === 'bloque') {
-      setMessage('Votre profil voyageur est bloqué. Contactez l’équipe Bordero depuis l’aide.');
+      setMessage(t('vol_erreur_bloque'));
       return;
     }
     setLoading(true);
@@ -25,7 +27,7 @@ export default function FormulaireVol({ user, onVolDeclare }) {
       const tentatives = Math.max(user?.voyageur_tentatives_validation || 0, anciensVoyages?.length || 0);
       if (tentatives >= 6 || anciensVoyages.some(v => v.validation_admin === 'bloque')) {
         await base44.auth.updateMe({ voyageur_validation_status: 'bloque', voyageur_bloque: true, voyageur_tentatives_validation: tentatives });
-        setMessage('Votre profil voyageur est bloqué après 6 essais de validation.');
+        setMessage(t('vol_erreur_bloque_6'));
         setLoading(false);
         return;
       }
@@ -43,7 +45,7 @@ export default function FormulaireVol({ user, onVolDeclare }) {
       setSuccess(true);
       onVolDeclare && onVolDeclare(voyage);
     } catch (e) {
-      alert('Erreur lors de la déclaration. Réessayez.');
+      alert(t('vol_erreur_envoi'));
     } finally {
       setLoading(false);
     }
@@ -58,9 +60,9 @@ export default function FormulaireVol({ user, onVolDeclare }) {
     return (
       <div className="bordero-note" data-tone="valide" style={{ padding: 20, textAlign: 'center' }}>
         <div style={{ fontSize: 32, marginBottom: 8 }}>✅</div>
-        <div className="bordero-title" style={{ fontSize: 16, marginBottom: 4 }}>Vol envoyé en validation</div>
+        <div className="bordero-title" style={{ fontSize: 16, marginBottom: 4 }}>{t('vol_envoye_titre')}</div>
         <div className="bordero-copy" style={{ fontSize: 13, marginBottom: 14, color: 'inherit' }}>
-          Un administrateur doit vérifier votre confirmation de vol avant l’accès aux missions.
+          {t('vol_envoye_desc')}
         </div>
         <button
           type="button"
@@ -68,7 +70,7 @@ export default function FormulaireVol({ user, onVolDeclare }) {
           className="bordero-action-secondary bordero-ui"
           style={{ padding: '8px 16px', fontSize: 10, letterSpacing: 2, textTransform: 'uppercase' }}
         >
-          Envoyer un autre vol
+          {t('vol_envoyer_autre')}
         </button>
       </div>
     );
@@ -77,16 +79,16 @@ export default function FormulaireVol({ user, onVolDeclare }) {
   return (
     <div className="bordero-card p-5">
       <div style={{ fontSize: 32, marginBottom: 12, textAlign: 'center' }}>✈️</div>
-      <label style={labelStyle}>Ville de départ</label>
-      <input style={inputStyle} placeholder="ex: Paris CDG" value={form.depart_ville} onChange={e => setForm(f => ({ ...f, depart_ville: e.target.value }))} />
-      <label style={labelStyle}>Ville d'arrivée</label>
-      <input style={inputStyle} placeholder="ex: Miami, FL" value={form.arrivee_ville} onChange={e => setForm(f => ({ ...f, arrivee_ville: e.target.value }))} />
-      <label style={labelStyle}>Date du vol futur</label>
+      <label style={labelStyle}>{t('vol_ville_depart')}</label>
+      <input style={inputStyle} placeholder={t('vol_placeholder_depart')} value={form.depart_ville} onChange={e => setForm(f => ({ ...f, depart_ville: e.target.value }))} />
+      <label style={labelStyle}>{t('vol_ville_arrivee')}</label>
+      <input style={inputStyle} placeholder={t('vol_placeholder_arrivee')} value={form.arrivee_ville} onChange={e => setForm(f => ({ ...f, arrivee_ville: e.target.value }))} />
+      <label style={labelStyle}>{t('vol_date')}</label>
       <input type="date" style={inputStyle} value={form.date_vol} onChange={e => setForm(f => ({ ...f, date_vol: e.target.value }))} />
-      <label style={labelStyle}>Mail/PDF de confirmation du vol</label>
+      <label style={labelStyle}>{t('vol_confirmation')}</label>
       <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.eml,.txt" style={inputStyle} onChange={e => setDocumentVol(e.target.files?.[0] || null)} />
       <div className="bordero-copy" style={{ fontSize: 13, marginBottom: 12 }}>
-        Joignez la confirmation officielle du vol futur. Après 6 essais refusés, le profil est bloqué ; une tentative frauduleuse peut être bloquée immédiatement.
+        {t('vol_aide')}
       </div>
       {message && (
         <div className="bordero-note" data-tone="alerte" style={{ marginBottom: 12, fontSize: 13 }}>{message}</div>
@@ -98,7 +100,7 @@ export default function FormulaireVol({ user, onVolDeclare }) {
         className="bordero-action-primary w-full text-[11px]"
         style={{ opacity: (!form.depart_ville || !form.arrivee_ville || !form.date_vol || !documentVol) ? 0.5 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}
       >
-        {loading ? '⟳ Envoi en validation…' : '✦ Envoyer pour validation'}
+        {loading ? t('vol_envoi') : t('vol_envoyer')}
       </button>
     </div>
   );

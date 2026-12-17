@@ -24,6 +24,16 @@ export function isValidIsbn(isbn) {
   return clean.length === 10 ? isValidIsbn10(clean) : isValidIsbn13(clean);
 }
 
+// Convertit un ISBN-10 (ou 13) en ISBN-13 utilisé comme clé de réconciliation.
+export function toIsbn13(value = '') {
+  const clean = normalizeIsbn(value);
+  if (isValidIsbn13(clean)) return clean;
+  if (!isValidIsbn10(clean)) return '';
+  const base = `978${clean.slice(0, 9)}`;
+  const sum = base.split('').reduce((total, char, index) => total + Number(char) * (index % 2 === 0 ? 1 : 3), 0);
+  return `${base}${(10 - (sum % 10)) % 10}`;
+}
+
 export function extractValidIsbn(value = '') {
   const clean = normalizeIsbn(value);
   const candidates = [

@@ -1,42 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-
-// ─── Mapping statuts → index timeline ────────────────────────────────────────
-// Express : piloté par statut MissionVoyageur du voyageur assigné
-//   acceptee  → 0 (Prise en charge)
-//   engagee   → 1 (En vol)
-//   livree    → 2 (Arrivé) puis commande.statut gère relais/distribué
-// Collecte : piloté manuellement par l'admin via commande.statut
+import { useLang } from '@/lib/LangContext';
 
 const ETAPES = [
-  { id: 'prise_en_charge', label: 'Prise en charge', icon: '📋', color: '#8B6914' },
-  { id: 'en_vol',          label: 'En vol',           icon: '✈️',  color: '#1a5276' },
-  { id: 'arrive',          label: 'Arrivé',           icon: '🛬',  color: '#2d6a2d' },
-  { id: 'au_relais',       label: 'Point Relais',     icon: '🏪',  color: '#6c3483' },
-  { id: 'livree',          label: 'Distribué',        icon: '✅',  color: '#800020' },
+  { id: 'prise_en_charge', labelKey: 'adm_track_step_pickup', icon: '📋', color: '#8B6914' },
+  { id: 'en_vol',          labelKey: 'adm_track_step_flight', icon: '✈️',  color: '#1a5276' },
+  { id: 'arrive',          labelKey: 'adm_track_step_arrived', icon: '🛬',  color: '#2d6a2d' },
+  { id: 'au_relais',       labelKey: 'adm_track_step_relay', icon: '🏪',  color: '#6c3483' },
+  { id: 'livree',          labelKey: 'adm_track_step_delivered', icon: '✅',  color: '#800020' },
 ];
 
-// Pour mode EXPRESS : l'index dépend du statut de la MissionVoyageur
 function getExpressEtapeIndex(mission, commandeStatut) {
   if (!mission) {
-    // Pas de mission assignée : se base sur commande.statut
     const map = { payee: 0, en_transit: 1, au_relais: 3, livree: 4 };
     return map[commandeStatut] ?? -1;
   }
   if (commandeStatut === 'livree') return 4;
   if (commandeStatut === 'au_relais') return 3;
-  // Sinon on lit la mission
   const missionMap = { acceptee: 0, engagee: 1, livree: 2 };
   return missionMap[mission.statut] ?? 0;
 }
 
-// Pour mode COLLECTE : l'admin avance manuellement
 function getCollecteEtapeIndex(commandeStatut) {
   const map = { payee: 0, en_transit: 1, au_relais: 3, livree: 4 };
   return map[commandeStatut] ?? -1;
 }
 
-// Prochaine étape admin pour collecte
 const NEXT_STATUT_COLLECTE = {
   payee: 'en_transit',
   en_transit: 'au_relais',
@@ -44,16 +33,16 @@ const NEXT_STATUT_COLLECTE = {
 };
 
 const STATUT_LABELS = {
-  en_attente_paiement: { label: 'En attente paiement', color: '#8B6914', bg: '#fdf6e3' },
-  payee:               { label: 'Prise en charge',     color: '#1a5276', bg: '#eaf4fb' },
-  en_transit:          { label: 'En vol',              color: '#2874a6', bg: '#d6eaf8' },
-  au_relais:           { label: 'Au relais',           color: '#6c3483', bg: '#f4ecf7' },
-  livree:              { label: 'Distribué',           color: '#2d6a2d', bg: '#eafaea' },
-  litige:              { label: 'Litige',              color: '#b41414', bg: '#fde8e8' },
+  en_attente_paiement: { labelKey: 'adm_track_status_waiting_payment', color: '#8B6914', bg: '#fdf6e3' },
+  payee:               { labelKey: 'adm_track_step_pickup', color: '#1a5276', bg: '#eaf4fb' },
+  en_transit:          { labelKey: 'adm_track_step_flight', color: '#2874a6', bg: '#d6eaf8' },
+  au_relais:           { labelKey: 'adm_track_status_at_relay', color: '#6c3483', bg: '#f4ecf7' },
+  livree:              { labelKey: 'adm_track_step_delivered', color: '#2d6a2d', bg: '#eafaea' },
+  litige:              { labelKey: 'adm_track_status_dispute', color: '#b41414', bg: '#fde8e8' },
 };
 
-// ─── Sous-composant Timeline ─────────────────────────────────────────────────
 function Timeline({ commande, mission, onUpdate, readOnly = false }) {
+  const { t } = useLang();
   const isExpress = commande.mode_livraison === 'express';
   const currentIdx = isExpress
     ? getExpressEtapeIndex(mission, commande.statut)
@@ -67,16 +56,13 @@ function Timeline({ commande, mission, onUpdate, readOnly = false }) {
     onUpdate();
   };
 
-  // % de la barre de progression
   const progressPct = currentIdx < 0 ? 0 : (currentIdx / (ETAPES.length - 1)) * 88;
 
   return (
     <div style={{ position: 'relative', padding: '16px 0 8px' }}>
-      {/* Rail */}
       <div style={{ position: 'absolute', top: 34, left: '6%', right: '6%', height: 3, background: 'hsl(var(--border))', zIndex: 0 }} />
       <div style={{ position: 'absolute', top: 34, left: '6%', height: 3, width: `${progressPct}%`, background: isExpress ? '#1a5276' : 'var(--bordeaux)', zIndex: 1, transition: 'width 0.4s ease' }} />
 
-      {/* Étapes */}
       <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative', zIndex: 2 }}>
         {ETAPES.map((etape, i) => {
           const done = i <= currentIdx;
@@ -99,7 +85,7 @@ function Timeline({ commande, mission, onUpdate, readOnly = false }) {
                 color: done ? etape.color : 'hsl(var(--muted-foreground))',
                 fontWeight: active ? 700 : 400, maxWidth: 64,
               }}>
-                {etape.label}
+                {t(etape.labelKey)}
               </div>
             </div>
           );
@@ -110,11 +96,11 @@ function Timeline({ commande, mission, onUpdate, readOnly = false }) {
       <div style={{ marginTop: 12, fontSize: 9, fontFamily: 'Special Elite, monospace', letterSpacing: 1, color: 'hsl(var(--muted-foreground))' }}>
         {isExpress ? (
           mission
-            ? <span>✈ Express · Statut voyageur : <strong style={{ color: '#1a5276' }}>{mission.statut}</strong> — <em style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic' }}>mis à jour par le voyageur</em></span>
-            : <span>✈ Express · <em style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', color: '#b41414' }}>Aucun voyageur assigné</em></span>
+            ? <span>{t('adm_track_express_status')} <strong style={{ color: '#1a5276' }}>{mission.statut}</strong> — <em style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic' }}>{t('adm_track_updated_by_traveler')}</em></span>
+            : <span>{t('adm_mode_express')} · <em style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', color: '#b41414' }}>{t('adm_track_no_traveler')}</em></span>
         ) : (
           readOnly
-            ? <span style={{ color: 'hsl(var(--muted-foreground))' }}>Lecture seule · action réservée à l’administrateur principal</span>
+            ? <span style={{ color: 'hsl(var(--muted-foreground))' }}>{t('adm_track_readonly')}</span>
             : nextStatut
             ? <button
                 onClick={handleAdvance}
@@ -125,10 +111,10 @@ function Timeline({ commande, mission, onUpdate, readOnly = false }) {
                   cursor: 'pointer', boxShadow: '2px 2px 0 var(--bordeaux-dark)', marginTop: 4,
                 }}
               >
-                ▶ Avancer → {ETAPES[getCollecteEtapeIndex(nextStatut)]?.label}
+                {t('adm_track_advance', { step: t(ETAPES[getCollecteEtapeIndex(nextStatut)]?.labelKey || '') })}
               </button>
             : commande.statut === 'livree'
-              ? <span style={{ color: '#2d6a2d' }}>✓ Livraison collecte terminée</span>
+              ? <span style={{ color: '#2d6a2d' }}>{t('adm_track_collecte_done')}</span>
               : null
         )}
       </div>
@@ -136,13 +122,13 @@ function Timeline({ commande, mission, onUpdate, readOnly = false }) {
   );
 }
 
-// ─── Composant principal ─────────────────────────────────────────────────────
 export default function SuiviAcheminement({ readOnly = false }) {
+  const { t } = useLang();
   const [commandes, setCommandes] = useState([]);
   const [missions, setMissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
-  const [modeFilter, setModeFilter] = useState('all'); // 'all' | 'express' | 'collectif'
+  const [modeFilter, setModeFilter] = useState('all');
   const [expanded, setExpanded] = useState(null);
 
   const load = async () => {
@@ -158,7 +144,6 @@ export default function SuiviAcheminement({ readOnly = false }) {
 
   useEffect(() => { load(); }, []);
 
-  // Trouver la mission associée à une commande (via mission_id ou voyageur_email + livre)
   const getMission = (cmd) => {
     if (cmd.mission_id) return missions.find(m => m.id === cmd.mission_id) || null;
     if (cmd.voyageur_email && cmd.livre_titre) {
@@ -186,22 +171,22 @@ export default function SuiviAcheminement({ readOnly = false }) {
       {/* En-tête */}
       <div style={{ marginBottom: 20 }}>
         <div className="font-special" style={{ fontSize: 18, letterSpacing: 4, textTransform: 'uppercase', marginBottom: 4 }}>
-          Suivi Acheminement
+          {t('adm_track_title')}
         </div>
         <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>
-          Express : avancée automatique selon le voyageur · Collecte : contrôle manuel admin
+          {t('adm_track_subtitle')}
         </div>
       </div>
 
       {/* Filtre mode */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-        {[['all', 'Tous modes'], ['express', '✈ Express'], ['collectif', '📦 Collecte']].map(([val, label]) => (
+        {[['all', 'adm_track_all_modes'], ['express', 'adm_mode_express'], ['collectif', 'adm_mode_collecte']].map(([val, labelKey]) => (
           <button key={val} onClick={() => setModeFilter(val)} style={{
             padding: '6px 14px', border: modeFilter === val ? '2px solid var(--bordeaux)' : '1.5px solid hsl(var(--border))',
             background: modeFilter === val ? 'var(--bordeaux)' : 'transparent',
             color: modeFilter === val ? 'var(--creme)' : 'hsl(var(--foreground))',
             fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 2, cursor: 'pointer',
-          }}>{label}</button>
+          }}>{t(labelKey)}</button>
         ))}
       </div>
 
@@ -213,7 +198,7 @@ export default function SuiviAcheminement({ readOnly = false }) {
           color: filter === 'all' ? 'var(--creme)' : 'hsl(var(--foreground))',
           cursor: 'pointer', fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2,
         }}>
-          TOUS · {base.length}
+          {t('adm_track_all', { n: base.length })}
         </button>
         {FILTER_STATUTS.map(s => {
           const info = STATUT_LABELS[s];
@@ -224,7 +209,7 @@ export default function SuiviAcheminement({ readOnly = false }) {
               color: info.color, cursor: 'pointer',
               fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1,
             }}>
-              {info.label} · {counts[s] || 0}
+              {t(info.labelKey)} · {counts[s] || 0}
             </button>
           );
         })}
@@ -233,11 +218,11 @@ export default function SuiviAcheminement({ readOnly = false }) {
       {/* Liste */}
       {loading ? (
         <div style={{ textAlign: 'center', padding: 48, fontFamily: 'IM Fell English, serif', fontStyle: 'italic', color: 'hsl(var(--muted-foreground))' }}>
-          Chargement…
+          {t('adm_track_loading')}
         </div>
       ) : displayed.length === 0 ? (
         <div style={{ textAlign: 'center', padding: 48, fontFamily: 'IM Fell English, serif', fontStyle: 'italic', color: 'hsl(var(--muted-foreground))' }}>
-          Aucune commande dans cette catégorie.
+          {t('adm_track_empty')}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -252,7 +237,6 @@ export default function SuiviAcheminement({ readOnly = false }) {
                 background: 'hsl(var(--card))', border: '1.5px solid hsl(var(--border))',
                 borderLeft: `4px solid ${info.color}`, overflow: 'hidden',
               }}>
-                {/* Header cliquable */}
                 <div onClick={() => setExpanded(isOpen ? null : cmd.id)} style={{
                   padding: '13px 18px', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
@@ -269,12 +253,12 @@ export default function SuiviAcheminement({ readOnly = false }) {
                         background: isExpress ? '#eaf4fb' : '#fdf0f2',
                         flexShrink: 0,
                       }}>
-                        {isExpress ? '✈ EXPRESS' : '📦 COLLECTE'}
+                        {isExpress ? t('adm_mode_express_upper') : t('adm_mode_collecte_upper')}
                       </span>
                     </div>
                     <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 2 }}>
                       {cmd.lecteur_email} · {cmd.zone_nom || '?'}
-                      {isExpress && mission && <span> · <strong>Voyageur :</strong> {cmd.voyageur_email}</span>}
+                      {isExpress && mission && <span> · <strong>{t('adm_track_traveler')}</strong> {cmd.voyageur_email}</span>}
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -283,27 +267,26 @@ export default function SuiviAcheminement({ readOnly = false }) {
                       fontSize: 9, letterSpacing: 1, fontFamily: 'Special Elite, monospace',
                       textTransform: 'uppercase', border: `1px solid ${info.color}44`,
                     }}>
-                      {info.label}
+                      {t(info.labelKey)}
                     </span>
                     <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>{isOpen ? '▲' : '▼'}</span>
                   </div>
                 </div>
 
-                {/* Timeline dépliée */}
                 {isOpen && (
                   <div style={{ padding: '4px 18px 18px', borderTop: '1px dashed hsl(var(--border))' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 12, marginBottom: 4 }}>
                       <div style={{ fontSize: 9, fontFamily: 'Special Elite, monospace', color: 'hsl(var(--muted-foreground))', letterSpacing: 1 }}>
-                        MODE<br /><span style={{ color: 'hsl(var(--foreground))', fontSize: 11 }}>{cmd.mode_livraison || '—'}</span>
+                        {t('adm_track_mode')}<br /><span style={{ color: 'hsl(var(--foreground))', fontSize: 11 }}>{cmd.mode_livraison || '—'}</span>
                       </div>
                       <div style={{ fontSize: 9, fontFamily: 'Special Elite, monospace', color: 'hsl(var(--muted-foreground))', letterSpacing: 1 }}>
-                        MONTANT<br /><span style={{ color: 'var(--bordeaux)', fontWeight: 700, fontSize: 13 }}>{cmd.montant_paye ? `${cmd.montant_paye} €` : '—'}</span>
+                        {t('adm_track_amount')}<br /><span style={{ color: 'var(--bordeaux)', fontWeight: 700, fontSize: 13 }}>{cmd.montant_paye ? `${cmd.montant_paye} €` : '—'}</span>
                       </div>
                       {isExpress && (
                         <div style={{ fontSize: 9, fontFamily: 'Special Elite, monospace', color: 'hsl(var(--muted-foreground))', letterSpacing: 1 }}>
-                          MISSION<br />
+                          {t('adm_track_mission')}<br />
                           <span style={{ color: mission ? '#2d6a2d' : '#b41414', fontSize: 10 }}>
-                            {mission ? `✓ ${mission.statut}` : '⚠ non assignée'}
+                            {mission ? `✓ ${mission.statut}` : t('adm_track_not_assigned')}
                           </span>
                         </div>
                       )}

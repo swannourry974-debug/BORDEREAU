@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { useLang } from '@/lib/LangContext';
 
 const inputClass =
   'w-full border border-encre/20 bg-creme px-4 py-3 font-body text-base text-encre outline-none focus:border-bordeaux';
 
 export default function Login() {
+  const { t } = useLang();
   const [params] = useSearchParams();
   const fromUrl = params.get('from_url') || '/';
   const resetToken = params.get('reset');
@@ -34,19 +36,19 @@ export default function Login() {
     // le mot de passe était court.
     const cleanEmail = email.trim();
     if (mode !== 'reset' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError('Entrez une adresse e-mail valide.');
+      setError(t('pub_login_err_email'));
       return;
     }
     if (mode !== 'forgot' && !password) {
-      setError('Entrez votre mot de passe.');
+      setError(t('pub_login_err_password'));
       return;
     }
     if ((mode === 'signup' || mode === 'reset') && password.length < 8) {
-      setError('Le mot de passe doit contenir au moins 8 caractères.');
+      setError(t('pub_login_err_password_length'));
       return;
     }
     if (mode === 'signup' && !fullName.trim()) {
-      setError('Entrez votre nom complet.');
+      setError(t('pub_login_err_name'));
       return;
     }
 
@@ -66,7 +68,7 @@ export default function Login() {
       }
       if (mode === 'forgot') {
         await base44.auth.forgotPassword(cleanEmail);
-        setMessage('Si un compte existe avec cette adresse, un lien de réinitialisation vient d’être envoyé.');
+        setMessage(t('pub_login_msg_forgot'));
         return;
       }
       if (mode === 'reset') {
@@ -75,7 +77,7 @@ export default function Login() {
         window.location.replace('/');
       }
     } catch (submitError) {
-      setError(submitError?.message || 'Une erreur est survenue.');
+      setError(submitError?.message || t('pub_login_err_generic'));
     } finally {
       setLoading(false);
     }
@@ -83,12 +85,12 @@ export default function Login() {
 
   const title =
     mode === 'signup'
-      ? 'Créer un compte'
+      ? t('pub_login_title_signup')
       : mode === 'forgot'
-        ? 'Mot de passe oublié'
+        ? t('pub_login_title_forgot')
         : mode === 'reset'
-          ? 'Nouveau mot de passe'
-          : 'Se connecter';
+          ? t('pub_login_title_reset')
+          : t('pub_login_title_login');
 
   return (
     <main className="bordero-shell flex min-h-screen items-center justify-center px-5 py-12 text-encre">
@@ -97,14 +99,14 @@ export default function Login() {
           <p className="bordero-heading-section">Bordero</p>
           <h1 className="mt-3 font-heading text-4xl text-bordeaux">{title}</h1>
           <p className="mt-3 font-body text-lg text-encre/70">
-            Vos livres voyagent autrement, du lecteur au voyageur.
+            {t('pub_login_subtitle')}
           </p>
         </div>
 
         <form onSubmit={submit} noValidate className="bordero-card-premium space-y-4 p-7 sm:p-8">
           {mode === 'signup' && (
             <label className="block">
-              <span className="mb-1 block font-body text-sm text-encre/70">Nom complet</span>
+              <span className="mb-1 block font-body text-sm text-encre/70">{t('pub_login_full_name')}</span>
               <input
                 className={inputClass}
                 value={fullName}
@@ -117,7 +119,7 @@ export default function Login() {
 
           {mode !== 'reset' && (
             <label className="block">
-              <span className="mb-1 block font-body text-sm text-encre/70">Adresse e-mail</span>
+              <span className="mb-1 block font-body text-sm text-encre/70">{t('pub_login_email')}</span>
               <input
                 type="email"
                 className={inputClass}
@@ -132,7 +134,7 @@ export default function Login() {
           {mode !== 'forgot' && (
             <label className="block">
               <span className="mb-1 block font-body text-sm text-encre/70">
-                {mode === 'reset' ? 'Nouveau mot de passe' : 'Mot de passe'}
+                {mode === 'reset' ? t('pub_login_new_password') : t('pub_login_password')}
               </span>
               <input
                 type="password"
@@ -143,7 +145,7 @@ export default function Login() {
               />
               {(mode === 'signup' || mode === 'reset') && (
                 <span className="mt-1 block font-body text-xs text-encre/50">
-                  8 caractères minimum, avec au moins une lettre et un chiffre.
+                  {t('pub_login_password_hint')}
                 </span>
               )}
             </label>
@@ -157,27 +159,27 @@ export default function Login() {
           {message && <p className="font-body text-sm text-encre/70">{message}</p>}
 
           <button type="submit" disabled={loading} className="bordero-action-primary w-full px-6 py-3 text-xs">
-            {loading ? 'Un instant…' : title}
+            {loading ? t('pub_login_wait') : title}
           </button>
 
           <div className="flex flex-col gap-2 pt-2 text-center font-body text-sm text-encre/60">
             {mode === 'login' && (
               <>
                 <button type="button" onClick={() => setMode('forgot')} className="underline">
-                  Mot de passe oublié ?
+                  {t('pub_login_forgot_link')}
                 </button>
                 <button type="button" onClick={() => setMode('signup')} className="underline">
-                  Pas encore de compte ? Créer un compte
+                  {t('pub_login_signup_link')}
                 </button>
               </>
             )}
             {mode !== 'login' && (
               <button type="button" onClick={() => setMode('login')} className="underline">
-                Revenir à la connexion
+                {t('pub_login_back_login')}
               </button>
             )}
             <a href="/" className="underline">
-              Retour à l’accueil
+              {t('pub_login_back_home')}
             </a>
           </div>
         </form>

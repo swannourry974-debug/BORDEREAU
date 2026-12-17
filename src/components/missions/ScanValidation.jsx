@@ -2,11 +2,13 @@ import React, { useState, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { BtnCoupon } from '../bordereau/shared';
 import ISBNScanner from '../catalogue/ISBNScanner';
+import { useLang } from '@/lib/LangContext';
 
 const ETAPES = ['isbn', 'ticket', 'confirming'];
 
 // Simule un scan de code-barres ISBN via caméra (input file fallback)
 export default function ScanValidation({ mission, commandeId = undefined, onValidated = undefined, onClose = undefined }) {
+  const { t } = useLang();
   const [step, setStep] = useState('isbn'); // isbn | ticket | confirming | done
   const [isbn, setIsbn] = useState('');
   const [showScanner, setShowScanner] = useState(false);
@@ -22,7 +24,7 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
   const etapeCourante = step === 'done' ? ETAPES.length - 1 : Math.max(0, ETAPES.indexOf(step));
 
   const handleIsbnSubmit = () => {
-    if (!isbn.trim()) { setError('Veuillez saisir ou scanner l\'ISBN'); return; }
+    if (!isbn.trim()) { setError(t('shr_sval_err_isbn')); return; }
     setError('');
     setStep('ticket');
   };
@@ -37,19 +39,19 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
   };
 
   const handleConfirm = async () => {
-    if (!ticketFile) { setError('Veuillez photographier le ticket de caisse'); return; }
+    if (!ticketFile) { setError(t('shr_sval_err_ticket_photo')); return; }
     setLoading(true);
     setError('');
 
     const montantTicket = Number(String(ticketAmount).replace(',', '.')) || 0;
-    if (montantTicket <= 0) { setLoading(false); setError('Veuillez saisir le montant du ticket de caisse'); return; }
+    if (montantTicket <= 0) { setLoading(false); setError(t('shr_sval_err_montant')); return; }
 
     let commande = null;
     if (targetCommandeId) {
       commande = await base44.entities.Commande.get(targetCommandeId).catch(() => null);
       if (!commande) {
         setLoading(false);
-        setError('Commande introuvable : relancez le scan de l’ISBN ou du code colis.');
+        setError(t('shr_sval_err_commande'));
         return;
       }
     }
@@ -116,7 +118,7 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
             <div className="font-special" style={{ fontSize: 14, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--bordeaux)' }}>
-              Validation d'achat
+              {t('shr_sval_validation_achat')}
             </div>
             <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 12, color: 'hsl(var(--muted-foreground))' }}>
               {mission.livre || mission.livre_titre}
@@ -136,7 +138,7 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
         {step === 'isbn' && (
           <div>
             <div className="font-special" style={{ fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 16, color: 'hsl(var(--muted-foreground))' }}>
-              Étape 1 — Scanner le code-barres du livre
+              {t('shr_sval_etape1')}
             </div>
 
             <button
@@ -148,7 +150,7 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
                 fontFamily: "'Inter', sans-serif", fontSize: 11, letterSpacing: 2, textTransform: 'uppercase',
               }}
             >
-              ✓ Valider l'achat et passer en transit
+              {t('shr_sval_valider_achat')}
             </button>
 
             {/* Bouton scan caméra */}
@@ -172,18 +174,18 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
             >
               <span style={{ fontSize: 40 }}>📷</span>
               <span className="font-special" style={{ fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--bordeaux)' }}>
-                Scanner avec la caméra
+                {t('shr_sval_scanner_camera')}
               </span>
               <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
-                Pointez vers le code-barres ISBN du livre
+                {t('shr_sval_pointer_isbn')}
               </span>
             </button>
 
-            <div style={{ textAlign: 'center', color: 'hsl(var(--muted-foreground))', fontSize: 11, marginBottom: 12 }}>— ou saisir manuellement —</div>
+            <div style={{ textAlign: 'center', color: 'hsl(var(--muted-foreground))', fontSize: 11, marginBottom: 12 }}>{t('shr_sval_ou_saisir')}</div>
 
             <input
               type="text"
-              placeholder="ISBN (ex: 978-2-07-036822-8)"
+              placeholder={t('shr_sval_placeholder_isbn')}
               value={isbn}
               onChange={e => setIsbn(e.target.value)}
               style={{
@@ -200,14 +202,14 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
                 background: 'var(--statut-valide-soft)', border: '1px solid var(--statut-valide)',
                 padding: '8px 12px', marginBottom: 12, fontSize: 13,
               }}>
-                ✅ ISBN détecté : <strong>{isbn}</strong>
+                {t('shr_sval_isbn_detecte')} <strong>{isbn}</strong>
               </div>
             )}
 
             {error && <div style={{ color: 'var(--bordeaux)', fontSize: 12, marginBottom: 8 }}>{error}</div>}
 
             <BtnCoupon onClick={handleIsbnSubmit} disabled={!isbn.trim()}>
-              Continuer →
+              {t('shr_sval_continuer')}
             </BtnCoupon>
           </div>
         )}
@@ -216,7 +218,7 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
         {step === 'ticket' && (
           <div>
             <div className="font-special" style={{ fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 16, color: 'hsl(var(--muted-foreground))' }}>
-              Étape 2 — Photographier le ticket de caisse
+              {t('shr_sval_etape2')}
             </div>
 
             <div style={{
@@ -224,7 +226,7 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
               padding: '12px 16px', marginBottom: 20, fontSize: 12,
               fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', lineHeight: 1.6,
             }}>
-              📋 Le ticket de caisse prouve l'achat du livre. Il sera vérifié par notre équipe avant de valider votre commission.
+              {t('shr_sval_note_ticket')}
             </div>
 
             <label style={{
@@ -241,15 +243,15 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
                 onChange={handleTicketChange}
               />
               {ticketPreview ? (
-                <img src={ticketPreview} alt="Ticket" style={{ maxHeight: 180, maxWidth: '100%', objectFit: 'contain' }} />
+                <img src={ticketPreview} alt={t('shr_sval_photo_alt')} style={{ maxHeight: 180, maxWidth: '100%', objectFit: 'contain' }} />
               ) : (
                 <>
                   <span style={{ fontSize: 40 }}>🧾</span>
                   <span className="font-special" style={{ fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--bordeaux)' }}>
-                    Prendre en photo
+                    {t('shr_sval_prendre_photo')}
                   </span>
                   <span style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>
-                    Ticket de caisse du livre acheté
+                    {t('shr_sval_ticket_livre')}
                   </span>
                 </>
               )}
@@ -260,12 +262,12 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
                 background: 'var(--statut-valide-soft)', border: '1px solid var(--statut-valide)',
                 padding: '8px 12px', marginBottom: 12, fontSize: 13,
               }}>
-                ✅ Photo du ticket capturée
+                {t('shr_sval_photo_capturee')}
               </div>
             )}
 
             <label className="font-special" style={{ display: 'block', fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 6 }}>
-              Montant payé sur le ticket
+              {t('shr_sval_montant_label')}
             </label>
             <input
               type="number"
@@ -273,16 +275,16 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
               step="0.01"
               value={ticketAmount}
               onChange={e => setTicketAmount(e.target.value)}
-              placeholder="Ex : 12.90"
+              placeholder={t('shr_sval_montant_placeholder')}
               style={{ width: '100%', padding: '10px 14px', border: '1.5px solid hsl(var(--border))', background: 'hsl(var(--background))', color: 'hsl(var(--foreground))', fontFamily: "'Inter', sans-serif", fontSize: 14, marginBottom: 12, boxSizing: 'border-box' }}
             />
 
             {error && <div style={{ color: 'var(--bordeaux)', fontSize: 12, marginBottom: 8 }}>{error}</div>}
 
             <div style={{ display: 'flex', gap: 12 }}>
-              <BtnCoupon secondary onClick={() => setStep('isbn')}>← Retour</BtnCoupon>
-              <BtnCoupon onClick={() => { if (!ticketFile) { setError('Veuillez photographier le ticket'); return; } if (!(Number(String(ticketAmount).replace(',', '.')) > 0)) { setError('Veuillez saisir le montant du ticket'); return; } setError(''); setStep('confirming'); }}>
-                Continuer →
+              <BtnCoupon secondary onClick={() => setStep('isbn')}>{t('shr_sval_retour')}</BtnCoupon>
+              <BtnCoupon onClick={() => { if (!ticketFile) { setError(t('shr_sval_err_ticket_absent')); return; } if (!(Number(String(ticketAmount).replace(',', '.')) > 0)) { setError(t('shr_sval_err_montant_absent')); return; } setError(''); setStep('confirming'); }}>
+                {t('shr_sval_continuer')}
               </BtnCoupon>
             </div>
           </div>
@@ -292,20 +294,20 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
         {step === 'confirming' && (
           <div>
             <div className="font-special" style={{ fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 16, color: 'hsl(var(--muted-foreground))' }}>
-              Étape 3 — Confirmer l'envoi
+              {t('shr_sval_etape3')}
             </div>
 
             <div className="bordero-surface" style={{ padding: 16, marginBottom: 20 }}>
               <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 4 }}>Livre</div>
+                  <div style={{ fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 4 }}>{t('shr_sval_livre')}</div>
                   <div className="font-playfair" style={{ fontWeight: 700 }}>{mission.livre || mission.livre_titre}</div>
-                  <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>ISBN : {isbn}</div>
-                  <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>Ticket : {Number(String(ticketAmount).replace(',', '.')).toFixed(2)} €</div>
+                  <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>{t('shr_sval_isbn_label', { isbn })}</div>
+                  <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>{t('shr_sval_ticket_label', { amount: Number(String(ticketAmount).replace(',', '.')).toFixed(2) })}</div>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 4 }}>Ticket</div>
-                  <img src={ticketPreview} alt="Ticket" style={{ maxHeight: 80, maxWidth: '100%', objectFit: 'contain', border: '1px solid hsl(var(--border))' }} />
+                  <div style={{ fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 4 }}>{t('shr_sval_ticket')}</div>
+                  <img src={ticketPreview} alt={t('shr_sval_photo_alt')} style={{ maxHeight: 80, maxWidth: '100%', objectFit: 'contain', border: '1px solid hsl(var(--border))' }} />
                 </div>
               </div>
             </div>
@@ -315,15 +317,15 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
               lineHeight: 1.7, marginBottom: 20, padding: '12px 16px',
               background: 'rgba(128,0,32,0.05)', borderLeft: '3px solid var(--bordeaux)',
             }}>
-              En soumettant ces informations, vous confirmez avoir acheté ce livre et êtes prêt à le transporter. Votre commission sera débloquée après validation par notre équipe.
+              {t('shr_sval_confirmation')}
             </div>
 
             {error && <div style={{ color: 'var(--bordeaux)', fontSize: 12, marginBottom: 8 }}>{error}</div>}
 
             <div style={{ display: 'flex', gap: 12 }}>
-              <BtnCoupon secondary onClick={() => setStep('ticket')}>← Retour</BtnCoupon>
+              <BtnCoupon secondary onClick={() => setStep('ticket')}>{t('shr_sval_retour')}</BtnCoupon>
               <BtnCoupon onClick={handleConfirm} disabled={loading}>
-                {loading ? '⟳ Envoi en cours...' : '✓ Soumettre à l\'admin'}
+                {loading ? t('shr_sval_envoi_cours') : t('shr_sval_soumettre')}
               </BtnCoupon>
             </div>
           </div>
@@ -334,11 +336,10 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
           <div style={{ textAlign: 'center', padding: '20px 0' }}>
             <div style={{ fontSize: 56, marginBottom: 16 }}>📬</div>
             <div className="font-special" style={{ fontSize: 16, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--statut-valide)', marginBottom: 8 }}>
-              Soumis avec succès
+              {t('shr_sval_succes')}
             </div>
             <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 13, color: 'hsl(var(--muted-foreground))', lineHeight: 1.7 }}>
-              Votre achat est en attente de validation par notre équipe.<br />
-              Le lecteur sera notifié dès que la livraison sera confirmée.
+              {t('shr_sval_succes_desc')}
             </div>
             <div style={{ marginTop: 20 }}>
               <div className="font-special animate-stamp" style={{
@@ -346,7 +347,7 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
                 border: '3px solid var(--statut-valide)', color: 'var(--statut-valide)',
                 fontSize: 11, letterSpacing: 3, textTransform: 'uppercase',
                 padding: '6px 12px',
-              }}>EN ATTENTE ADMIN</div>
+              }}>{t('shr_sval_attente_admin')}</div>
             </div>
           </div>
         )}

@@ -1,6 +1,8 @@
 import React from 'react';
+import { useLang } from '@/lib/LangContext';
 
 export default function CatalogueSearchIntro() {
+  const { t } = useLang();
   return (
     <div
       className="relative mb-5 p-5"
@@ -12,13 +14,13 @@ export default function CatalogueSearchIntro() {
       }}
     >
       <div className="font-ui mb-2 text-[10px] font-bold uppercase tracking-[2px]" style={{ color: 'var(--bordeaux)' }}>
-        Découverte lecteur
+        {t('catalogue_intro_eyebrow')}
       </div>
       <div className="font-heading mb-2 text-[24px] font-bold leading-tight" style={{ color: 'var(--bordeaux)' }}>
-        Commencez par le livre qui vous manque.
+        {t('catalogue_intro_title')}
       </div>
       <div className="font-body text-[16px] leading-7" style={{ color: 'var(--encre-douce)' }}>
-        Recherchez un titre ou scannez un ISBN. La destination, le mode de livraison et le point relais se choisissent ensuite pour ce livre précis.
+        {t('catalogue_intro_desc')}
       </div>
     </div>
   );

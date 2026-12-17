@@ -1,14 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { X } from 'lucide-react';
+import { useLang } from '@/lib/LangContext';
 
 export default function QrScannerModal({
   onScan,
   onClose,
-  eyebrow = 'Bordero · Relais',
-  title = 'Scanner un bordero',
-  hint = 'Pointez la caméra vers le QR code du colis ou importez une photo d’ISBN.',
+  eyebrow,
+  title,
+  hint,
 }) {
+  const { t } = useLang();
+  const resolvedEyebrow = eyebrow ?? t('rel_qr_default_eyebrow');
+  const resolvedTitle = title ?? t('rel_qr_default_title');
+  const resolvedHint = hint ?? t('rel_qr_default_hint');
   const scannerRef = useRef(null);
   const fileScannerRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -24,7 +29,7 @@ export default function QrScannerModal({
     try {
       html5Qrcode = new Html5Qrcode(scannerId);
     } catch {
-      setError('Caméra indisponible.');
+      setError(t('rel_qr_camera_unavailable'));
       return;
     }
     scannerRef.current = html5Qrcode;
@@ -41,7 +46,7 @@ export default function QrScannerModal({
       },
       () => {}
     ).then(() => { startedRef.current = true; })
-     .catch(() => setError('Impossible d\'accéder à la caméra. Veuillez autoriser l\'accès.'));
+     .catch(() => setError(t('rel_qr_camera_denied')));
 
     return () => {
       if (scannerRef.current && startedRef.current) {
@@ -92,7 +97,7 @@ export default function QrScannerModal({
       if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
       onScan(decodedText);
     } catch {
-      setError('Aucun QR code ou ISBN détecté sur cette photo. Essayez une image plus nette ou utilisez la saisie manuelle.');
+      setError(t('rel_qr_photo_error'));
       setManualMode(true);
     } finally {
       setPhotoLoading(false);
@@ -118,10 +123,10 @@ export default function QrScannerModal({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <div>
             <div style={{ color: '#FDFCF0', fontFamily: 'Special Elite, monospace', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', opacity: 0.6 }}>
-              {eyebrow}
+              {resolvedEyebrow}
             </div>
             <div style={{ color: '#FDFCF0', fontFamily: 'Playfair Display, serif', fontSize: 22, fontWeight: 700, marginTop: 2 }}>
-              {title}
+              {resolvedTitle}
             </div>
           </div>
           <button onClick={handleClose} style={{ color: '#FDFCF0', opacity: 0.7, background: 'none', border: 'none', cursor: 'pointer', padding: 8 }}>
@@ -141,7 +146,7 @@ export default function QrScannerModal({
               </div>
             )}
             <div style={{ color: 'rgba(253,252,240,0.6)', fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 13, marginBottom: 12, textAlign: 'center' }}>
-              Saisissez l'ID ou le contenu du QR code manuellement.
+              {t('rel_qr_manual_help')}
             </div>
             <input
               autoFocus
@@ -149,7 +154,7 @@ export default function QrScannerModal({
               value={manualId}
               onChange={e => setManualId(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleManualSubmit()}
-              placeholder="ID de la commande…"
+              placeholder={t('rel_qr_manual_placeholder')}
               style={{
                 width: '100%', padding: '12px 14px', fontSize: 14,
                 background: 'rgba(253,252,240,0.08)', border: '1px solid rgba(253,252,240,0.25)',
@@ -164,7 +169,7 @@ export default function QrScannerModal({
                 padding: '11px 0', cursor: manualId.trim() ? 'pointer' : 'not-allowed',
                 textTransform: 'uppercase', opacity: manualId.trim() ? 1 : 0.5,
               }}>
-                Valider
+                {t('rel_qr_validate')}
               </button>
               <button onClick={() => fileInputRef.current?.click()} disabled={photoLoading} style={{
                 flex: '1 1 130px', background: 'transparent', color: 'rgba(253,252,240,0.75)',
@@ -172,7 +177,7 @@ export default function QrScannerModal({
                 fontSize: 10, letterSpacing: 1, padding: '11px 14px', cursor: photoLoading ? 'wait' : 'pointer',
                 textTransform: 'uppercase', opacity: photoLoading ? 0.6 : 1,
               }}>
-                {photoLoading ? 'Analyse…' : '🖼️ Photo ISBN'}
+                {photoLoading ? t('rel_qr_analyzing') : t('rel_qr_photo_isbn')}
               </button>
               {!error && (
                 <button onClick={() => setManualMode(false)} style={{
@@ -181,7 +186,7 @@ export default function QrScannerModal({
                   fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 1,
                   padding: '11px 14px', cursor: 'pointer', textTransform: 'uppercase',
                 }}>
-                  📷 Caméra
+                  {t('rel_qr_camera_btn')}
                 </button>
               )}
             </div>
@@ -206,7 +211,7 @@ export default function QrScannerModal({
         {!error && !manualMode && (
           <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
             <div style={{ color: 'rgba(253,252,240,0.5)', fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, textAlign: 'center', letterSpacing: 1 }}>
-              {hint}
+              {resolvedHint}
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button onClick={() => fileInputRef.current?.click()} disabled={photoLoading} style={{
@@ -215,14 +220,14 @@ export default function QrScannerModal({
                 padding: '7px 16px', cursor: photoLoading ? 'wait' : 'pointer', textTransform: 'uppercase',
                 opacity: photoLoading ? 0.65 : 1,
               }}>
-                {photoLoading ? 'Analyse…' : '🖼️ Importer photo ISBN'}
+                {photoLoading ? t('rel_qr_analyzing') : t('rel_qr_import_photo')}
               </button>
               <button onClick={() => setManualMode(true)} style={{
                 background: 'transparent', border: '1px dashed rgba(253,252,240,0.3)',
                 color: 'rgba(253,252,240,0.6)', fontFamily: 'Special Elite, monospace',
                 fontSize: 10, letterSpacing: 2, padding: '7px 16px', cursor: 'pointer', textTransform: 'uppercase',
               }}>
-                ✏️ Saisie manuelle
+                {t('rel_qr_manual_entry')}
               </button>
             </div>
           </div>

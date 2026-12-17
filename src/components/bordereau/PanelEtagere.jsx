@@ -8,8 +8,10 @@ import BadgeProgressPanel from '@/components/bibliotheque/BadgeProgressPanel';
 import AddedBookToast from '@/components/bibliotheque/AddedBookToast';
 import LibrarySegmentedTabs from '@/components/bibliotheque/LibrarySegmentedTabs';
 import { bookFromCommande, getReaderLevel } from '@/components/bibliotheque/libraryUtils';
+import { useLang } from '@/lib/LangContext';
 
 export default function PanelEtagere({ initialTab = 'bibliotheque' }) {
+  const { t } = useLang();
   const [user, setUser] = useState(null);
   const [commandes, setCommandes] = useState([]);
   const [wishlist, setWishlist] = useState([]);
@@ -60,7 +62,7 @@ export default function PanelEtagere({ initialTab = 'bibliotheque' }) {
     if (user) localStorage.setItem(`bordero_favorites_${user.email}`, JSON.stringify(favorites));
   }, [favorites, user]);
 
-  const books = useMemo(() => commandes.map(bookFromCommande), [commandes]);
+  const books = useMemo(() => commandes.map((commande, index) => bookFromCommande(commande, index, t)), [commandes, t]);
   const favoriteBooks = books.filter(book => favorites.includes(book.id));
   const readCount = commandes.filter(c => ['livree', 'au_relais'].includes(c.statut)).length;
   const level = getReaderLevel(books.length);
@@ -115,7 +117,7 @@ export default function PanelEtagere({ initialTab = 'bibliotheque' }) {
         boxShadow: 'var(--bordero-shadow-paper)',
       }}
     >
-      Chargement de votre bibliothèque…
+      {t('cat_library_loading')}
     </div>
   );
 
@@ -125,7 +127,7 @@ export default function PanelEtagere({ initialTab = 'bibliotheque' }) {
     <div>
       <AddedBookToast visible={toastVisible} />
       {selectedBook && <BookActionPanel book={selectedBook} favorite={favorites.includes(selectedBook.id)} onToggleFavorite={() => toggleFavorite(selectedBook.id)} onClose={() => setSelectedBook(null)} />}
-      <BibliothequeHeroStats owned={books.length} read={readCount} favorites={favorites.length} level={level.current} />
+      <BibliothequeHeroStats owned={books.length} read={readCount} favorites={favorites.length} level={t(level.currentKey || 'cat_badge_curious')} />
       <LibrarySegmentedTabs active={tab} onChange={setTab} />
       {tab === 'wishlist' ? (
         <WishlistPanel items={wishlist} onAdd={addWishlist} onDelete={deleteWishlist} onImport={importWishlist} />
@@ -143,14 +145,13 @@ export default function PanelEtagere({ initialTab = 'bibliotheque' }) {
         >
           <div style={{ fontSize: 52, marginBottom: 12 }}>📚</div>
           <div className="bordero-title" style={{ fontSize: 20, color: 'var(--bordeaux)', marginBottom: 8 }}>
-            Votre étagère est vide
+            {t('cat_shelf_empty')}
           </div>
           <div className="bordero-copy" style={{ fontSize: 14, marginBottom: 24 }}>
-            Commandez votre premier livre depuis Paris —
-            un voyageur l’apportera jusqu’à vous.
+            {t('cat_shelf_empty_desc')}
           </div>
           <a href="/catalogue" className="bordero-action-primary" style={{ display: 'inline-flex', padding: '10px 24px', textDecoration: 'none', fontSize: 11 }}>
-            Parcourir le catalogue
+            {t('cat_browse_catalog')}
           </a>
         </div>
       ) : (
@@ -158,7 +159,7 @@ export default function PanelEtagere({ initialTab = 'bibliotheque' }) {
       )}
       {tab === 'favoris' && favoriteBooks.length === 0 && (
         <div className="bordero-note" style={{ textAlign: 'center', marginTop: 12 }}>
-          ★ Marquez des livres en favoris pour les retrouver ici.
+          {t('cat_favorites_hint')}
         </div>
       )}
       <BadgeProgressPanel count={books.length} />

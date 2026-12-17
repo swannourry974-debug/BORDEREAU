@@ -3,19 +3,21 @@ import AdminKpiHeader from './AdminKpiHeader';
 import AdminStatTiles from './AdminStatTiles';
 import AdminOverviewTables from './AdminOverviewTables';
 import StickySearchBar from '@/components/shared/StickySearchBar';
+import { useLang } from '@/lib/LangContext';
 
 export default function AdminHomeDashboard({ stats, filters, onCountryChange, onRelayChange, search }) {
+  const { t } = useLang();
   return (
     <div className="space-y-5">
       <StickySearchBar
         value={search.query}
         onChange={search.setQuery}
-        placeholder="Rechercher une commande, un relais, un voyageur…"
+        placeholder={t('adm_search_placeholder')}
       />
       {search.query.trim().length > 1 && (
         <section className="rounded-2xl border border-cta/35 bg-papier p-3 shadow-[3px_3px_0_rgba(194,65,12,0.12)]">
           {search.results.length === 0 ? (
-            <div className="p-4 text-center font-body text-sm italic text-bordeaux/45">Aucun résultat trouvé.</div>
+            <div className="p-4 text-center font-body text-sm italic text-bordeaux/45">{t('adm_no_results')}</div>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
               {search.results.map((result, index) => (

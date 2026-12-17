@@ -3,6 +3,7 @@ import GoogleBooksPreview from './GoogleBooksPreview';
 import CouponButton from '@/components/shared/CouponButton';
 import { useBookEnrichment } from '@/hooks/useBookEnrichment';
 import { getBookPriceInfo } from '@/lib/bookPricing';
+import { useLang } from '@/lib/LangContext';
 
 function Tag({ type, children }) {
   const styles = {
@@ -28,6 +29,7 @@ function Tag({ type, children }) {
 }
 
 export default function BookDetail({ book, onOrder, onClose }) {
+  const { t, locale } = useLang();
   const [showPreview, setShowPreview] = useState(false);
   const { enrichment, loading: enrichmentLoading } = useBookEnrichment(book);
   const enrichedBook = enrichment ? {
@@ -37,8 +39,8 @@ export default function BookDetail({ book, onOrder, onClose }) {
     prixLivreDisponible: enrichment.priceAvailable,
     prixLivreSource: enrichment.priceSource,
   } : book;
-  const priceInfo = getBookPriceInfo(enrichedBook);
-  const displayedPrice = priceInfo.label;
+  const priceInfo = getBookPriceInfo(enrichedBook, locale);
+  const displayedPrice = priceInfo.available ? priceInfo.label : t('cat_price_refund_receipt');
   const availability = enrichment?.availability || book.dispo;
 
   const coverUrl = book.coverId
@@ -68,7 +70,7 @@ export default function BookDetail({ book, onOrder, onClose }) {
         }}
       >
         <span className="font-ui" style={{ color: 'var(--bordeaux)', fontSize: 10, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase' }}>
-          Fiche livre
+          {t('cat_book_sheet')}
         </span>
         <button
           onClick={onClose}
@@ -109,14 +111,14 @@ export default function BookDetail({ book, onOrder, onClose }) {
             <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 12, color: 'var(--encre-douce)', marginBottom: 8 }}>{book.author}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
               <Tag type="type">{book.type}</Tag>
-              <Tag type="price">{enrichmentLoading ? 'Prix neuf…' : displayedPrice}</Tag>
+              <Tag type="price">{enrichmentLoading ? t('cat_new_price_loading') : displayedPrice}</Tag>
               <Tag type="dispo">{availability}</Tag>
             </div>
             {book.year && (
               <div className="font-ui" style={{ fontSize: 10, color: 'var(--encre-douce)', letterSpacing: 1 }}>{book.year}</div>
             )}
             {enrichment?.publisher && (
-              <div className="font-ui" style={{ fontSize: 10, color: 'var(--encre-douce)', letterSpacing: 1 }}>Éditeur : {enrichment.publisher}</div>
+              <div className="font-ui" style={{ fontSize: 10, color: 'var(--encre-douce)', letterSpacing: 1 }}>{t('cat_publisher_value', { name: enrichment.publisher })}</div>
             )}
             {book.poidsEstime && (
               <div className="font-ui" style={{ fontSize: 10, color: 'var(--encre-douce)', letterSpacing: 1 }}>⚖ {book.poidsEstime}</div>
@@ -146,7 +148,7 @@ export default function BookDetail({ book, onOrder, onClose }) {
               borderRadius: 10,
             }}
           >
-            {showPreview ? '▲ Masquer l\'aperçu' : '📖 Aperçu Google Books'}
+            {showPreview ? t('cat_hide_preview') : t('cat_show_preview')}
           </button>
           {showPreview && (
             <div style={{ marginTop: 10, border: '1px solid var(--bordero-line)', borderRadius: 10, overflow: 'hidden' }}>
@@ -155,15 +157,15 @@ export default function BookDetail({ book, onOrder, onClose }) {
           )}
           {enrichment?.buyLink && (
             <div style={{ marginTop: 10 }}>
-              <CouponButton secondary onClick={() => window.open(enrichment.buyLink, '_blank', 'noopener,noreferrer')}>Acheter neuf</CouponButton>
+              <CouponButton secondary onClick={() => window.open(enrichment.buyLink, '_blank', 'noopener,noreferrer')}>{t('cat_buy_new')}</CouponButton>
             </div>
           )}
         </div>
 
         {/* Action commander */}
         <div style={{ borderTop: '1px dashed var(--bordero-line)', paddingTop: 12, display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-          <CouponButton secondary onClick={onClose}>Fermer</CouponButton>
-          <CouponButton onClick={() => onOrder(enrichedBook)}>Commander →</CouponButton>
+          <CouponButton secondary onClick={onClose}>{t('cat_close')}</CouponButton>
+          <CouponButton onClick={() => onOrder(enrichedBook)}>{t('cat_order_arrow')}</CouponButton>
         </div>
       </div>
     </div>

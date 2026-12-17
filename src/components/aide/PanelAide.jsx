@@ -1,49 +1,50 @@
 import React, { useState } from 'react';
+import { useLang } from '@/lib/LangContext';
 
 const CONTENU = {
   lecteur: {
-    titre: 'Lecteurs',
+    titreKey: 'lec_aide_lecteurs',
     emoji: '📖',
-    intro: 'Commander un livre, choisir sa route et suivre son arrivée au relais.',
+    introKey: 'lec_aide_lecteurs_intro',
     guide: [
-      { step: '01', titre: 'Trouvez votre livre', desc: 'Parcourez le catalogue, scannez un ISBN ou recherchez par titre.' },
-      { step: '02', titre: 'Choisissez votre mode', desc: 'Sélectionnez la destination, le relais et le mode Express ou Collecte.' },
-      { step: '03', titre: 'Suivez votre livre', desc: 'Dans l’Étagère, le statut indique les étapes de la commande jusqu’à la remise.' },
+      { step: '01', titreKey: 'lec_aide_l1_t', descKey: 'lec_aide_l1_d' },
+      { step: '02', titreKey: 'lec_aide_l2_t', descKey: 'lec_aide_l2_d' },
+      { step: '03', titreKey: 'lec_aide_l3_t', descKey: 'lec_aide_l3_d' },
     ],
     faq: [
-      { q: 'Combien de temps dure la livraison ?', r: 'Le délai dépend du mode et de la destination : Express suit le trajet voyageur, Collecte suit le regroupement.' },
-      { q: 'Comment suivre ma commande ?', r: 'Ouvrez l’onglet Étagère. Chaque livre affiche son statut et les prochaines étapes.' },
-      { q: 'Où récupérer mon livre ?', r: 'Le retrait se fait au point relais choisi au moment de la commande.' },
+      { qKey: 'lec_aide_lf1_q', rKey: 'lec_aide_lf1_r' },
+      { qKey: 'lec_aide_lf2_q', rKey: 'lec_aide_lf2_r' },
+      { qKey: 'lec_aide_lf3_q', rKey: 'lec_aide_lf3_r' },
     ],
   },
   voyageur: {
-    titre: 'Voyageurs',
+    titreKey: 'lec_aide_voyageurs',
     emoji: '✈️',
-    intro: 'Déclarer un trajet, accepter des missions et valider le dépôt des livres.',
+    introKey: 'lec_aide_voyageurs_intro',
     guide: [
-      { step: '01', titre: 'Déclarez votre vol', desc: 'Indiquez votre ville de départ, votre destination et votre date de voyage.' },
-      { step: '02', titre: 'Acceptez des missions', desc: 'Choisissez les livres compatibles avec votre trajet, dans la limite autorisée.' },
-      { step: '03', titre: 'Validez les preuves', desc: 'Scannez les livres, gardez les justificatifs et déposez au relais partenaire.' },
+      { step: '01', titreKey: 'lec_aide_v1_t', descKey: 'lec_aide_v1_d' },
+      { step: '02', titreKey: 'lec_aide_v2_t', descKey: 'lec_aide_v2_d' },
+      { step: '03', titreKey: 'lec_aide_v3_t', descKey: 'lec_aide_v3_d' },
     ],
     faq: [
-      { q: 'Quel est le maximum de livres par trajet ?', r: 'Vous pouvez transporter jusqu’à 10 livres par voyage.' },
-      { q: 'Comment recevoir mes gains ?', r: 'Votre portefeuille indique les gains disponibles et les conditions de demande de virement.' },
-      { q: 'Que faire si je ne trouve pas un livre ?', r: 'Annulez la mission depuis l’application avant de confirmer l’achat.' },
+      { qKey: 'lec_aide_vf1_q', rKey: 'lec_aide_vf1_r' },
+      { qKey: 'lec_aide_vf2_q', rKey: 'lec_aide_vf2_r' },
+      { qKey: 'lec_aide_vf3_q', rKey: 'lec_aide_vf3_r' },
     ],
   },
   relais: {
-    titre: 'Points relais',
+    titreKey: 'lec_aide_relais',
     emoji: '🏪',
-    intro: 'Recevoir, stocker et remettre les livres avec validation à chaque passage.',
+    introKey: 'lec_aide_relais_intro',
     guide: [
-      { step: '01', titre: 'Réceptionnez le livre', desc: 'Le voyageur présente le bordero. Vous validez l’arrivée dans l’application.' },
-      { step: '02', titre: 'Gardez le stock lisible', desc: 'Le livre reste associé à sa commande et au relais choisi.' },
-      { step: '03', titre: 'Remettez au lecteur', desc: 'Le lecteur présente son code. Vous confirmez la remise finale.' },
+      { step: '01', titreKey: 'lec_aide_r1_t', descKey: 'lec_aide_r1_d' },
+      { step: '02', titreKey: 'lec_aide_r2_t', descKey: 'lec_aide_r2_d' },
+      { step: '03', titreKey: 'lec_aide_r3_t', descKey: 'lec_aide_r3_d' },
     ],
     faq: [
-      { q: 'Quand mon accès relais s’ouvre-t-il ?', r: 'Après validation administrateur, les outils de stock, scanner et profils relais deviennent accessibles.' },
-      { q: 'Comment signaler un problème ?', r: 'Utilisez le panneau prévu dans l’espace relais ou contactez l’équipe Bordero depuis les canaux existants.' },
-      { q: 'Comment mettre à jour mes horaires ?', r: 'Demandez la mise à jour de votre fiche relais pour conserver des informations fiables.' },
+      { qKey: 'lec_aide_rf1_q', rKey: 'lec_aide_rf1_r' },
+      { qKey: 'lec_aide_rf2_q', rKey: 'lec_aide_rf2_r' },
+      { qKey: 'lec_aide_rf3_q', rKey: 'lec_aide_rf3_r' },
     ],
   },
 };
@@ -62,6 +63,7 @@ function FAQ({ items }) {
 }
 
 export default function PanelAide({ role = 'lecteur' }) {
+  const { t } = useLang();
   const roleKey = role === 'voyageur' ? 'voyageur' : role === 'relais' ? 'relais' : 'lecteur';
   const [activeRole, setActiveRole] = useState(roleKey);
   const content = CONTENU[activeRole];
@@ -69,17 +71,17 @@ export default function PanelAide({ role = 'lecteur' }) {
   return (
     <div className="space-y-5">
       <header className="bordero-card-premium overflow-hidden p-6">
-        <p className="bordero-heading-section">Centre d’aide</p>
-        <h1 className="mt-3 font-heading text-4xl text-bordeaux">Guide des routes Bordero</h1>
-        <p className="mt-3 font-body text-xl leading-8 text-encre/70">Retrouvez les réponses par profil : lecteur, voyageur ou point relais.</p>
+        <p className="bordero-heading-section">{t('lec_aide_centre')}</p>
+        <h1 className="mt-3 font-heading text-4xl text-bordeaux">{t('lec_aide_titre')}</h1>
+        <p className="mt-3 font-body text-xl leading-8 text-encre/70">{t('lec_aide_intro')}</p>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-3">
         {Object.entries(CONTENU).map(([key, item]) => (
           <button key={key} onClick={() => setActiveRole(key)} className={`bordero-surface p-4 text-left transition-all ${activeRole === key ? 'ring-2 ring-sepia' : ''}`}>
             <div className="text-3xl">{item.emoji}</div>
-            <div className="mt-3 font-ui text-xs font-extrabold uppercase tracking-[0.18em] text-bordeaux">{item.titre}</div>
-            <p className="mt-2 font-body text-base leading-6 text-encre/65">{item.intro}</p>
+            <div className="mt-3 font-ui text-xs font-extrabold uppercase tracking-[0.18em] text-bordeaux">{t(item.titreKey)}</div>
+            <p className="mt-2 font-body text-base leading-6 text-encre/65">{t(item.introKey)}</p>
           </button>
         ))}
       </div>
@@ -88,17 +90,17 @@ export default function PanelAide({ role = 'lecteur' }) {
         <div className="mb-5 flex items-center gap-3">
           <span className="text-4xl">{content.emoji}</span>
           <div>
-            <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.22em] text-cta">{content.titre}</p>
-            <h2 className="font-heading text-3xl text-bordeaux">Étapes essentielles</h2>
+            <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.22em] text-cta">{t(content.titreKey)}</p>
+            <h2 className="font-heading text-3xl text-bordeaux">{t('lec_aide_etapes')}</h2>
           </div>
         </div>
         <div className="grid gap-3">
-          {content.guide.map(({ step, titre, desc }) => (
+          {content.guide.map(({ step, titreKey, descKey }) => (
             <div key={step} className="bordero-surface flex gap-4 p-4">
               <div className="font-ui text-xl font-extrabold text-bordeaux/40">{step}</div>
               <div>
-                <h3 className="font-ui text-xs font-extrabold uppercase tracking-[0.18em] text-bordeaux">{titre}</h3>
-                <p className="mt-1 font-body text-lg leading-7 text-encre/70">{desc}</p>
+                <h3 className="font-ui text-xs font-extrabold uppercase tracking-[0.18em] text-bordeaux">{t(titreKey)}</h3>
+                <p className="mt-1 font-body text-lg leading-7 text-encre/70">{t(descKey)}</p>
               </div>
             </div>
           ))}
@@ -106,8 +108,10 @@ export default function PanelAide({ role = 'lecteur' }) {
       </section>
 
       <section className="bordero-surface p-5">
-        <h2 className="font-heading text-3xl text-bordeaux">Questions fréquentes</h2>
-        <div className="mt-3"><FAQ items={content.faq} /></div>
+        <h2 className="font-heading text-3xl text-bordeaux">{t('lec_aide_faq')}</h2>
+        <div className="mt-3">
+          <FAQ items={content.faq.map(item => ({ q: t(item.qKey), r: t(item.rKey) }))} />
+        </div>
       </section>
     </div>
   );

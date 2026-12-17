@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import EtiquetteBorderoModal from '@/components/etagere/EtiquetteBorderoModal';
+import { useLang } from '@/lib/LangContext';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 const CATEGORIES = [
-  { key: 'attendus',   label: 'Attendus',         emoji: '✈️', color: '#1a3a5c', bg: 'rgba(26,58,92,0.08)',  desc: 'En transit vers le relais' },
-  { key: 'recus',      label: 'Réceptionnés',      emoji: '📦', color: '#8B6914', bg: 'rgba(139,105,20,0.12)', desc: 'Au relais — en attente de retrait' },
-  { key: 'remis',      label: 'Remis au lecteur',  emoji: '✅', color: '#2d6a2d', bg: 'rgba(45,106,45,0.10)', desc: 'Retirés aujourd\'hui' },
+  { key: 'attendus',   labelKey: 'rel_board_cat_attendus_label', descKey: 'rel_board_cat_attendus_desc', emoji: '✈️', color: '#1a3a5c', bg: 'rgba(26,58,92,0.08)' },
+  { key: 'recus',      labelKey: 'rel_board_cat_recus_label',    descKey: 'rel_board_cat_recus_desc',    emoji: '📦', color: '#8B6914', bg: 'rgba(139,105,20,0.12)' },
+  { key: 'remis',      labelKey: 'rel_board_cat_remis_label',    descKey: 'rel_board_cat_remis_desc',    emoji: '✅', color: '#2d6a2d', bg: 'rgba(45,106,45,0.10)' },
 ];
 
 function ColisCard({ commande, categorie, onLabel }) {
+  const { t, locale } = useLang();
   const [expanded, setExpanded] = useState(false);
   const cfg = CATEGORIES.find(c => c.key === categorie);
 
@@ -33,7 +35,7 @@ function ColisCard({ commande, categorie, onLabel }) {
           {commande.visuel_bordero_url && (
             <img
               src={commande.visuel_bordero_url}
-              alt={`Visuel ${commande.visuel_bordero_serie || ''}`}
+              alt={t('rel_board_visual_alt', { serie: commande.visuel_bordero_serie || '' })}
               style={{ width: 44, height: 58, objectFit: 'cover', border: '1px solid var(--encre)', flexShrink: 0 }}
             />
           )}
@@ -62,7 +64,7 @@ function ColisCard({ commande, categorie, onLabel }) {
               )}
               {commande.mode_livraison && (
                 <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 1, color: 'rgba(26,16,8,0.4)' }}>
-                  {commande.mode_livraison === 'express' ? '✈ Express' : '📦 Collectif'}
+                  {commande.mode_livraison === 'express' ? t('rel_board_express') : t('rel_board_collectif')}
                 </span>
               )}
             </div>
@@ -87,7 +89,7 @@ function ColisCard({ commande, categorie, onLabel }) {
               </div>
             )}
             <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, color: 'rgba(26,16,8,0.3)', letterSpacing: 1, marginTop: 4 }}>
-              {expanded ? '▲' : '▼ détails'}
+              {expanded ? '▲' : t('rel_board_details')}
             </div>
           </div>
         </div>
@@ -99,12 +101,12 @@ function ColisCard({ commande, categorie, onLabel }) {
           padding: '10px 14px', background: 'rgba(26,16,8,0.02)',
         }}>
           {[
-            ['ID commande', commande.id?.slice(0, 8)],
-            ['Zone', commande.zone_nom],
-            ['Arrivée relais', commande.date_arrivee_relais ? new Date(commande.date_arrivee_relais).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : null],
-            ['À retirer avant', commande.date_limite_collecte ? new Date(commande.date_limite_collecte).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : null],
-            ['Pénalité', commande.penalite_retard > 0 ? `${commande.penalite_retard.toFixed(2)} €` : null],
-            ['Code secret', categorie === 'recus' ? commande.code_secret : null],
+            [t('rel_board_order_id'), commande.id?.slice(0, 8)],
+            [t('rel_board_zone'), commande.zone_nom],
+            [t('rel_board_relay_arrival'), commande.date_arrivee_relais ? new Date(commande.date_arrivee_relais).toLocaleDateString(locale, { day: 'numeric', month: 'long' }) : null],
+            [t('rel_board_pickup_before'), commande.date_limite_collecte ? new Date(commande.date_limite_collecte).toLocaleDateString(locale, { day: 'numeric', month: 'long' }) : null],
+            [t('rel_board_penalty'), commande.penalite_retard > 0 ? `${commande.penalite_retard.toFixed(2)} €` : null],
+            [t('rel_board_secret_code'), categorie === 'recus' ? commande.code_secret : null],
           ].filter(([, v]) => v).map(([label, val]) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
               <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 1, color: 'rgba(26,16,8,0.4)', textTransform: 'uppercase' }}>{label}</span>
@@ -121,7 +123,7 @@ function ColisCard({ commande, categorie, onLabel }) {
               textTransform: 'uppercase', color: 'var(--bordeaux)', cursor: 'pointer',
             }}
           >
-            🏷 Imprimer l’étiquette du colis
+            {t('rel_board_print_label')}
           </button>
         </div>
       )}
@@ -130,6 +132,7 @@ function ColisCard({ commande, categorie, onLabel }) {
 }
 
 function Section({ categorie, commandes, loading, onLabel }) {
+  const { t } = useLang();
   const cfg = CATEGORIES.find(c => c.key === categorie);
 
   return (
@@ -142,10 +145,10 @@ function Section({ categorie, commandes, loading, onLabel }) {
         <span style={{ fontSize: 18 }}>{cfg.emoji}</span>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', color: cfg.color }}>
-            {cfg.label}
+            {t(cfg.labelKey)}
           </div>
           <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 10, color: 'rgba(26,16,8,0.45)' }}>
-            {cfg.desc}
+            {t(cfg.descKey)}
           </div>
         </div>
         <div style={{
@@ -160,7 +163,7 @@ function Section({ categorie, commandes, loading, onLabel }) {
 
       {loading ? (
         <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, color: 'rgba(26,16,8,0.4)', textAlign: 'center', padding: 12 }}>
-          Chargement…
+          {t('rel_board_loading')}
         </div>
       ) : commandes.length === 0 ? (
         <div style={{
@@ -168,7 +171,7 @@ function Section({ categorie, commandes, loading, onLabel }) {
           background: 'var(--papier)', border: '1px dashed rgba(26,16,8,0.15)',
           fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, color: 'rgba(26,16,8,0.35)',
         }}>
-          Aucun colis dans cette catégorie
+          {t('rel_board_empty_category')}
         </div>
       ) : (
         commandes.map(c => <ColisCard key={c.id} commande={c} categorie={categorie} onLabel={onLabel} />)
@@ -178,6 +181,7 @@ function Section({ categorie, commandes, loading, onLabel }) {
 }
 
 export default function TableauDeBordRelais({ relaisEmail }) {
+  const { t } = useLang();
   const [commandes, setCommandes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -220,8 +224,8 @@ export default function TableauDeBordRelais({ relaisEmail }) {
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Rechercher : S04-K7M2, titre, code…"
-        aria-label="Rechercher un colis au comptoir"
+        placeholder={t('rel_board_search_placeholder')}
+        aria-label={t('rel_board_search_aria')}
         autoComplete="off"
         style={{
           width: '100%', marginBottom: 14, padding: '10px 12px',
@@ -234,16 +238,16 @@ export default function TableauDeBordRelais({ relaisEmail }) {
       {/* Stats rapides */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 20 }}>
         {[
-          { val: attendus.length, label: 'Attendus',    color: '#1a3a5c' },
-          { val: recus.length,    label: 'Au relais',   color: '#8B6914' },
-          { val: remis.length,    label: 'Remis',       color: '#2d6a2d' },
-        ].map(({ val, label, color }) => (
-          <div key={label} style={{
+          { val: attendus.length, labelKey: 'rel_board_stat_expected', color: '#1a3a5c' },
+          { val: recus.length,    labelKey: 'rel_board_stat_relay',    color: '#8B6914' },
+          { val: remis.length,    labelKey: 'rel_board_stat_handed',   color: '#2d6a2d' },
+        ].map(({ val, labelKey, color }) => (
+          <div key={labelKey} style={{
             textAlign: 'center', padding: '14px 6px',
             background: 'var(--papier)', border: '1px dashed rgba(26,16,8,0.2)',
           }}>
             <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 26, fontWeight: 700, color, lineHeight: 1 }}>{val}</div>
-            <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 7.5, letterSpacing: 1.5, textTransform: 'uppercase', color: 'rgba(26,16,8,0.4)', marginTop: 5 }}>{label}</div>
+            <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 7.5, letterSpacing: 1.5, textTransform: 'uppercase', color: 'rgba(26,16,8,0.4)', marginTop: 5 }}>{t(labelKey)}</div>
           </div>
         ))}
       </div>
@@ -257,7 +261,7 @@ export default function TableauDeBordRelais({ relaisEmail }) {
           color: '#b41414', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 8,
         }}>
           <span style={{ fontSize: 16 }}>⚠️</span>
-          {retards} colis {retards > 1 ? 'en retard' : 'en retard'} — contactez les lecteurs
+          {t('rel_board_late_alert', { n: retards })}
         </div>
       )}
 

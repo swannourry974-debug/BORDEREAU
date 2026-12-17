@@ -1,7 +1,9 @@
 import React from 'react';
+import { useLang } from '@/lib/LangContext';
 
 export default function LibrarySegmentedTabs({ active, onChange }) {
-  const tabs = [{ id: 'bibliotheque', label: 'Bibliothèque' }, { id: 'wishlist', label: 'Wishlist' }, { id: 'favoris', label: 'Favoris' }];
+  const { t } = useLang();
+  const tabs = [{ id: 'bibliotheque', labelKey: 'cat_tab_library' }, { id: 'wishlist', labelKey: 'cat_tab_wishlist' }, { id: 'favoris', labelKey: 'cat_tab_favorites' }];
   return (
     <div className="my-4 grid grid-cols-3 gap-2">
       {tabs.map(tab => {
@@ -20,7 +22,7 @@ export default function LibrarySegmentedTabs({ active, onChange }) {
               color: isActive ? '#F3E8D2' : '#6E1E2E',
             }}
           >
-            {tab.label}
+            {t(tab.labelKey)}
           </button>
         );
       })}

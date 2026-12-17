@@ -6,12 +6,14 @@ import CollecteStack from '@/components/collecte/CollecteStack';
 import CollecteDashboard from '@/components/collecte/CollecteDashboard';
 import CollecteOrderList from '@/components/collecte/CollecteOrderList';
 import { getOrderWeightKg } from '@/components/collecte/collecteUtils';
+import { useLang } from '@/lib/LangContext';
 
 export default function PanelProgressionCollecte({ role, currentUser }) {
+  const { t } = useLang();
   const [orders, setOrders] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [scopeLabel, setScopeLabel] = useState('Suivi personnalisé');
+  const [scopeLabel, setScopeLabel] = useState(t('collecte_suivi_perso'));
 
   useEffect(() => {
     async function loadCollecte() {
@@ -24,12 +26,12 @@ export default function PanelProgressionCollecte({ role, currentUser }) {
           relaisId = relais?.id;
         }
         filter = { ...filter, point_relais_id: relaisId || '__aucun_relais__' };
-        setScopeLabel('Point Relais');
+        setScopeLabel(t('collecte_scope_relais'));
       } else if (user?.role !== 'admin') {
         filter = { ...filter, lecteur_email: user?.email || '__aucun_lecteur__' };
-        setScopeLabel('Vos commandes Collecte');
+        setScopeLabel(t('collecte_scope_lecteur'));
       } else {
-        setScopeLabel('Toutes les collectes');
+        setScopeLabel(t('collecte_scope_admin'));
       }
       const data = await base44.entities.Commande.filter(filter, '-created_date', 120);
       const relayIds = [...new Set((data || []).map(o => o.point_relais_id).filter(Boolean))];
@@ -40,13 +42,13 @@ export default function PanelProgressionCollecte({ role, currentUser }) {
       setLoading(false);
     }
     loadCollecte();
-  }, [role, currentUser?.email, currentUser?.point_relais_id]);
+  }, [role, currentUser?.email, currentUser?.point_relais_id, t]);
 
   const activeOrders = orders.filter(o => !['annulee', 'livree'].includes(o.statut));
   const campaignsByRelay = useMemo(() => Object.fromEntries(campaigns.map(c => [c.point_relais_id, c])), [campaigns]);
   const totalKg = useMemo(() => activeOrders.reduce((sum, order) => sum + getOrderWeightKg(order), 0), [activeOrders]);
 
-  if (loading) return <div className="font-fell" style={{ textAlign: 'center', padding: 40, fontStyle: 'italic', color: 'rgba(128,0,32,0.5)' }}>Chargement de la malle Collecte…</div>;
+  if (loading) return <div className="font-fell" style={{ textAlign: 'center', padding: 40, fontStyle: 'italic', color: 'rgba(128,0,32,0.5)' }}>{t('collecte_chargement')}</div>;
 
-  return <div><CollecteHeader totalKg={totalKg} count={activeOrders.length} scopeLabel={scopeLabel} /><CollecteDashboard totalKg={totalKg} count={activeOrders.length} /><CollecteStack orders={activeOrders} totalKg={totalKg} /><PerfoStrip /><SectionTitle>Commandes de la pile</SectionTitle><CollecteOrderList orders={activeOrders} campaignsByRelay={campaignsByRelay} /></div>;
+  return <div><CollecteHeader totalKg={totalKg} count={activeOrders.length} scopeLabel={scopeLabel} /><CollecteDashboard totalKg={totalKg} count={activeOrders.length} /><CollecteStack orders={activeOrders} totalKg={totalKg} /><PerfoStrip /><SectionTitle>{t('collecte_commandes_pile')}</SectionTitle><CollecteOrderList orders={activeOrders} campaignsByRelay={campaignsByRelay} /></div>;
 }

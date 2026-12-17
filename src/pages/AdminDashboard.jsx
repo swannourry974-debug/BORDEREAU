@@ -5,25 +5,27 @@ import AdminContentRouter from '@/components/admin/dashboard/AdminContentRouter'
 import AdminCategoryButtons from '@/components/admin/dashboard/AdminCategoryButtons';
 import { buildAdminStats, searchAdminData } from '@/components/admin/dashboard/adminDashboardData';
 import { TEST_MODE_OPEN_ALL_PROFILES } from '@/lib/testMode';
+import { useLang } from '@/lib/LangContext';
 
 const TABS = [
-  { id: 'dashboard', label: 'Accueil' },
-  { id: 'scanner', label: 'Scanner colis' },
-  { id: 'validation-relais', label: 'Validation relais' },
-  { id: 'validation-voyageurs', label: 'Validation voyageurs' },
-  { id: 'activite', label: "Activité de l'appli" },
-  { id: 'analytics', label: 'Analytics comportements' },
-  { id: 'villes', label: 'Achats par villes' },
-  { id: 'livraisons', label: 'Livraisons & États' },
-  { id: 'factures', label: 'Factures à envoyer' },
-  { id: 'litiges', label: 'Tableau litiges' },
-  { id: 'collectif', label: 'Malles Collecte' },
-  { id: 'catalogue', label: 'Catalogue livres' },
-  { id: 'relais', label: 'Réseau Points Relais' },
-  { id: 'dossier-canvas', label: 'Dossier Canvas' },
+  { id: 'dashboard', labelKey: 'adm_tab_dashboard' },
+  { id: 'scanner', labelKey: 'adm_tab_scanner' },
+  { id: 'validation-relais', labelKey: 'adm_tab_validation_relais' },
+  { id: 'validation-voyageurs', labelKey: 'adm_tab_validation_voyageurs' },
+  { id: 'activite', labelKey: 'adm_tab_activite' },
+  { id: 'analytics', labelKey: 'adm_tab_analytics' },
+  { id: 'villes', labelKey: 'adm_tab_villes' },
+  { id: 'livraisons', labelKey: 'adm_tab_livraisons' },
+  { id: 'factures', labelKey: 'adm_tab_factures' },
+  { id: 'litiges', labelKey: 'adm_tab_litiges' },
+  { id: 'collectif', labelKey: 'adm_tab_collectif' },
+  { id: 'catalogue', labelKey: 'adm_tab_catalogue' },
+  { id: 'relais', labelKey: 'adm_tab_relais' },
+  { id: 'dossier-canvas', labelKey: 'adm_tab_dossier_canvas' },
 ];
 
 export default function AdminDashboard() {
+  const { t } = useLang();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [user, setUser] = useState(null);
   const [authorized, setAuthorized] = useState(null);
@@ -60,9 +62,9 @@ export default function AdminDashboard() {
   }, []);
 
   const isAgentBordeur = user?.role === 'admin_secondaire';
-  const visibleTabs = isAgentBordeur ? TABS.filter(t => !['validation-relais', 'validation-voyageurs', 'analytics', 'factures'].includes(t.id)) : TABS;
-  const stats = useMemo(() => buildAdminStats({ ...data, selectedCountry, selectedRelay }), [data, selectedCountry, selectedRelay]);
-  const searchResults = useMemo(() => searchAdminData(query, data), [query, data]);
+  const visibleTabs = isAgentBordeur ? TABS.filter(tab => !['validation-relais', 'validation-voyageurs', 'analytics', 'factures'].includes(tab.id)) : TABS;
+  const stats = useMemo(() => buildAdminStats({ ...data, selectedCountry, selectedRelay, t }), [data, selectedCountry, selectedRelay, t]);
+  const searchResults = useMemo(() => searchAdminData(query, data, t), [query, data, t]);
   const openOfficialLogin = () => base44.auth.logout('/admin');
   const changeCountry = (country) => {
     setSelectedCountry(country);
@@ -74,7 +76,7 @@ export default function AdminDashboard() {
   }
 
   if (!authorized) {
-    return <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background text-bordeaux"><div className="text-5xl">🔒</div><div className="font-ui text-xl tracking-[4px] uppercase">Accès refusé</div><a href="/" className="underline text-bordeaux/70">← Retour à l'application</a></div>;
+    return <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background text-bordeaux"><div className="text-5xl">🔒</div><div className="font-ui text-xl tracking-[4px] uppercase">{t('adm_access_denied')}</div><a href="/" className="underline text-bordeaux/70">{t('adm_back_to_app')}</a></div>;
   }
 
   return (

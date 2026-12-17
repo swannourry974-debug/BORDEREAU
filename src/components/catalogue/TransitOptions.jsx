@@ -1,25 +1,27 @@
 import React from 'react';
+import { useLang } from '@/lib/LangContext';
 
 const OPTIONS = [
   {
     id: 'express',
     icon: '✈️',
-    name: 'Express · Individuel',
-    detail: 'Prochain vol disponible · 5–10 jours',
-    badge: 'Plein tarif',
+    nameKey: 'cat_transit_express_name',
+    detailKey: 'cat_transit_express_detail',
+    badgeKey: 'cat_transit_full_price',
     badgeClass: 'border-sepia text-sepia',
   },
   {
     id: 'collecte',
     icon: '📦',
-    name: 'Collecte · Carton 20kg',
-    detail: 'Rempli à 63% · 5 livres manquants',
-    badge: 'Jusqu\'à −5€',
+    nameKey: 'cat_transit_collecte_name',
+    detailKey: 'cat_transit_collecte_detail',
+    badgeKey: 'cat_transit_up_to_discount',
     badgeClass: 'border-bordeaux text-bordeaux',
   },
 ];
 
 export default function TransitOptions({ selected, onSelect }) {
+  const { t } = useLang();
   return (
     <div className="flex flex-col gap-[10px] mb-5">
       {OPTIONS.map((opt) => (
@@ -34,11 +36,11 @@ export default function TransitOptions({ selected, onSelect }) {
         >
           <span className="text-[28px]">{opt.icon}</span>
           <div className="flex-1">
-            <div className="text-[13px] tracking-[1px] uppercase font-typewriter mb-[3px]">{opt.name}</div>
-            <div className="text-[11px] text-encre italic font-fell">{opt.detail}</div>
+            <div className="text-[13px] tracking-[1px] uppercase font-typewriter mb-[3px]">{t(opt.nameKey)}</div>
+            <div className="text-[11px] text-encre italic font-fell">{t(opt.detailKey)}</div>
           </div>
           <span className={`text-[9px] tracking-[1px] uppercase px-2 py-[3px] border border-dashed ${opt.badgeClass}`}>
-            {opt.badge}
+            {t(opt.badgeKey)}
           </span>
         </div>
       ))}

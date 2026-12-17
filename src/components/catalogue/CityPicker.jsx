@@ -1,34 +1,36 @@
 import React, { useState } from 'react';
 import { ZONES } from '@/lib/tarifsConfig';
+import { useLang } from '@/lib/LangContext';
 
 const VILLES_PAR_ZONE = {
   europe: [
-    { label: 'Paris, France', emoji: '🇫🇷' },
-    { label: 'Londres, Royaume-Uni', emoji: '🇬🇧' },
-    { label: 'Berlin, Allemagne', emoji: '🇩🇪' },
-    { label: 'Bruxelles, Belgique', emoji: '🇧🇪' },
-    { label: 'Genève, Suisse', emoji: '🇨🇭' },
-    { label: 'Madrid, Espagne', emoji: '🇪🇸' },
+    { label: 'Paris, France', labelKey: 'cat_city_paris_fr', emoji: '🇫🇷' },
+    { label: 'Londres, Royaume-Uni', labelKey: 'cat_city_londres_uk', emoji: '🇬🇧' },
+    { label: 'Berlin, Allemagne', labelKey: 'cat_city_berlin_de', emoji: '🇩🇪' },
+    { label: 'Bruxelles, Belgique', labelKey: 'cat_city_bruxelles_be', emoji: '🇧🇪' },
+    { label: 'Genève, Suisse', labelKey: 'cat_city_geneve_ch', emoji: '🇨🇭' },
+    { label: 'Madrid, Espagne', labelKey: 'cat_city_madrid_es', emoji: '🇪🇸' },
   ],
   international: [
-    { label: 'Miami, FL — USA', emoji: '🇺🇸' },
-    { label: 'New York, NY — USA', emoji: '🇺🇸' },
-    { label: 'Montréal, Canada', emoji: '🇨🇦' },
-    { label: 'Sydney, Australie', emoji: '🇦🇺' },
-    { label: 'Dubaï, EAU', emoji: '🇦🇪' },
-    { label: 'Tokyo, Japon', emoji: '🇯🇵' },
+    { label: 'Miami, FL — USA', labelKey: 'cat_city_miami_us', emoji: '🇺🇸' },
+    { label: 'New York, NY — USA', labelKey: 'cat_city_newyork_us', emoji: '🇺🇸' },
+    { label: 'Montréal, Canada', labelKey: 'cat_city_montreal_ca', emoji: '🇨🇦' },
+    { label: 'Sydney, Australie', labelKey: 'cat_city_sydney_au', emoji: '🇦🇺' },
+    { label: 'Dubaï, EAU', labelKey: 'cat_city_dubai_ae', emoji: '🇦🇪' },
+    { label: 'Tokyo, Japon', labelKey: 'cat_city_tokyo_jp', emoji: '🇯🇵' },
   ],
   grand_export: [
-    { label: 'Abidjan, Côte d\'Ivoire', emoji: '🇨🇮' },
-    { label: 'Dakar, Sénégal', emoji: '🇸🇳' },
-    { label: 'Douala, Cameroun', emoji: '🇨🇲' },
-    { label: 'Lagos, Nigéria', emoji: '🇳🇬' },
-    { label: 'São Paulo, Brésil', emoji: '🇧🇷' },
-    { label: 'Mexico, Mexique', emoji: '🇲🇽' },
+    { label: 'Abidjan, Côte d\'Ivoire', labelKey: 'cat_city_abidjan_ci', emoji: '🇨🇮' },
+    { label: 'Dakar, Sénégal', labelKey: 'cat_city_dakar_sn', emoji: '🇸🇳' },
+    { label: 'Douala, Cameroun', labelKey: 'cat_city_douala_cm', emoji: '🇨🇲' },
+    { label: 'Lagos, Nigéria', labelKey: 'cat_city_lagos_ng', emoji: '🇳🇬' },
+    { label: 'São Paulo, Brésil', labelKey: 'cat_city_saopaulo_br', emoji: '🇧🇷' },
+    { label: 'Mexico, Mexique', labelKey: 'cat_city_mexico_mx', emoji: '🇲🇽' },
   ],
 };
 
 export default function CityPicker({ selected, onSelect, onClose }) {
+  const { t } = useLang();
   const [activeZone, setActiveZone] = useState(null);
 
   return (
@@ -52,10 +54,10 @@ export default function CityPicker({ selected, onSelect, onClose }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <div>
             <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--encre)' }}>
-              Choisir ma destination
+              {t('cat_choose_destination')}
             </div>
             <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, color: 'rgba(26,16,8,0.5)', marginTop: 2 }}>
-              Les tarifs s'adaptent selon la zone
+              {t('cat_choose_destination_sub')}
             </div>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', opacity: 0.5, color: 'var(--encre)' }}>✕</button>
@@ -86,7 +88,7 @@ export default function CityPicker({ selected, onSelect, onClose }) {
                       {zone.label}
                     </div>
                     <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.45)', marginTop: 2 }}>
-                      Dès {zone.express.prix_client.toFixed(2)} € · {VILLES_PAR_ZONE[zone.id]?.length || 0} villes
+                      {t('cat_from_price_cities', { price: zone.express.prix_client.toFixed(2), n: VILLES_PAR_ZONE[zone.id]?.length || 0 })}
                     </div>
                   </div>
                 </div>
@@ -108,7 +110,7 @@ export default function CityPicker({ selected, onSelect, onClose }) {
                 display: 'flex', alignItems: 'center', gap: 6,
               }}
             >
-              ‹ Retour aux zones
+              {t('cat_back_zones')}
             </button>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {(VILLES_PAR_ZONE[activeZone] || []).map(ville => {
@@ -134,7 +136,7 @@ export default function CityPicker({ selected, onSelect, onClose }) {
                       letterSpacing: 1, textTransform: 'uppercase',
                       color: isSelected ? 'var(--bordeaux)' : 'var(--encre)',
                     }}>
-                      {ville.label}
+                      {t(ville.labelKey)}
                     </span>
                     {isSelected && <span style={{ marginLeft: 'auto', color: 'var(--bordeaux)', fontSize: 14 }}>✓</span>}
                   </button>

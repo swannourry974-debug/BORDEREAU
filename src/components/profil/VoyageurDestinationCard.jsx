@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { useLang } from '@/lib/LangContext';
 
 export default function VoyageurDestinationCard({ user, onSave, saving }) {
+  const { t } = useLang();
   const [destination, setDestination] = useState(user?.voyageur_destination || user?.ville_destination || '');
 
   const submit = (e) => {
@@ -12,17 +14,17 @@ export default function VoyageurDestinationCard({ user, onSave, saving }) {
     <form onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
       <div>
         <div className="font-special" style={{ fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--bordeaux)', marginBottom: 8 }}>
-          Destinations voyageur
+          {t('profil_destination_title')}
         </div>
         <div className="font-fell" style={{ fontSize: 12, fontStyle: 'italic', color: 'var(--muted-foreground)', lineHeight: 1.6 }}>
-          Modifiez votre destination principale pour adapter votre espace Voyageur et vos futures missions.
+          {t('profil_destination_desc')}
         </div>
       </div>
       <input
         required
         value={destination}
         onChange={(e) => setDestination(e.target.value)}
-        placeholder="Ex : Miami, Abidjan, Montréal"
+        placeholder={t('profil_destination_placeholder')}
         className="font-special"
         style={{
           width: '100%',
@@ -51,7 +53,7 @@ export default function VoyageurDestinationCard({ user, onSave, saving }) {
           cursor: destination.trim() && !saving ? 'pointer' : 'not-allowed',
         }}
       >
-        {saving ? 'Enregistrement…' : 'Enregistrer ma destination'}
+        {saving ? t('profil_destination_saving') : t('profil_destination_save')}
       </button>
     </form>
   );

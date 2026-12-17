@@ -1,7 +1,9 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useLang } from '@/lib/LangContext';
 
 export default function BookOrders({ book, onOrder, onClose }) {
+  const { t } = useLang();
   if (!book) return null;
 
   return (
@@ -22,12 +24,12 @@ export default function BookOrders({ book, onOrder, onClose }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
             <div>
               <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'rgba(26,16,8,0.45)', marginBottom: 3 }}>
-                Commandes pour ce livre
+                {t('cat_orders_for_book')}
               </div>
               <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 15, fontWeight: 700 }}>{book.title}</div>
               {book.author && <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, color: 'rgba(26,16,8,0.5)', marginTop: 1 }}>{book.author}</div>}
             </div>
-            <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: 'var(--bordeaux)', lineHeight: 1 }}>✕</button>
+            <button onClick={onClose} aria-label={t('cat_close')} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: 'var(--bordeaux)', lineHeight: 1 }}>✕</button>
           </div>
 
           <div style={{
@@ -36,7 +38,7 @@ export default function BookOrders({ book, onOrder, onClose }) {
           }}>
             <div style={{ fontSize: 22, marginBottom: 6 }}>📭</div>
             <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 13, color: 'rgba(26,16,8,0.45)' }}>
-              Les commandes des autres lecteurs restent privées.
+              {t('cat_orders_private')}
             </div>
           </div>
 
@@ -54,7 +56,7 @@ export default function BookOrders({ book, onOrder, onClose }) {
               display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8,
             }}
           >
-            ✦ Commander ce livre
+            {t('cat_order_this_book')}
           </button>
         </div>
       </motion.div>

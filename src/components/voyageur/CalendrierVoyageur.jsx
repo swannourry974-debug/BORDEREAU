@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLang } from '@/lib/LangContext';
 
 function getDaysInMonth(year, month) {
   return new Date(year, month + 1, 0).getDate();
@@ -8,10 +9,10 @@ function getFirstDayOfMonth(year, month) {
   return new Date(year, month, 1).getDay(); // 0=Sun
 }
 
-const MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
-const JOURS = ['D','L','M','M','J','V','S'];
-
 export default function CalendrierVoyageur({ missions, voyages }) {
+  const { t } = useLang();
+  const MOIS = t('voy_months').split(',');
+  const JOURS = t('voy_weekdays_short').split(',');
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
@@ -69,16 +70,16 @@ export default function CalendrierVoyageur({ missions, voyages }) {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '10px 16px',
       }}>
-        <button onClick={prevMonth} style={{ background: 'none', border: 'none', color: 'var(--creme)', cursor: 'pointer', fontSize: 18, lineHeight: 1 }}>‹</button>
+        <button onClick={prevMonth} aria-label="‹" style={{ background: 'none', border: 'none', color: 'var(--creme)', cursor: 'pointer', fontSize: 18, lineHeight: 1 }}>‹</button>
         <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: 2, textTransform: 'uppercase' }}>
           {MOIS[viewMonth]} {viewYear}
         </div>
-        <button onClick={nextMonth} style={{ background: 'none', border: 'none', color: 'var(--creme)', cursor: 'pointer', fontSize: 18, lineHeight: 1 }}>›</button>
+        <button onClick={nextMonth} aria-label="›" style={{ background: 'none', border: 'none', color: 'var(--creme)', cursor: 'pointer', fontSize: 18, lineHeight: 1 }}>›</button>
       </div>
 
       {/* En-têtes jours */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: '1px dashed rgba(26,16,8,0.15)' }}>
-        {['L','M','M','J','V','S','D'].map((j, i) => (
+        {JOURS.map((j, i) => (
           <div key={i} style={{
             textAlign: 'center', padding: '6px 2px',
             fontFamily: "'Inter', sans-serif", fontSize: 8, letterSpacing: 1.5,
@@ -101,7 +102,7 @@ export default function CalendrierVoyageur({ missions, voyages }) {
           return (
             <div
               key={day}
-              onClick={() => setSelectedDay(day === selectedDay ? null : day)}
+              onClick={() => events.length > 0 && setSelectedDay(day === selectedDay ? null : day)}
               style={{
                 textAlign: 'center', padding: '6px 2px', cursor: events.length > 0 ? 'pointer' : 'default',
                 background: isSelected ? 'var(--bordeaux)' : isToday ? 'rgba(128,0,32,0.08)' : 'transparent',
@@ -127,11 +128,11 @@ export default function CalendrierVoyageur({ missions, voyages }) {
       <div style={{ display: 'flex', gap: 14, padding: '8px 16px', borderTop: '1px dashed rgba(26,16,8,0.12)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
           <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--statut-attente)' }} />
-          <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 8, letterSpacing: 1, color: 'rgba(26,16,8,0.45)' }}>Date limite livraison</span>
+          <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 8, letterSpacing: 1, color: 'rgba(26,16,8,0.45)' }}>{t('voy_legende_date_limite')}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
           <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--statut-transit)' }} />
-          <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 8, letterSpacing: 1, color: 'rgba(26,16,8,0.45)' }}>Vol programmé</span>
+          <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 8, letterSpacing: 1, color: 'rgba(26,16,8,0.45)' }}>{t('voy_legende_vol')}</span>
         </div>
       </div>
 
@@ -143,7 +144,7 @@ export default function CalendrierVoyageur({ missions, voyages }) {
           </div>
           {selectedEvents.length === 0 ? (
             <div style={{ fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontSize: 12, color: 'rgba(26,16,8,0.35)' }}>
-              Aucun événement ce jour.
+              {t('voy_aucun_evenement')}
             </div>
           ) : selectedEvents.map((ev, i) => (
             <div key={i} style={{
@@ -167,7 +168,7 @@ export default function CalendrierVoyageur({ missions, voyages }) {
                 )}
                 {ev.statut && (
                   <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 8, color: 'var(--statut-attente)', letterSpacing: 1, marginTop: 2, textTransform: 'uppercase' }}>
-                    {ev.statut === 'acceptee' ? '⏳ À valider' : ev.statut === 'engagee' ? '✈ En cours' : ev.statut}
+                    {ev.statut === 'acceptee' ? t('voy_statut_a_valider') : ev.statut === 'engagee' ? t('voy_statut_en_cours') : ev.statut}
                   </div>
                 )}
               </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import BookSpine from './BookSpine';
 import { chunkBooks } from './libraryUtils';
+import { useLang } from '@/lib/LangContext';
 
 const WOOD = 'linear-gradient(180deg, #4C362B 0%, #3B2A23 38%, #33241E 72%, #2A1D18 100%)';
 const GRAIN = [
@@ -9,6 +10,7 @@ const GRAIN = [
 ].join(', ');
 
 export default function WoodenShelf({ books, selectedId, addedBookId, onSelect }) {
+  const { t } = useLang();
   const rows = chunkBooks(books, 5);
   return (
     <div
@@ -54,7 +56,7 @@ export default function WoodenShelf({ books, selectedId, addedBookId, onSelect }
             color: '#3B2A23',
           }}
         >
-          Étagère Bordero
+          {t('cat_shelf_label')}
         </span>
         <span
           style={{
@@ -66,7 +68,7 @@ export default function WoodenShelf({ books, selectedId, addedBookId, onSelect }
             color: 'rgba(59,42,35,0.72)',
           }}
         >
-          {books.length} livre{books.length > 1 ? 's' : ''}
+          {t(books.length > 1 ? 'cat_books_label_plural' : 'cat_books_label', { n: books.length })}
         </span>
       </div>
 
@@ -87,7 +89,7 @@ export default function WoodenShelf({ books, selectedId, addedBookId, onSelect }
                 className="bordero-copy w-full pb-14 text-center text-sm"
                 style={{ color: 'rgba(243,232,210,0.6)', fontStyle: 'italic' }}
               >
-                Votre prochaine lecture prendra place ici.
+                {t('cat_shelf_placeholder')}
               </div>
             ) : row.map((book, index) => (
               <BookSpine

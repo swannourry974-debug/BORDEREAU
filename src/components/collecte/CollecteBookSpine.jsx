@@ -1,5 +1,6 @@
 import React from 'react';
 import { getCollecteStatus } from '@/components/collecte/collecteUtils';
+import { useLang } from '@/lib/LangContext';
 
 const textures = [
   ['#6E1E2E', '#8B3345', '#C7A15A'],
@@ -9,6 +10,7 @@ const textures = [
 ];
 
 export default function CollecteBookSpine({ order, index, height, faded = false }) {
+  const { t } = useLang();
   const [base, light, gold] = textures[index % textures.length];
   const tilt = index % 2 === 0 ? '-0.8deg' : '0.7deg';
 
@@ -29,9 +31,9 @@ export default function CollecteBookSpine({ order, index, height, faded = false 
       }}
     >
       <span style={{ position: 'absolute', left: 9, top: 4, bottom: 4, width: 3, background: `linear-gradient(${gold}, rgba(243,232,210,0.35), ${gold})`, opacity: 0.75 }} />
-      <span className="font-special" style={{ fontSize: 8, letterSpacing: 1.6, textTransform: 'uppercase', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingLeft: 10 }}>{order.livre_titre || 'Livre collecte'}</span>
+      <span className="font-special" style={{ fontSize: 8, letterSpacing: 1.6, textTransform: 'uppercase', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingLeft: 10 }}>{order.livre_titre || t('shr_collecte_livre_defaut')}</span>
       <span style={{ width: 34, height: '68%', borderLeft: `1px solid ${gold}`, borderRight: `1px solid ${gold}`, background: 'linear-gradient(90deg, rgba(243,232,210,0.23), transparent)', flexShrink: 0 }} />
-      <span className="font-fell" style={{ fontSize: 10, fontStyle: 'italic', color: '#D7BB78', flexShrink: 0 }}>{getCollecteStatus(order)}</span>
+      <span className="font-fell" style={{ fontSize: 10, fontStyle: 'italic', color: '#D7BB78', flexShrink: 0 }}>{getCollecteStatus(order, t)}</span>
     </div>
   );
 }

@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 const STATUT_CONFIG = {
-  disponible: { label: 'Disponible', color: 'rgba(26,16,8,0.4)', bg: 'rgba(26,16,8,0.05)' },
-  acceptee:   { label: 'Acceptée',   color: 'var(--statut-transit)',           bg: 'rgba(26,58,92,0.08)' },
-  engagee:    { label: 'En cours',   color: 'var(--statut-attente)',           bg: 'rgba(139,105,20,0.1)' },
-  livree:     { label: 'Livrée ✓',  color: 'var(--statut-valide)',           bg: 'rgba(45,106,45,0.1)' },
+  disponible: { labelKey: 'shr_hist_statut_disponible', color: 'rgba(26,16,8,0.4)', bg: 'rgba(26,16,8,0.05)' },
+  acceptee:   { labelKey: 'shr_hist_statut_acceptee',   color: 'var(--statut-transit)',           bg: 'rgba(26,58,92,0.08)' },
+  engagee:    { labelKey: 'shr_hist_statut_en_cours',   color: 'var(--statut-attente)',           bg: 'rgba(139,105,20,0.1)' },
+  livree:     { labelKey: 'shr_hist_statut_livree',     color: 'var(--statut-valide)',           bg: 'rgba(45,106,45,0.1)' },
 };
 
 function MoyenneEtoiles({ notes }) {
+  const { t } = useLang();
   if (!notes || notes.length === 0) return null;
   const moy = notes.reduce((s, n) => s + n.note_ponctualite, 0) / notes.length;
   const arrondi = Math.round(moy * 10) / 10;
@@ -21,13 +23,14 @@ function MoyenneEtoiles({ notes }) {
         {arrondi.toFixed(1)}
       </span>
       <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 8, color: 'rgba(26,16,8,0.35)', letterSpacing: 1 }}>
-        ({notes.length} avis)
+        {t('shr_hist_avis', { n: notes.length })}
       </span>
     </div>
   );
 }
 
 function MissionCard({ mission, notation }) {
+  const { t, locale } = useLang();
   const [expanded, setExpanded] = useState(false);
   const cfg = STATUT_CONFIG[mission.statut] || STATUT_CONFIG.disponible;
 
@@ -62,7 +65,7 @@ function MissionCard({ mission, notation }) {
                 fontFamily: "'Inter', sans-serif", fontSize: 8, letterSpacing: 1.5,
                 textTransform: 'uppercase', border: `1px solid ${cfg.color}`,
               }}>
-                {cfg.label}
+                {t(cfg.labelKey)}
               </span>
               {mission.ville_destination && (
                 <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 9, color: 'rgba(26,16,8,0.4)', letterSpacing: 1 }}>
@@ -102,10 +105,10 @@ function MissionCard({ mission, notation }) {
           padding: '12px 16px', background: 'rgba(26,16,8,0.02)',
         }}>
           {[
-            ['Type', mission.type],
-            ['Poids', mission.poids],
-            ['Position valise', mission.numero_ordre ? `Livre n°${mission.numero_ordre}` : null],
-            ['Date limite', mission.date_limite ? new Date(mission.date_limite).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' }) : null],
+            [t('shr_hist_type'), mission.type],
+            [t('shr_hist_poids'), mission.poids],
+            [t('shr_hist_position'), mission.numero_ordre ? t('shr_hist_livre_n', { n: mission.numero_ordre }) : null],
+            [t('shr_hist_date_limite'), mission.date_limite ? new Date(mission.date_limite).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'long' }) : null],
           ].filter(([, v]) => v).map(([label, val]) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 7 }}>
               <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 9, letterSpacing: 1, color: 'rgba(26,16,8,0.4)', textTransform: 'uppercase' }}>{label}</span>
@@ -119,6 +122,7 @@ function MissionCard({ mission, notation }) {
 }
 
 export default function HistoriqueVoyageur({ userEmail }) {
+  const { t } = useLang();
   const [missions, setMissions] = useState([]);
   const [notations, setNotations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -137,16 +141,15 @@ export default function HistoriqueVoyageur({ userEmail }) {
   }, [userEmail]);
 
   const livrees = missions.filter(m => m.statut === 'livree');
-  const enCours = missions.filter(m => m.statut !== 'livree');
   const gainsTotal = livrees.reduce((s, m) => s + (m.commission || 0), 0);
   const moyenneNote = notations.length > 0
     ? (notations.reduce((s, n) => s + n.note_ponctualite, 0) / notations.length).toFixed(1)
     : null;
 
   const filtres = [
-    { key: 'tous', label: 'Tous' },
-    { key: 'livree', label: 'Livrés' },
-    { key: 'en_cours', label: 'En cours' },
+    { key: 'tous', labelKey: 'shr_hist_filtre_tous' },
+    { key: 'livree', labelKey: 'shr_hist_filtre_livres' },
+    { key: 'en_cours', labelKey: 'shr_hist_filtre_en_cours' },
   ];
 
   const missionsFiltrees = missions.filter(m => {
@@ -158,26 +161,29 @@ export default function HistoriqueVoyageur({ userEmail }) {
   if (loading) {
     return (
       <div style={{ textAlign: 'center', padding: 24, fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontSize: 13, color: 'rgba(26,16,8,0.4)' }}>
-        Chargement…
+        {t('shr_hist_chargement')}
       </div>
     );
   }
+
+  const stats = [
+    { val: missions.length, labelKey: 'shr_hist_trajets' },
+    { val: `${gainsTotal.toFixed(2)} €`, labelKey: 'shr_hist_gains' },
+    { val: moyenneNote ? `★ ${moyenneNote}` : '—', labelKey: 'shr_hist_reputation' },
+  ];
+  const positifs = notations.filter(n => n.note_ponctualite >= 4).length;
 
   return (
     <div>
       {/* Stats */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 16 }}>
-        {[
-          { val: missions.length, label: 'Trajets' },
-          { val: `${gainsTotal.toFixed(2)} €`, label: 'Gains totaux' },
-          { val: moyenneNote ? `★ ${moyenneNote}` : '—', label: 'Réputation' },
-        ].map(({ val, label }) => (
-          <div key={label} style={{
+        {stats.map(({ val, labelKey }) => (
+          <div key={labelKey} style={{
             textAlign: 'center', padding: '12px 6px',
             background: 'var(--papier)', border: '1px dashed rgba(26,16,8,0.2)',
           }}>
-            <div style={{ fontFamily: 'Playfair Display, serif', fontSize: label === 'Gains totaux' ? 14 : 22, fontWeight: 700, color: 'var(--bordeaux)', lineHeight: 1.2 }}>{val}</div>
-            <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 7.5, letterSpacing: 1.5, textTransform: 'uppercase', color: 'rgba(26,16,8,0.4)', marginTop: 3 }}>{label}</div>
+            <div style={{ fontFamily: 'Playfair Display, serif', fontSize: labelKey === 'shr_hist_gains' ? 14 : 22, fontWeight: 700, color: 'var(--bordeaux)', lineHeight: 1.2 }}>{val}</div>
+            <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 7.5, letterSpacing: 1.5, textTransform: 'uppercase', color: 'rgba(26,16,8,0.4)', marginTop: 3 }}>{t(labelKey)}</div>
           </div>
         ))}
       </div>
@@ -190,11 +196,11 @@ export default function HistoriqueVoyageur({ userEmail }) {
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
           <div>
-            <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--sepia)', marginBottom: 4 }}>Votre réputation</div>
+            <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--sepia)', marginBottom: 4 }}>{t('shr_hist_votre_reputation')}</div>
             <MoyenneEtoiles notes={notations} />
           </div>
           <div style={{ fontFamily: 'Playfair Display, serif', fontStyle: 'italic', fontSize: 12, color: 'rgba(26,16,8,0.45)', textAlign: 'right' }}>
-            {notations.filter(n => n.note_ponctualite >= 4).length} avis positifs
+            {t(positifs > 1 ? 'shr_hist_avis_positifs' : 'shr_hist_avis_positif', { n: positifs })}
           </div>
         </div>
       )}
@@ -214,7 +220,7 @@ export default function HistoriqueVoyageur({ userEmail }) {
               transition: 'all 0.15s',
             }}
           >
-            {f.label}
+            {t(f.labelKey)}
           </button>
         ))}
       </div>
@@ -225,9 +231,9 @@ export default function HistoriqueVoyageur({ userEmail }) {
           background: 'var(--papier)', border: '1.5px dashed rgba(26,16,8,0.18)',
         }}>
           <div style={{ fontSize: 32, marginBottom: 10 }}>✈️</div>
-          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 14, fontWeight: 700, marginBottom: 6 }}>Aucune mission</div>
+          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 14, fontWeight: 700, marginBottom: 6 }}>{t('shr_hist_aucune_mission')}</div>
           <div style={{ fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontSize: 12, color: 'rgba(26,16,8,0.45)' }}>
-            Vos missions de transport apparaîtront ici
+            {t('shr_hist_aucune_desc')}
           </div>
         </div>
       ) : (

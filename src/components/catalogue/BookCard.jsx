@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import BookSavingsBadge from '@/components/catalogue/BookSavingsBadge';
 import PriceBreakdownLine from '@/components/catalogue/PriceBreakdownLine';
+import { useLang } from '@/lib/LangContext';
 
 const COVER_COLORS = [
   'bg-gradient-to-br from-bordeaux to-bordeaux-dark',
@@ -11,6 +12,7 @@ const COVER_COLORS = [
 ];
 
 export default function BookCard({ book, index, onClick, destination = undefined, deliveryPrice = 0, showSavings = false }) {
+  const { t } = useLang();
   const coverClass = COVER_COLORS[index % COVER_COLORS.length];
 
   return (
@@ -49,7 +51,7 @@ export default function BookCard({ book, index, onClick, destination = undefined
         </div>
         {(book.isbn || book.pages) && (
           <div className="font-ui mt-1 text-[9px] uppercase tracking-[1px]" style={{ color: 'var(--encre-douce)' }}>
-            {book.isbn ? `ISBN ${book.isbn}` : ''}{book.isbn && book.pages ? ' · ' : ''}{book.pages ? `${book.pages} pages` : ''}
+            {book.isbn ? `ISBN ${book.isbn}` : ''}{book.isbn && book.pages ? ' · ' : ''}{book.pages ? t('cat_pages_count', { n: book.pages }) : ''}
           </div>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-2">

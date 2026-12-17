@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import EtiquetteBorderoModal from '@/components/etagere/EtiquetteBorderoModal';
 import ScanConsole, { PAPER, EYEBROW, ScanStamp, ScanInfoRow, statutCommande, matchCommande } from '@/components/scan/ScanKit';
+import { useLang } from '@/lib/LangContext';
 
 export default function PanelScanner() {
+  const { t, locale } = useLang();
   const [commande, setCommande] = useState(null);
   const [actionDone, setActionDone] = useState(null);
   const [error, setError] = useState('');
@@ -39,7 +41,7 @@ export default function PanelScanner() {
       if (value.startsWith('BORDERO-SECURE:')) {
         const res = await base44.functions.invoke('validerRetraitBordero', { token: value });
         if (!res.data?.valide) {
-          setError(res.data?.raison || 'Échec d’authentification de sécurité Bordero : incohérence entre le visuel de commande et le code de validation.');
+          setError(res.data?.raison || t('rel_scan_error_security_fallback'));
           setLoading(false);
           return;
         }
@@ -53,13 +55,13 @@ export default function PanelScanner() {
       const found = (rows || []).find((item) => matchCommande(item, value, { fields: ['stripe_session_id', 'code_secret'] }));
 
       if (!found) {
-        setError('Colis introuvable. Scannez le QR sécurisé Bordero, le code colis ou l’ISBN du livre.');
+        setError(t('rel_scan_not_found'));
       } else {
         setCommande(found);
-        setNotice('Recherche comptoir en lecture seule. La réception et la remise se valident uniquement par le QR sécurisé du voyageur ou du lecteur.');
+        setNotice(t('rel_scan_counter_readonly'));
       }
     } catch {
-      setError('Erreur lors de la lecture du colis.');
+      setError(t('rel_scan_read_error'));
     }
     setLoading(false);
   };
@@ -72,25 +74,25 @@ export default function PanelScanner() {
         : null
     : null;
 
-  const statut = commande ? statutCommande(commande.statut) : null;
+  const statut = commande ? statutCommande(commande.statut, t) : null;
 
   const chips = useMemo(() => ([
-    { label: 'Stock relais', value: relais?.stock_actuel ?? '—' },
-    { label: 'Relais', value: relais?.nom || '—' },
-    { label: 'Ville', value: relais?.ville || '—' },
-  ]), [relais]);
+    { label: t('rel_scan_chip_stock'), value: relais?.stock_actuel ?? '—' },
+    { label: t('rel_scan_chip_relay'), value: relais?.nom || '—' },
+    { label: t('rel_scan_chip_city'), value: relais?.ville || '—' },
+  ]), [relais, t]);
 
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <ScanConsole
-        eyebrow="Point relais · Comptoir"
-        title="Scanner un colis"
-        subtitle="Réception du voyageur et remise au lecteur se valident par le QR sécurisé, jamais par une donnée personnelle."
+        eyebrow={t('rel_scan_console_eyebrow')}
+        title={t('rel_scan_console_title')}
+        subtitle={t('rel_scan_console_subtitle')}
         chips={chips}
-        scannerEyebrow="Bordero · Relais"
-        scannerTitle="Scanner un bordero"
-        scannerHint="Pointez la caméra vers le QR sécurisé du voyageur ou du lecteur, ou vers le code colis."
-        placeholder="QR sécurisé, code colis, ISBN…"
+        scannerEyebrow={t('rel_scan_modal_eyebrow')}
+        scannerTitle={t('rel_scan_modal_title')}
+        scannerHint={t('rel_scan_modal_hint')}
+        placeholder={t('rel_scan_placeholder')}
         loading={loading}
         error={error}
         notice={notice}
@@ -98,27 +100,27 @@ export default function PanelScanner() {
         onLookup={handleLookup}
         onReset={reset}
         guide={[
-          { step: '01', text: 'Le voyageur présente le QR sécurisé de son application : le dépôt est validé automatiquement.' },
-          { step: '02', text: 'Le colis est rangé et repéré par son code colis imprimé sur l’étiquette A6.' },
-          { step: '03', text: 'À la remise, le lecteur présente son QR sécurisé et son code à 3 chiffres.' },
-          { step: '04', text: 'En cas de doute, recherchez le code colis : le visuel officiel confirme le bon livre.' },
+          { step: '01', text: t('rel_scan_guide1') },
+          { step: '02', text: t('rel_scan_guide2') },
+          { step: '03', text: t('rel_scan_guide3') },
+          { step: '04', text: t('rel_scan_guide4') },
         ]}
       >
         {commande && (
           <section style={{ ...PAPER, padding: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
               <div style={{ minWidth: 0 }}>
-                <div style={EYEBROW}>{actionDone ? 'Mouvement enregistré' : 'Colis identifié'}</div>
+                <div style={EYEBROW}>{actionDone ? t('rel_scan_movement_saved') : t('rel_scan_parcel_identified')}</div>
                 <div className="bordero-title" style={{ fontSize: 19, lineHeight: 1.2, marginTop: 4 }}>
-                  {commande.livre_titre || 'Livre Bordero'}
+                  {commande.livre_titre || t('rel_scan_book_fallback')}
                 </div>
                 <div className="bordero-copy" style={{ fontSize: 13, fontStyle: 'italic' }}>
-                  {commande.livre_auteur || 'Auteur non renseigné'}
+                  {commande.livre_auteur || t('rel_scan_author_missing')}
                 </div>
               </div>
               {actionDone ? (
                 <ScanStamp tone={actionDone === 'depot' ? 'var(--statut-transit)' : 'var(--statut-valide)'}>
-                  {actionDone === 'depot' ? 'Reçu au relais' : 'Remis'}
+                  {actionDone === 'depot' ? t('rel_scan_received_relay') : t('rel_scan_handed_over')}
                 </ScanStamp>
               ) : (
                 <ScanStamp tone={statut.tone}>{statut.label}</ScanStamp>
@@ -128,38 +130,38 @@ export default function PanelScanner() {
             {commande.visuel_bordero_url && (
               <img
                 src={commande.visuel_bordero_url}
-                alt={`Visuel sécurisé Bordero ${commande.visuel_bordero_serie || ''}`}
+                alt={t('rel_scan_alt_visual', { serie: commande.visuel_bordero_serie || '' })}
                 style={{ width: '100%', marginTop: 12, border: '1.5px solid var(--encre)' }}
               />
             )}
 
             <div style={{ marginTop: 12 }}>
-              <ScanInfoRow label="Code colis" value={commande.visuel_bordero_code || commande.visuel_bordero_serie} mono strong />
-              <ScanInfoRow label="Série · format" value={[commande.visuel_bordero_serie, commande.format_livre_bordero].filter(Boolean).join(' · ')} mono />
-              <ScanInfoRow label="Destination" value={commande.point_relais_nom || commande.zone_nom} />
-              <ScanInfoRow label="Mode" value={commande.mode_livraison === 'express' ? 'Express' : 'Collectif'} />
-              <ScanInfoRow label="Entrée relais" value={commande.date_arrivee_relais ? new Date(commande.date_arrivee_relais).toLocaleDateString('fr-FR') : '—'} />
-              <ScanInfoRow label="Retrait" value={commande.date_retrait ? new Date(commande.date_retrait).toLocaleDateString('fr-FR') : '—'} />
+              <ScanInfoRow label={t('rel_scan_package_code')} value={commande.visuel_bordero_code || commande.visuel_bordero_serie} mono strong />
+              <ScanInfoRow label={t('rel_scan_series_format')} value={[commande.visuel_bordero_serie, commande.format_livre_bordero].filter(Boolean).join(' · ')} mono />
+              <ScanInfoRow label={t('rel_scan_destination')} value={commande.point_relais_nom || commande.zone_nom} />
+              <ScanInfoRow label={t('rel_scan_mode')} value={commande.mode_livraison === 'express' ? t('rel_scan_mode_express') : t('rel_scan_mode_collective')} />
+              <ScanInfoRow label={t('rel_scan_relay_entry')} value={commande.date_arrivee_relais ? new Date(commande.date_arrivee_relais).toLocaleDateString(locale) : '—'} />
+              <ScanInfoRow label={t('rel_scan_pickup')} value={commande.date_retrait ? new Date(commande.date_retrait).toLocaleDateString(locale) : '—'} />
             </div>
 
             {!actionDone && actionType === 'depot' && (
               <div className="bordero-note" data-tone="transit" style={{ marginTop: 12 }}>
-                Réception verrouillée : scannez le QR sécurisé présenté par le voyageur pour valider le visuel, la taille S/M/L et le hash de sécurité.
+                {t('rel_scan_locked_deposit')}
               </div>
             )}
             {!actionDone && actionType === 'retrait' && (
               <div className="bordero-note" data-tone="valide" style={{ marginTop: 12 }}>
-                Remise verrouillée : scannez le QR sécurisé de l’étagère du lecteur pour valider le visuel officiel, la taille physique et le hash de sécurité.
+                {t('rel_scan_locked_pickup')}
               </div>
             )}
             {!actionDone && !actionType && (
               <div className="bordero-note" style={{ marginTop: 12 }}>
-                Aucune action de comptoir pour ce statut. Le colis n’est ni en transit, ni au relais.
+                {t('rel_scan_no_counter_action')}
               </div>
             )}
             {actionDone && (
               <div className="bordero-note" data-tone="valide" style={{ marginTop: 12 }}>
-                {commande.recu_horodate || (actionDone === 'depot' ? 'Le livre est enregistré dans votre stock.' : 'Le lecteur a récupéré son livre.')}
+                {commande.recu_horodate || (actionDone === 'depot' ? t('rel_scan_deposit_saved') : t('rel_scan_pickup_done'))}
               </div>
             )}
 
@@ -170,7 +172,7 @@ export default function PanelScanner() {
                 className="bordero-action-secondary"
                 style={{ padding: '11px 16px', fontSize: 10 }}
               >
-                Imprimer l’étiquette du colis
+                {t('rel_scan_print_label')}
               </button>
             </div>
           </section>

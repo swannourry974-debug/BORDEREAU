@@ -1,5 +1,6 @@
 import React from 'react';
 import { ZONES } from '@/lib/tarifsConfig';
+import { useLang } from '@/lib/LangContext';
 
 const chip = {
   minHeight: 44,
@@ -13,6 +14,7 @@ const chip = {
 };
 
 export default function FiltreVille({ filtre, onFiltre, missions }) {
+  const { t } = useLang();
   // Extraire les villes uniques des missions disponibles
   const villes = [...new Set(missions.map(m => m.ville))].filter(Boolean);
   const zones = Object.values(ZONES);
@@ -32,7 +34,7 @@ export default function FiltreVille({ filtre, onFiltre, missions }) {
             border: `1px solid ${!filtre ? '#6E1E2E' : 'var(--bordero-line)'}`,
           }}
         >
-          Tout
+          {t('filtre_tout')}
         </button>
         {zones.map(z => {
           const count = missions.filter(m => m.zone_id === z.id).length;

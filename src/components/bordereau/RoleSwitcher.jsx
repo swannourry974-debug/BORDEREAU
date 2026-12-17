@@ -5,8 +5,8 @@ import { TEST_MODE_OPEN_ALL_PROFILES } from '@/lib/testMode';
 const roles = [
   { id: 'lecteur', icon: '📖', label_key: 'role_lecteur', desc_key: 'role_switch_lecteur_desc' },
   { id: 'voyageur', icon: '✈️', label_key: 'role_voyageur', desc_key: 'role_switch_voyageur_desc' },
-  { id: 'relais', icon: '📦', label: 'Point relais', desc: 'Tester le stock, le scanner et les profils lecteurs' },
-  { id: 'admin', icon: '⌘', label: 'Admin', desc: 'Accéder au tableau de bord' },
+  { id: 'relais', icon: '📦', label_key: 'role_switch_relais_label', desc_key: 'role_switch_relais_desc' },
+  { id: 'admin', icon: '⌘', label_key: 'role_switch_admin_label', desc_key: 'role_switch_admin_desc' },
 ];
 
 export default function RoleSwitcher({ open, currentRole, onSwitch }) {
@@ -42,8 +42,8 @@ export default function RoleSwitcher({ open, currentRole, onSwitch }) {
         >
           <span style={{ fontSize: 20, width: 28, textAlign: 'center' }}>{r.icon}</span>
           <div>
-            <div style={{ fontSize: 13, letterSpacing: 1 }}>{r.label || t(r.label_key)}</div>
-            <div style={{ fontSize: 10, color: 'rgba(26,16,8,0.5)', fontStyle: 'italic' }}>{r.desc || t(r.desc_key)}</div>
+            <div style={{ fontSize: 13, letterSpacing: 1 }}>{t(r.label_key)}</div>
+            <div style={{ fontSize: 10, color: 'rgba(26,16,8,0.5)', fontStyle: 'italic' }}>{t(r.desc_key)}</div>
           </div>
         </div>
       ))}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import { useLang } from '@/lib/LangContext';
 
 function EtoilesInput({ value, onChange, label }) {
   const [hover, setHover] = useState(0);
@@ -37,6 +38,7 @@ function EtoilesInput({ value, onChange, label }) {
 }
 
 export default function NotationVoyageur({ commande, onDone = undefined }) {
+  const { t } = useLang();
   const [notePonctualite, setNotePonctualite] = useState(0);
   const [noteSoin, setNoteSoin] = useState(0);
   const [commentaire, setCommentaire] = useState('');
@@ -61,7 +63,7 @@ export default function NotationVoyageur({ commande, onDone = undefined }) {
 
   const handleSubmit = async () => {
     if (!notePonctualite) {
-      toast.error('Veuillez attribuer au moins une note de ponctualité.');
+      toast.error(t('lec_nv_erreur_note'));
       return;
     }
     setLoading(true);
@@ -77,11 +79,11 @@ export default function NotationVoyageur({ commande, onDone = undefined }) {
         commentaire: commentaire.trim() || null,
         livre_titre: commande.livre_titre,
       });
-      toast.success('Merci pour votre avis !');
+      toast.success(t('lec_nv_merci'));
       setDejaNote(true);
       onDone?.();
     } catch {
-      toast.error('Erreur lors de l\'envoi. Réessayez.');
+      toast.error(t('lec_nv_erreur_envoi'));
     } finally {
       setLoading(false);
     }
@@ -95,16 +97,16 @@ export default function NotationVoyageur({ commande, onDone = undefined }) {
         padding: '14px 16px',
       }}>
         <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: '#2d6a2d', marginBottom: 8 }}>
-          ✓ Avis déposé
+          {t('lec_nv_avis_depose')}
         </div>
         <div style={{ display: 'flex', gap: 16 }}>
           <div>
-            <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 1, color: 'rgba(26,16,8,0.4)', textTransform: 'uppercase', marginBottom: 3 }}>Ponctualité</div>
+            <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 1, color: 'rgba(26,16,8,0.4)', textTransform: 'uppercase', marginBottom: 3 }}>{t('lec_nv_ponctualite')}</div>
             <div style={{ color: '#8B6914', fontSize: 16, letterSpacing: 2 }}>{'★'.repeat(noteExistante.note_ponctualite)}{'☆'.repeat(5 - noteExistante.note_ponctualite)}</div>
           </div>
           {noteExistante.note_soin > 0 && (
             <div>
-              <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 1, color: 'rgba(26,16,8,0.4)', textTransform: 'uppercase', marginBottom: 3 }}>Soin du livre</div>
+              <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 1, color: 'rgba(26,16,8,0.4)', textTransform: 'uppercase', marginBottom: 3 }}>{t('lec_nv_soin')}</div>
               <div style={{ color: '#8B6914', fontSize: 16, letterSpacing: 2 }}>{'★'.repeat(noteExistante.note_soin)}{'☆'.repeat(5 - noteExistante.note_soin)}</div>
             </div>
           )}
@@ -127,20 +129,20 @@ export default function NotationVoyageur({ commande, onDone = undefined }) {
       padding: '16px 16px 12px',
     }}>
       <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--sepia)', marginBottom: 14 }}>
-        ✦ Évaluer votre voyageur
+        {t('lec_nv_evaluer')}
       </div>
 
-      <EtoilesInput value={notePonctualite} onChange={setNotePonctualite} label="Ponctualité *" />
-      <EtoilesInput value={noteSoin} onChange={setNoteSoin} label="Soin apporté au livre" />
+      <EtoilesInput value={notePonctualite} onChange={setNotePonctualite} label={t('lec_nv_ponctualite_req')} />
+      <EtoilesInput value={noteSoin} onChange={setNoteSoin} label={t('lec_nv_soin_label')} />
 
       <div style={{ marginBottom: 14 }}>
         <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 6 }}>
-          Commentaire (optionnel)
+          {t('lec_nv_commentaire')}
         </div>
         <textarea
           value={commentaire}
           onChange={e => setCommentaire(e.target.value)}
-          placeholder="Ex : Livraison rapide, livre en parfait état…"
+          placeholder={t('lec_nv_placeholder')}
           rows={2}
           style={{
             width: '100%', padding: '9px 12px', resize: 'vertical',
@@ -162,7 +164,7 @@ export default function NotationVoyageur({ commande, onDone = undefined }) {
           transition: 'all 0.15s',
         }}
       >
-        {loading ? '⟳ Envoi…' : '✦ Déposer mon avis'}
+        {loading ? t('lec_nv_envoi') : t('lec_nv_deposer')}
       </button>
     </div>
   );

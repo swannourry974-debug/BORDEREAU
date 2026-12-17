@@ -1,48 +1,50 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 const PROFILS = [
   {
     id: 'admin',
-    label: 'Administrateur',
+    labelKey: 'adm_test_profile_admin',
     icon: '🔑',
     color: '#800020',
     role: 'admin',
-    desc: 'Accès complet au dashboard admin, gestion des zones, validations.',
+    descKey: 'adm_test_profile_admin_desc',
     defaultEmail: 'test.admin@bordero.app',
   },
   {
     id: 'lecteur',
-    label: 'Lecteur',
+    labelKey: 'adm_test_profile_reader',
     icon: '📖',
     color: '#1a3a5c',
     role: 'lecteur',
-    desc: 'Recherche de livres, commandes, suivi de livraison, étagère.',
+    descKey: 'adm_test_profile_reader_desc',
     defaultEmail: 'test.lecteur@bordero.app',
   },
   {
     id: 'voyageur',
-    label: 'Voyageur',
+    labelKey: 'adm_test_profile_traveler',
     icon: '✈️',
     color: '#8B6914',
     role: 'voyageur',
-    desc: 'Tableau de bord voyageur, missions, wallet, déclaration de vol.',
+    descKey: 'adm_test_profile_traveler_desc',
     defaultEmail: 'test.voyageur@bordero.app',
-    extra: 'Le bouton de liaison crée automatiquement son wallet et un vol de test.',
+    extraKey: 'adm_test_profile_traveler_extra',
   },
   {
     id: 'relais',
-    label: 'Point Relais',
+    labelKey: 'adm_test_profile_relay',
     icon: '🏪',
     color: '#2d6a2d',
     role: 'relais',
-    desc: 'Tableau de bord relais, gestion du stock, scanner de colis.',
+    descKey: 'adm_test_profile_relay_desc',
     defaultEmail: 'test.relais@bordero.app',
-    extra: 'Le bouton de liaison crée automatiquement le Point Relais validé.',
+    extraKey: 'adm_test_profile_relay_extra',
   },
 ];
 
 export default function ComptesTest() {
+  const { t } = useLang();
   const [emails, setEmails] = useState(
     Object.fromEntries(PROFILS.map(p => [p.id, p.defaultEmail]))
   );
@@ -56,9 +58,9 @@ export default function ComptesTest() {
     setStatuts(s => ({ ...s, [profil.id]: null }));
     try {
       await base44.users.inviteUser(email, profil.role === 'admin' ? 'admin' : 'user');
-      setStatuts(s => ({ ...s, [profil.id]: { ok: true, msg: `Invitation envoyée à ${email}` } }));
+      setStatuts(s => ({ ...s, [profil.id]: { ok: true, msg: t('adm_test_invite_sent', { email }) } }));
     } catch (e) {
-      setStatuts(s => ({ ...s, [profil.id]: { ok: false, msg: e?.message || 'Erreur lors de l\'invitation' } }));
+      setStatuts(s => ({ ...s, [profil.id]: { ok: false, msg: e?.message || t('adm_test_invite_error') } }));
     }
     setLoading(l => ({ ...l, [profil.id]: false }));
   };
@@ -73,7 +75,7 @@ export default function ComptesTest() {
       const users = await base44.entities.User.filter({ email });
       const user = users[0];
       if (!user) {
-        setStatuts(s => ({ ...s, [profil.id]: { ok: false, msg: 'Compte introuvable : ouvrez d’abord le lien d’invitation.' } }));
+        setStatuts(s => ({ ...s, [profil.id]: { ok: false, msg: t('adm_test_account_missing') } }));
         setLoading(l => ({ ...l, [loadingKey]: false }));
         return;
       }
@@ -107,9 +109,9 @@ export default function ComptesTest() {
       }
 
       await base44.entities.User.update(user.id, updates);
-      setStatuts(s => ({ ...s, [profil.id]: { ok: true, msg: `${email} est lié au rôle ${profil.label}` } }));
+      setStatuts(s => ({ ...s, [profil.id]: { ok: true, msg: t('adm_test_linked', { email, role: t(profil.labelKey) }) } }));
     } catch (e) {
-      setStatuts(s => ({ ...s, [profil.id]: { ok: false, msg: e?.message || 'Impossible de lier ce compte.' } }));
+      setStatuts(s => ({ ...s, [profil.id]: { ok: false, msg: e?.message || t('adm_test_link_error') } }));
     }
     setLoading(l => ({ ...l, [loadingKey]: false }));
   };
@@ -136,10 +138,10 @@ export default function ComptesTest() {
         <span style={{ fontSize: 20 }}>ℹ️</span>
         <div>
           <div className="font-special" style={{ fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--bordeaux)', marginBottom: 4 }}>
-            Comment tester
+            {t('adm_test_how_title')}
           </div>
           <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 12, color: 'hsl(var(--muted-foreground))', lineHeight: 1.7 }}>
-            Invitez les comptes ci-dessous, puis ouvrez chaque lien d'invitation dans un <strong>profil de navigateur différent</strong> (ou en navigation privée) pour simuler plusieurs utilisateurs simultanément.
+            {t('adm_test_how_before')} <strong>{t('adm_test_how_strong')}</strong> {t('adm_test_how_after')}
           </div>
         </div>
       </div>
@@ -158,24 +160,24 @@ export default function ComptesTest() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                 <span style={{ fontSize: 26 }}>{profil.icon}</span>
                 <div>
-                  <div className="font-playfair" style={{ fontWeight: 700, fontSize: 15, color: profil.color }}>{profil.label}</div>
+                  <div className="font-playfair" style={{ fontWeight: 700, fontSize: 15, color: profil.color }}>{t(profil.labelKey)}</div>
                   <div className="font-special" style={{ fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>
-                    rôle : {profil.role}
+                    {t('adm_test_role_label', { role: profil.role })}
                   </div>
                 </div>
               </div>
 
               <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 12, color: 'hsl(var(--muted-foreground))', marginBottom: 12, lineHeight: 1.6 }}>
-                {profil.desc}
+                {t(profil.descKey)}
               </div>
 
-              {profil.extra && (
+              {profil.extraKey && (
                 <div style={{
                   fontSize: 10, padding: '6px 10px', marginBottom: 12,
                   background: `${profil.color}10`, border: `1px dashed ${profil.color}`,
                   color: profil.color, fontFamily: 'IM Fell English, serif', fontStyle: 'italic', lineHeight: 1.5,
                 }}>
-                  ⚙️ {profil.extra}
+                  ⚙️ {t(profil.extraKey)}
                 </div>
               )}
 
@@ -183,7 +185,7 @@ export default function ComptesTest() {
                 type="email"
                 value={emails[profil.id]}
                 onChange={e => setEmails(em => ({ ...em, [profil.id]: e.target.value }))}
-                placeholder="email@exemple.com"
+                placeholder={t('adm_test_email_placeholder')}
                 style={{
                   width: '100%', padding: '8px 10px', marginBottom: 10,
                   border: '1.5px solid hsl(var(--border))',
@@ -206,7 +208,7 @@ export default function ComptesTest() {
                   marginBottom: 8,
                 }}
               >
-                {isLoading ? 'Envoi…' : `✉️ Inviter le ${profil.label}`}
+                {isLoading ? t('adm_sending') : t('adm_test_invite_btn', { role: t(profil.labelKey) })}
               </button>
 
               <button
@@ -221,7 +223,7 @@ export default function ComptesTest() {
                   transition: 'opacity 0.2s',
                 }}
               >
-                {isLinking ? 'Liaison…' : '🔗 Lier à l’application'}
+                {isLinking ? t('adm_test_linking') : t('adm_test_link_btn')}
               </button>
 
               {statut && (
@@ -254,7 +256,7 @@ export default function ComptesTest() {
             marginRight: 10,
           }}
         >
-          ✉️ Inviter les 4 comptes d'un coup
+          {t('adm_test_invite_all')}
         </button>
         <button
           onClick={lierTous}
@@ -267,7 +269,7 @@ export default function ComptesTest() {
             boxShadow: '3px 3px 0 var(--cta-orange-dark)',
           }}
         >
-          🔗 Lier les 4 comptes
+          {t('adm_test_link_all')}
         </button>
       </div>
     </div>

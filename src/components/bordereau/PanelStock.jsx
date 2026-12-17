@@ -4,6 +4,7 @@ import ScanResult from '../relais/ScanResult';
 import ProfilsTableau from '../relais/ProfilsTableau';
 import TableauDeBordRelais from '../relais/TableauDeBordRelais';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 const MOCK_STOCK = [
   { ref: 'BDX-1042', livre: 'Les Misérables', auteur: 'Victor Hugo', type: 'retrait', utilisateur: 'Marie L.', emplacement: 'Étagère A3' },
@@ -19,6 +20,7 @@ const MOCK_BOOKS = [
 ];
 
 export default function PanelStock() {
+  const { t } = useLang();
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState(null);
   const [view, setView] = useState('tableau'); // 'tableau', 'colis' ou 'livres'
@@ -57,23 +59,23 @@ export default function PanelStock() {
       }}>
         <span style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 60, opacity: 0.1 }}>⬡</span>
         <div style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', opacity: 0.7, marginBottom: 6, fontFamily: 'Special Elite, monospace' }}>
-          Tableau de bord · Relais
+          {t('rel_stock_eyebrow')}
         </div>
         <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>
-          Gestion du stock
+          {t('rel_stock_title')}
         </div>
         <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, opacity: 0.75, marginTop: 6 }}>
-          {MOCK_STOCK.length} colis en attente · Commission en cours
+          {t('rel_stock_proto_summary', { n: MOCK_STOCK.length })}
         </div>
       </div>
 
       {/* Toggle View */}
       <div style={{ display: 'flex', gap: 6, marginBottom: 20, flexWrap: 'wrap' }}>
         {[
-          { key: 'tableau', label: 'Tableau du jour', emoji: '📋' },
-          { key: 'colis',   label: 'Scanner',         emoji: '⬡' },
-          { key: 'livres',  label: 'En transit',      emoji: '📚' },
-        ].map(({ key, label, emoji }) => (
+          { key: 'tableau', labelKey: 'rel_stock_proto_view_board', emoji: '📋' },
+          { key: 'colis',   labelKey: 'rel_stock_proto_view_scan',  emoji: '⬡' },
+          { key: 'livres',  labelKey: 'rel_stock_proto_view_transit', emoji: '📚' },
+        ].map(({ key, labelKey, emoji }) => (
           <button
             key={key}
             onClick={() => setView(key)}
@@ -88,7 +90,7 @@ export default function PanelStock() {
             }}
           >
             <span style={{ fontSize: 16 }}>{emoji}</span>
-            {label}
+            {t(labelKey)}
           </button>
         ))}
       </div>
@@ -113,7 +115,7 @@ export default function PanelStock() {
           }}
         >
           <span style={{ fontSize: 18 }}>⬡</span>
-          Scanner un bordero
+          {t('rel_scan_modal_title')}
         </button>
         </>
       )}
@@ -132,7 +134,7 @@ export default function PanelStock() {
               transition: 'all 0.15s'
             }}
           >
-            Tous
+            {t('rel_stock_proto_all')}
           </button>
           <button
             onClick={() => setSelectedStatus('en_arrivage')}
@@ -146,7 +148,7 @@ export default function PanelStock() {
               transition: 'all 0.15s'
             }}
           >
-            Arrivage
+            {t('rel_stock_proto_arrival')}
           </button>
           <button
             onClick={() => setSelectedStatus('en_attente')}
@@ -160,7 +162,7 @@ export default function PanelStock() {
               transition: 'all 0.15s'
             }}
           >
-            Attente
+            {t('rel_stock_proto_waiting')}
           </button>
           <button
             onClick={() => setSelectedStatus('distribuer')}
@@ -174,7 +176,7 @@ export default function PanelStock() {
               transition: 'all 0.15s'
             }}
           >
-            À distribuer
+            {t('rel_stock_proto_distribute')}
           </button>
         </div>
       )}
@@ -182,7 +184,7 @@ export default function PanelStock() {
       {view === 'colis' && (
         <>
         <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--bordeaux)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-          Colis en dépôt
+          {t('rel_stock_proto_deposits')}
           <span style={{ flex: 1, height: 1, background: 'repeating-linear-gradient(90deg, var(--bordeaux) 0, var(--bordeaux) 4px, transparent 4px, transparent 8px)' }} />
         </div>
 
@@ -210,7 +212,7 @@ export default function PanelStock() {
                 color: item.type === 'depot' ? '#800020' : '#2d5a27',
                 fontFamily: 'Special Elite, monospace'
               }}>
-                {item.type === 'depot' ? 'À ranger' : 'À remettre'}
+                {item.type === 'depot' ? t('rel_stock_proto_store') : t('rel_stock_proto_handover')}
               </div>
               {item.emplacement && (
                 <div style={{ fontSize: 9, marginTop: 4, color: 'hsl(var(--muted-foreground))', fontFamily: 'Special Elite, monospace' }}>{item.emplacement}</div>
@@ -225,7 +227,7 @@ export default function PanelStock() {
       {view === 'livres' && (
         <div>
           <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--bordeaux)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-            Livres en transit
+            {t('rel_stock_proto_transit_title')}
             <span style={{ flex: 1, height: 1, background: 'repeating-linear-gradient(90deg, var(--bordeaux) 0, var(--bordeaux) 4px, transparent 4px, transparent 8px)' }} />
           </div>
           {filteredBooks.map((book) => (
@@ -252,7 +254,7 @@ export default function PanelStock() {
                 fontFamily: 'Special Elite, monospace',
                 background: book.statut === 'en_arrivage' ? '#FFE5E5' : book.statut === 'en_attente' ? '#FFF9E5' : '#E5F5FF'
               }}>
-                {book.statut === 'en_arrivage' ? '🚚 Arrivage' : book.statut === 'en_attente' ? '⏳ Attente' : '📦 À distribuer'}
+                {book.statut === 'en_arrivage' ? t('rel_stock_proto_status_arrival') : book.statut === 'en_attente' ? t('rel_stock_proto_status_waiting') : t('rel_stock_proto_status_distribute')}
               </div>
             </div>
           ))}

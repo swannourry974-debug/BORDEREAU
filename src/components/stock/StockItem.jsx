@@ -1,7 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { useLang } from '@/lib/LangContext';
 
 export default function StockItem({ item, index }) {
+  const { t } = useLang();
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -15,7 +17,7 @@ export default function StockItem({ item, index }) {
         <div className="text-[10px] text-foreground/50">{item.depositor}</div>
       </div>
       <div className="text-[8px] tracking-[1.5px] uppercase px-[7px] py-[2px] border border-sepia text-sepia flex-shrink-0">
-        EN ATTENTE
+        {t('rel_stock_item_pending')}
       </div>
     </motion.div>
   );

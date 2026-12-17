@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 export default function AdminStats() {
+  const { t } = useLang();
   const [commandes, setCommandes] = useState([]);
   const [zones, setZones] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -26,24 +28,24 @@ export default function AdminStats() {
   };
 
   const statCards = [
-    { label: 'Commandes totales', value: stats.total, icon: '📦', color: '#1a3a5c' },
-    { label: 'En transit', value: stats.enTransit, icon: '✈️', color: '#8B6914' },
-    { label: 'Livrées', value: stats.livrees, icon: '✅', color: '#2d6a2d' },
-    { label: 'Litiges', value: stats.litiges, icon: '⚠️', color: 'var(--bordeaux)' },
-    { label: 'Revenus collectés', value: `${stats.revenuEstime.toFixed(2)} €`, icon: '💶', color: '#2d6a2d' },
-    { label: 'Zones actives', value: zones.filter(z => z.actif).length, icon: '🌍', color: '#1a3a5c' },
+    { label: t('adm_stats_total_orders'), value: stats.total, icon: '📦', color: '#1a3a5c' },
+    { label: t('adm_col_transit'), value: stats.enTransit, icon: '✈️', color: '#8B6914' },
+    { label: t('adm_logistics_delivered'), value: stats.livrees, icon: '✅', color: '#2d6a2d' },
+    { label: t('adm_report_disputes'), value: stats.litiges, icon: '⚠️', color: 'var(--bordeaux)' },
+    { label: t('adm_stats_revenue'), value: `${stats.revenuEstime.toFixed(2)} €`, icon: '💶', color: '#2d6a2d' },
+    { label: t('adm_stats_active_zones'), value: zones.filter(z => z.actif).length, icon: '🌍', color: '#1a3a5c' },
   ];
 
   if (loading) return (
     <div style={{ textAlign: 'center', padding: 40, color: 'hsl(var(--muted-foreground))', fontStyle: 'italic' }}>
-      Chargement des statistiques...
+      {t('adm_stats_loading')}
     </div>
   );
 
   return (
     <div>
       <div className="font-special" style={{ fontSize: 13, letterSpacing: 3, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 20 }}>
-        Vue d'ensemble
+        {t('adm_stats_overview')}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16, marginBottom: 32 }}>
@@ -63,11 +65,11 @@ export default function AdminStats() {
 
       {/* Dernières commandes */}
       <div className="font-special" style={{ fontSize: 13, letterSpacing: 3, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 12 }}>
-        Dernières commandes
+        {t('adm_stats_latest_orders')}
       </div>
       {commandes.length === 0 ? (
         <div className="font-fell" style={{ fontStyle: 'italic', color: 'hsl(var(--muted-foreground))', textAlign: 'center', padding: 32 }}>
-          Aucune commande pour le moment.
+          {t('adm_stats_no_orders')}
         </div>
       ) : (
         <div style={{ border: '1.5px solid hsl(var(--border))', background: 'hsl(var(--card))' }}>

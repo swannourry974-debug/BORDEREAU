@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 export default function ConfirmationBordero({ commandeId, bookTitle, onClose }) {
+  const { t } = useLang();
   const [token, setToken] = useState(commandeId);
 
   useEffect(() => {
@@ -20,13 +22,13 @@ export default function ConfirmationBordero({ commandeId, bookTitle, onClose }) 
       animation: 'fadeSlideIn 0.4s ease both',
     }}>
       <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'rgba(26,16,8,0.45)', marginBottom: 8 }}>
-        Commande enregistrée
+        {t('cat_order_saved')}
       </div>
       <div style={{ fontFamily: 'Playfair Display, serif', fontWeight: 700, fontSize: 16, marginBottom: 4 }}>
         {bookTitle}
       </div>
       <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, color: 'rgba(26,16,8,0.55)', marginBottom: 20 }}>
-        Présentez ce QR code au point relais lors du dépôt ou du retrait
+        {t('cat_show_qr')}
       </div>
 
       {/* QR Code */}
@@ -57,7 +59,7 @@ export default function ConfirmationBordero({ commandeId, bookTitle, onClose }) 
           letterSpacing: 3, textTransform: 'uppercase', cursor: 'pointer',
         }}
       >
-        Fermer
+        {t('cat_close')}
       </button>
     </div>
   );

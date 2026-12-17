@@ -1,8 +1,10 @@
 import React from 'react';
+import { useLang } from '@/lib/LangContext';
 
 const MAX = 10;
 
 export default function JaugeValise({ livresActifs, totalCommission }) {
+  const { t } = useLang();
   const pct = Math.min(100, (livresActifs / MAX) * 100);
   const isMax = livresActifs >= MAX;
   const isNearMax = livresActifs >= 8;
@@ -14,15 +16,15 @@ export default function JaugeValise({ livresActifs, totalCommission }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, marginBottom: 10 }}>
         <div>
           <div className="bordero-ui" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--encre-douce)', marginBottom: 2 }}>
-            Capacité valise
+            {t('voy_capacite_valise')}
           </div>
           <div className="bordero-title" style={{ fontSize: 22, color: isMax ? 'var(--bordeaux)' : 'var(--encre)' }}>
-            {livresActifs} <span style={{ fontSize: 14, color: 'var(--encre-douce)' }}>/ {MAX} livres</span>
+            {livresActifs} <span style={{ fontSize: 14, color: 'var(--encre-douce)' }}>/ {t('voy_livres_label', { n: MAX })}</span>
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div className="bordero-ui" style={{ fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--encre-douce)', marginBottom: 2 }}>
-            Commission totale
+            {t('voy_commission_totale')}
           </div>
           <div className="bordero-title" style={{ fontSize: 20, color: 'var(--bordeaux)' }}>
             {totalCommission.toFixed(2)} €
@@ -70,12 +72,12 @@ export default function JaugeValise({ livresActifs, totalCommission }) {
       {/* Message contextuel */}
       {isMax && (
         <div className="bordero-note" data-tone="attente" style={{ marginTop: 10 }}>
-          🔒 Limite de sécurité atteinte (10 livres max) pour garantir un passage serein en douane.
+          {t('voy_jauge_limite')}
         </div>
       )}
       {livresActifs === 1 && (
         <div className="bordero-note" data-tone="attente" style={{ marginTop: 10 }}>
-          💡 Ajoutez un 2ème livre pour gagner +6,50 € au lieu de 5 € !
+          {t('voy_jauge_conseil')}
         </div>
       )}
     </div>

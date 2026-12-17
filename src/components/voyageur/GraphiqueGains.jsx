@@ -1,9 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { useLang } from '@/lib/LangContext';
 
-const MOIS_COURT = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
-
-function buildMonthlyData(missions) {
+function buildMonthlyData(missions, months) {
   const now = new Date();
   const data = [];
 
@@ -11,7 +10,7 @@ function buildMonthlyData(missions) {
   for (let i = 5; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-    data.push({ mois: MOIS_COURT[d.getMonth()], key, gains: 0, livres: 0 });
+    data.push({ mois: months[d.getMonth()], key, gains: 0, livres: 0 });
   }
 
   missions.forEach(m => {
@@ -31,6 +30,7 @@ function buildMonthlyData(missions) {
 }
 
 const CustomTooltip = ({ active, payload, label }) => {
+  const { t } = useLang();
   if (!active || !payload || !payload.length) return null;
   return (
     <div style={{
@@ -41,7 +41,7 @@ const CustomTooltip = ({ active, payload, label }) => {
       <div style={{ marginBottom: 4, letterSpacing: 1, opacity: 0.7 }}>{label}</div>
       {payload.map((p, i) => (
         <div key={i} style={{ color: p.color }}>
-          {p.name === 'gains' ? `${p.value.toFixed(2)} €` : `${p.value} livre${p.value !== 1 ? 's' : ''}`}
+          {p.name === 'gains' ? `${p.value.toFixed(2)} €` : t(p.value !== 1 ? 'shr_graph_livres' : 'shr_graph_livre', { n: p.value })}
         </div>
       ))}
     </div>
@@ -49,8 +49,10 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 export default function GraphiqueGains({ missions }) {
+  const { t } = useLang();
   const [mode, setMode] = useState('gains'); // 'gains' ou 'livres'
-  const data = useMemo(() => buildMonthlyData(missions), [missions]);
+  const months = t('shr_graph_mois').split(',');
+  const data = useMemo(() => buildMonthlyData(missions, months), [missions, t]);
 
   const totalGains = data.reduce((s, d) => s + d.gains, 0);
   const totalLivres = data.reduce((s, d) => s + d.livres, 0);
@@ -62,10 +64,10 @@ export default function GraphiqueGains({ missions }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
             <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'rgba(26,16,8,0.4)', marginBottom: 2 }}>
-              Évolution · 6 derniers mois
+              {t('shr_graph_evolution_mois')}
             </div>
             <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700, color: mode === 'gains' ? 'var(--bordeaux)' : 'var(--statut-transit)' }}>
-              {mode === 'gains' ? `${totalGains.toFixed(2)} €` : `${totalLivres} livres`}
+              {mode === 'gains' ? `${totalGains.toFixed(2)} €` : t(totalLivres !== 1 ? 'shr_graph_livres' : 'shr_graph_livre', { n: totalLivres })}
             </div>
           </div>
           {/* Toggle */}

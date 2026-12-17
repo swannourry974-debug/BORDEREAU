@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import QrScannerModal from './QrScannerModal';
 import ScanResult from './ScanResult';
+import { useLang } from '@/lib/LangContext';
 
 const MOCK_STOCK = [
   { ref: 'BDX-1042', livre: 'Les Misérables', auteur: 'Victor Hugo', type: 'retrait', utilisateur: 'Marie L.', emplacement: 'Étagère A3' },
@@ -9,6 +10,7 @@ const MOCK_STOCK = [
 ];
 
 export default function PanelScanner() {
+  const { t } = useLang();
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState(null);
 
@@ -23,6 +25,13 @@ export default function PanelScanner() {
     setScanning(false);
   };
 
+  const steps = [
+    { step: '01', text: t('rel_scanner_step1') },
+    { step: '02', text: t('rel_scanner_step2') },
+    { step: '03', text: t('rel_scanner_step3') },
+    { step: '04', text: t('rel_scanner_step4') },
+  ];
+
   return (
     <div>
       {scanning && <QrScannerModal onScan={handleScan} onClose={() => setScanning(false)} />}
@@ -35,13 +44,13 @@ export default function PanelScanner() {
       }}>
         <span style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 60, opacity: 0.1 }}>⬡</span>
         <div style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', opacity: 0.7, marginBottom: 6, fontFamily: 'Special Elite, monospace' }}>
-          Point Relais · Action
+          {t('rel_scanner_proto_eyebrow')}
         </div>
         <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>
-          Scanner un bordero
+          {t('rel_scanner_proto_title')}
         </div>
         <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, opacity: 0.75, marginTop: 6 }}>
-          Dépôt ou retrait d'un colis
+          {t('rel_scanner_proto_subtitle')}
         </div>
       </div>
 
@@ -59,21 +68,16 @@ export default function PanelScanner() {
         }}
       >
         <span style={{ fontSize: 24 }}>⬡</span>
-        Lancer le scanner
+        {t('rel_scanner_proto_launch')}
       </button>
 
       {/* Instructions */}
       <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--bordeaux)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-        Mode d'emploi
+        {t('rel_scanner_howto')}
         <span style={{ flex: 1, height: 1, background: 'repeating-linear-gradient(90deg, var(--bordeaux) 0, var(--bordeaux) 4px, transparent 4px, transparent 8px)' }} />
       </div>
 
-      {[
-        { step: '01', text: 'Demandez le bordero imprimé au lecteur ou voyageur' },
-        { step: '02', text: 'Appuyez sur "Lancer le scanner" et pointez la caméra vers le QR code' },
-        { step: '03', text: 'Le système identifie automatiquement le colis et l\'action à effectuer' },
-        { step: '04', text: 'Confirmez le dépôt ou la remise du livre' },
-      ].map(({ step, text }) => (
+      {steps.map(({ step, text }) => (
         <div key={step} style={{
           display: 'flex', gap: 14, alignItems: 'flex-start',
           padding: '12px 0', borderBottom: '1px dashed hsl(var(--border))'

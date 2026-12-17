@@ -6,11 +6,13 @@ import SuiviFacturationChoice from '@/components/catalogue/SuiviFacturationChoic
 import { base44 } from '@/api/base44Client';
 import { ZONES, POIDS_FORMAT, genererCodeSecret } from '@/lib/tarifsConfig';
 import { getComparativeSavings } from '@/lib/comparativeRates';
+import { useLang } from '@/lib/LangContext';
 
 const POIDS = POIDS_FORMAT;
 const SEUIL_ALERTE_PAGES = 400;
 
 function AlertePoids({ format, pages }) {
+  const { t } = useLang();
   if (!pages) return null;
   const attendu = format === 'Poche' ? 200 : 550;
   const calcule = Math.round(pages * 1.2);
@@ -22,12 +24,14 @@ function AlertePoids({ format, pages }) {
       padding: '10px 14px', marginBottom: 14, fontFamily: 'IM Fell English, serif',
       fontStyle: 'italic', fontSize: 12, color: 'var(--bordeaux)', lineHeight: 1.6,
     }}>
-      ⚠️ Attention : ce livre ({pages} pages, ~{calcule}g) semble hors-norme pour un format {format}. Vérifiez le format réel avant de commander.
+      {t('cat_weight_warning', { pages, g: calcule, format })}
     </div>
   );
 }
 
 export default function BookValidation({ book, zone: zoneProp, onConfirm, onCancel }) {
+  const { t } = useLang();
+  const FORMAT_LABELS = { Poche: t('cat_format_poche'), Broché: t('cat_format_broche'), BD: t('cat_format_bd'), Relié: t('cat_format_relie') };
   const [format, setFormat] = useState(book?.type === 'Broché' ? 'Broché' : 'Poche');
   const [prix, setPrix] = useState(book?.priceVal || '');
   const [condition, setCondition] = useState('neuf');
@@ -54,11 +58,11 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
 
   const handleConfirm = async () => {
     if (!zone) {
-      alert('Veuillez sélectionner une zone de destination.');
+      alert(t('cat_alert_select_zone'));
       return;
     }
     if (!prixNum || prixNum < 1) {
-      alert('Veuillez indiquer le prix TTC du livre (au dos du livre).');
+      alert(t('cat_alert_give_price'));
       return;
     }
     setLoading(true);
@@ -90,7 +94,7 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
       await base44.functions.invoke('genererQrCommande', { commande_id: commande.id }).catch(() => null);
       onConfirm({ book, format, prix: prixNum, total, poids, zone, modeLivraison, suiviMode, codeSecret, commandeId: commande.id });
     } catch (e) {
-      alert('Erreur lors de la commande. Réessayez.');
+      alert(t('cat_alert_order_error'));
     } finally {
       setLoading(false);
     }
@@ -102,7 +106,7 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
         <div>
           <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 3, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 4 }}>
-            Valider la commande
+            {t('cat_validate_order')}
           </div>
           <div style={{ fontFamily: 'Playfair Display, serif', fontWeight: 700, fontSize: 16, color: 'var(--encre)' }}>
             {book?.title}
@@ -112,10 +116,10 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase', padding: '3px 7px', border: '1px solid var(--encre)' }}>
-              Format : {book?.type || format}
+              {t('cat_format_value', { format: FORMAT_LABELS[book?.type || format] || (book?.type || format) })}
             </span>
             <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase', padding: '3px 7px', border: '1px solid var(--bordeaux)', color: 'var(--bordeaux)' }}>
-              Prix Google : {book?.price || (prix ? `${String(prix).replace('.', ',')} €` : '—')}
+              {t('cat_google_price_value', { price: book?.price || (prix ? `${String(prix).replace('.', ',')} €` : '—') })}
             </span>
           </div>
         </div>
@@ -132,7 +136,7 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
       {showZoneSelector ? (
         <div style={{ marginBottom: 16 }}>
           <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 8 }}>
-            Zone de destination
+            {t('cat_destination_zone')}
           </div>
           <ZoneSelector selected={selectedZone?.id} onSelect={z => { setSelectedZone(z); setShowZoneSelector(false); }} mode={modeLivraison} />
         </div>
@@ -142,7 +146,7 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
             {zone.emoji} {zone.label} · {modeLivraison === 'express' ? `${zone.express.prix_client.toFixed(2)} €` : `~${zone.collectif.cout_moyen_livre.toFixed(2)} €`}
           </span>
           <button onClick={() => setShowZoneSelector(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'Special Elite, monospace', fontSize: 9, color: 'var(--bordeaux)', letterSpacing: 1 }}>
-            Changer
+            {t('cat_change')}
           </button>
         </div>
       )}
@@ -150,10 +154,10 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
       {/* Mode livraison */}
       <div style={{ marginBottom: 16 }}>
         <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 8 }}>
-          Mode de livraison
+          {t('cat_delivery_mode')}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          {[['express', '✈ Express', 'Voyageur individuel'], ['collectif', '📦 Collectif', 'Malle groupée']].map(([val, label, sub]) => (
+          {[['express', t('cat_transit_express'), t('cat_traveler_individual')], ['collectif', t('cat_transit_collectif'), t('cat_grouped_trunk')]].map(([val, label, sub]) => (
             <button key={val} onClick={() => setModeLivraison(val)} style={{
               flex: 1, padding: '10px 8px', border: modeLivraison === val ? '2px solid var(--bordeaux)' : '1px dashed hsl(var(--border))',
               background: modeLivraison === val ? 'rgba(128,0,32,0.07)' : 'transparent',
@@ -183,7 +187,7 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
       {/* Format */}
       <div style={{ marginBottom: 16 }}>
         <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 8 }}>
-          Format du livre
+          {t('cat_book_format')}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           {['Poche', 'Broché', 'BD', 'Relié'].map(f => (
@@ -194,19 +198,19 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
               fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 1,
               cursor: 'pointer', textTransform: 'uppercase', transition: 'all 0.15s',
             }}>
-              {f}
+              {FORMAT_LABELS[f] || f}
             </button>
           ))}
         </div>
         <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 4 }}>
-          Poids estimé : ~{POIDS[format]}g
+          {t('cat_estimated_weight', { n: POIDS[format] })}
         </div>
       </div>
 
       {/* Condition */}
       <div style={{ marginBottom: 16 }}>
         <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 6 }}>
-          État du livre
+          {t('cat_book_condition')}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={() => setCondition('neuf')} style={{
@@ -215,25 +219,25 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
             color: condition === 'neuf' ? 'var(--bordeaux)' : 'hsl(var(--muted-foreground))',
             fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 1, cursor: 'pointer', textTransform: 'uppercase',
           }}>
-            ✦ Neuf
+            {t('cat_condition_new')}
           </button>
           <button onClick={() => setCondition('occasion')} disabled style={{
             flex: 1, padding: '8px 4px', border: '1px dashed hsl(var(--border))',
             background: 'transparent', color: 'hsl(var(--muted-foreground))', opacity: 0.4,
             fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 1, cursor: 'not-allowed', textTransform: 'uppercase',
           }}>
-            Occasion (bientôt)
+            {t('cat_condition_used')}
           </button>
         </div>
         <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 4 }}>
-          Le livre doit être acheté neuf en librairie agréée.
+          {t('cat_condition_note')}
         </div>
       </div>
 
       {/* Prix TTC (Loi Lang) */}
       <div style={{ marginBottom: 16 }}>
         <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 6 }}>
-          Prix TTC au dos du livre — Loi Lang *
+          {t('cat_price_ttc')}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <input
@@ -253,17 +257,17 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
           <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 16, color: 'var(--encre)' }}>€</span>
         </div>
         <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 4 }}>
-          * Prix unique du livre neuf (obligatoire pour le calcul)
+          {t('cat_price_ttc_note')}
         </div>
       </div>
 
       {comparative && (
         <div style={{ background: 'rgba(45,106,45,0.08)', border: '1.5px solid rgba(45,106,45,0.35)', padding: '10px 12px', marginBottom: 16 }}>
           <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: '#2d6a2d', marginBottom: 4 }}>
-            Gain comparatif
+            {t('cat_comparative_gain')}
           </div>
           <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, color: 'var(--encre)', lineHeight: 1.6 }}>
-            Économie estimée de <strong>{comparative.savings.toFixed(0)} €</strong> vs la solution classique la moins chère ({comparative.bestAlternative.toFixed(2)} €).
+            {t('cat_comparative_estimated_before')} <strong>{comparative.savings.toFixed(0)} €</strong> {t('cat_comparative_vs_cheapest_after', { alt: comparative.bestAlternative.toFixed(2) })}
           </div>
         </div>
       )}
@@ -273,17 +277,17 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
       {/* Total dynamique */}
       <div style={{ borderTop: '1.5px dashed rgba(26,16,8,0.2)', paddingTop: 14, marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-          <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, color: 'hsl(var(--muted-foreground))', letterSpacing: 1 }}>Prix du livre</span>
+          <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, color: 'hsl(var(--muted-foreground))', letterSpacing: 1 }}>{t('cat_price_book')}</span>
           <span style={{ fontFamily: 'Playfair Display, serif', fontSize: 13 }}>{prixNum ? `${prixNum.toFixed(2)} €` : '—'}</span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
           <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, color: 'hsl(var(--muted-foreground))', letterSpacing: 1 }}>
-            Frais de livraison ({modeLivraison === 'express' ? 'Express' : 'Collectif'}) {comparative ? `(gain estimé ${comparative.savings.toFixed(0)} €)` : ''}
+            {t('cat_delivery_fees', { mode: modeLivraison === 'express' ? t('cat_express') : t('cat_collectif') })} {comparative ? t('cat_estimated_gain_inline', { n: comparative.savings.toFixed(0) }) : ''}
           </span>
           <span style={{ fontFamily: 'Playfair Display, serif', fontSize: 13 }}>{fraisService.toFixed(2)} €</span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid hsl(var(--border))', paddingTop: 8, marginTop: 4 }}>
-          <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 13, letterSpacing: 2, textTransform: 'uppercase' }}>Total séquestre</span>
+          <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 13, letterSpacing: 2, textTransform: 'uppercase' }}>{t('cat_total_escrow')}</span>
           <span style={{ fontFamily: 'Playfair Display, serif', fontSize: 24, fontWeight: 700, color: 'var(--bordeaux)' }}>{prixNum ? `${total} €` : '—'}</span>
         </div>
       </div>
@@ -291,9 +295,9 @@ export default function BookValidation({ book, zone: zoneProp, onConfirm, onCanc
       {/* Boutons */}
       <div style={{ display: 'flex', gap: 10 }}>
         <CouponButton onClick={handleConfirm} disabled={loading} style={{ flex: 1 }}>
-          {loading ? '⟳ ...' : '✦ Confirmer & Payer'}
+          {loading ? '⟳ ...' : t('cat_confirm_pay')}
         </CouponButton>
-        <CouponButton secondary onClick={onCancel}>Annuler</CouponButton>
+        <CouponButton secondary onClick={onCancel}>{t('cat_cancel')}</CouponButton>
       </div>
     </div>
   );

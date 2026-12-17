@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { translations, detectBrowserLanguage } from './i18n/index';
+import { localeFor } from './i18n/locale';
 
 const STORAGE_KEY = 'bordereau_lang';
 
@@ -41,8 +42,10 @@ export function LangProvider({ children }) {
     return str;
   }, [lang]);
 
+  const locale = localeFor(lang);
+
   return (
-    <LangContext.Provider value={{ lang, setLang, t }}>
+    <LangContext.Provider value={{ lang, locale, setLang, t }}>
       {children}
     </LangContext.Provider>
   );

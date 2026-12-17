@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import SectionTitle from '@/components/shared/SectionTitle';
 import SearchBlock from '@/components/catalogue/SearchBlock';
 import CatalogueSearchIntro from '@/components/catalogue/CatalogueSearchIntro';
@@ -11,14 +11,8 @@ import PanierCheckout from '@/components/catalogue/PanierCheckout';
 import ConfirmationBordero from '@/components/catalogue/ConfirmationBordereau';
 import { useBookSearch } from '@/hooks/useBookSearch';
 import { useCart } from '@/lib/CartContext';
-import { toast } from 'sonner';
-import { formatEuro, extractGoogleBookPrice } from '@/lib/bookPricing';
 import { useSearchParams } from 'react-router-dom';
-import { isValidIsbn, normalizeIsbn } from '@/lib/isbn';
-import { preloadOnIdle } from '@/lib/preload';
-
-const loadISBNScanner = () => import('@/components/catalogue/ISBNScanner');
-const ISBNScanner = lazy(loadISBNScanner);
+import { useLang } from '@/lib/LangContext';
 
 const DEFAULT_BOOKS_BASE = [];
 
@@ -34,24 +28,11 @@ async function fetchCoverUrl(title, author) {
   }
 }
 
-async function fetchGooglePriceByIsbn(isbn) {
-  try {
-    const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}&maxResults=1&langRestrict=fr`);
-    const data = await res.json();
-    const price = extractGoogleBookPrice(data?.items?.[0]?.saleInfo || {});
-    return price.available ? price : { value: 0, label: 'Livre remboursé sur justificatif', available: false, source: 'livraison_seule' };
-  } catch {
-    return { value: 0, label: 'Livre remboursé sur justificatif', available: false, source: 'livraison_seule' };
-  }
-}
-
 export default function PanelCatalogue() {
-  useEffect(() => { preloadOnIdle([loadISBNScanner]); }, []);
-  const { results, loading, error, search, searchDebounced, reset } = useBookSearch();
+  const { t } = useLang();
+  const { results, loading, error, searchDebounced, reset } = useBookSearch();
   const { items } = useCart();
   const [hasSearched, setHasSearched] = useState(false);
-  const [scannerOpen, setScannerOpen] = useState(false);
-  const [isbnLoading, setIsbnLoading] = useState(false);
   const [orderingBook, setOrderingBook] = useState(null);
   const [panierOpen, setPanierOpen] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
@@ -109,87 +90,6 @@ export default function PanelCatalogue() {
     setModalParam('add-to-cart');
   };
 
-  const handleISBNResult = async (isbn) => {
-    setScannerOpen(false);
-    const cleanIsbn = normalizeIsbn(isbn);
-    const isISBN = isValidIsbn(cleanIsbn);
-    if (isISBN) {
-      setIsbnLoading(true);
-      try {
-        let formatted = null;
-
-        try {
-          const olRes = await fetch(
-            `https://openlibrary.org/api/books?bibkeys=ISBN:${cleanIsbn}&format=json&jscmd=data`
-          );
-          const olData = await olRes.json();
-          const book = olData[`ISBN:${cleanIsbn}`];
-          if (book) {
-            const pages = book.number_of_pages || null;
-            const type = pages > 400 ? 'Broché' : 'Poche';
-            const googlePrice = await fetchGooglePriceByIsbn(cleanIsbn);
-            formatted = {
-              id: cleanIsbn,
-              title: book.title,
-              author: book.authors?.[0]?.name || 'Auteur inconnu',
-              isbn: cleanIsbn,
-              coverId: null,
-              coverUrl: `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-M.jpg`,
-              pages,
-              type,
-              price: googlePrice.available ? formatEuro(googlePrice.value) : googlePrice.label,
-              priceVal: googlePrice.value,
-              prixLivreDisponible: googlePrice.available,
-              prixLivreSource: googlePrice.source,
-            };
-          }
-        } catch {}
-
-        if (!formatted) {
-          try {
-            const gbRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${cleanIsbn}`);
-            const gbData = await gbRes.json();
-            const item = gbData?.items?.[0]?.volumeInfo;
-            if (item) {
-              const pages = item.pageCount || null;
-              const type = pages > 400 ? 'Broché' : 'Poche';
-              const googlePrice = extractGoogleBookPrice(gbData?.items?.[0]?.saleInfo || {});
-              formatted = {
-                id: cleanIsbn,
-                title: item.title,
-                author: item.authors?.[0] || 'Auteur inconnu',
-                isbn: cleanIsbn,
-                coverId: null,
-                coverUrl: item.imageLinks?.thumbnail?.replace('http://', 'https://') || null,
-                pages,
-                type,
-                price: googlePrice.available ? formatEuro(googlePrice.value) : googlePrice.label,
-                priceVal: googlePrice.value,
-                prixLivreDisponible: googlePrice.available,
-                prixLivreSource: googlePrice.source,
-              };
-            }
-          } catch {}
-        }
-
-        if (formatted) {
-          openBookChoice(formatted);
-        } else {
-          toast('ISBN reconnu mais non trouvé — recherche élargie lancée.');
-          setHasSearched(true);
-          setCatalogueStep(1);
-          search(cleanIsbn);
-        }
-      } finally {
-        setIsbnLoading(false);
-      }
-    } else {
-      setHasSearched(true);
-      setCatalogueStep(1);
-      search(isbn);
-    }
-  };
-
   const displayBooks = hasSearched ? results : defaultBooks;
 
   const handleRefresh = async () => {
@@ -200,15 +100,6 @@ export default function PanelCatalogue() {
 
   return (
     <>
-      {scannerOpen && (
-        <Suspense fallback={null}>
-          <ISBNScanner
-            onResult={handleISBNResult}
-            onClose={() => setScannerOpen(false)}
-          />
-        </Suspense>
-      )}
-
       {panierOpen && <PanierCheckout onClose={() => { setPanierOpen(false); clearModalParam('panier'); }} />}
 
       <PullToRefresh onRefresh={handleRefresh}>
@@ -227,7 +118,7 @@ export default function PanelCatalogue() {
                 marginBottom: 16, boxShadow: '0 10px 22px rgba(194,65,12,0.22)',
               }}
             >
-              <span>🛒 Voir résumé — {items.length} livre{items.length !== 1 ? 's' : ''}</span>
+              <span>{t(items.length > 1 ? 'catalogue_cart_view_plural' : 'catalogue_cart_view', { n: items.length })}</span>
               <span style={{ fontFamily: 'Playfair Display, serif', fontSize: 15, fontWeight: 700 }}>
                 {items.reduce((s, i) => s + i.prixVal, 0).toFixed(2)} € →
               </span>
@@ -245,20 +136,14 @@ export default function PanelCatalogue() {
           {catalogueStep === 1 && (
             <>
               <CatalogueSearchIntro />
-              <SectionTitle>Rechercher un livre</SectionTitle>
-              <SearchBlock onSearch={handleSearch} onScanOpen={() => setScannerOpen(true)} onScanResult={handleISBNResult} />
+              <SectionTitle>{t('catalogue_search_title')}</SectionTitle>
+              <SearchBlock onSearch={handleSearch} />
 
-              {isbnLoading && (
-                <div style={{ textAlign: 'center', padding: '20px 0', fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 13, color: 'hsl(var(--muted-foreground))' }}>
-                  Identification du livre en cours...
-                </div>
-              )}
-
-              <SectionTitle>{hasSearched ? 'Résultats de recherche' : 'Découverte catalogue'}</SectionTitle>
+              <SectionTitle>{hasSearched ? t('catalogue_results') : t('catalogue_discovery')}</SectionTitle>
 
               {loading && (
                 <div className="text-center py-8 text-foreground/40 italic font-fell text-[13px]">
-                  Recherche en cours...
+                  {t('catalogue_searching')}
                 </div>
               )}
 
@@ -272,7 +157,7 @@ export default function PanelCatalogue() {
                 }}>
                   <span style={{ fontSize: 18, flexShrink: 0 }}>⚠️</span>
                   <div>
-                    <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', color: '#b41414', marginBottom: 3 }}>Recherche impossible</div>
+                    <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', color: '#b41414', marginBottom: 3 }}>{t('catalogue_search_error_title')}</div>
                     <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 13, color: 'rgba(26,16,8,0.65)', lineHeight: 1.6 }}>{error}</div>
                   </div>
                 </div>
@@ -292,12 +177,12 @@ export default function PanelCatalogue() {
                   ))}
                   {!hasSearched && displayBooks.length === 0 && (
                     <div className="text-center py-8 text-foreground/40 italic font-fell text-[13px]">
-                      Recherchez un titre, un auteur ou scannez un ISBN pour choisir d'abord votre livre.
+                      {t('catalogue_empty_hint')}
                     </div>
                   )}
                   {hasSearched && displayBooks.length === 0 && (
                     <div className="text-center py-8 text-foreground/40 italic font-fell text-[13px]">
-                      Aucun livre trouvé.
+                      {t('catalogue_no_results')}
                     </div>
                   )}
                 </div>

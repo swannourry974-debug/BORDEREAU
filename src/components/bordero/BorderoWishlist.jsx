@@ -1,8 +1,10 @@
 import React from 'react';
 import BorderoButton from './BorderoButton';
 import BorderoCard from './BorderoCard';
+import { useLang } from '@/lib/LangContext';
 
 export default function BorderoWishlist({ items = [], total, onImport, onToggle }) {
+  const { t } = useLang();
   return (
     <BorderoCard className="space-y-3">
       {items.map(item => (
@@ -11,8 +13,8 @@ export default function BorderoWishlist({ items = [], total, onImport, onToggle 
           <button type="button" onClick={() => onToggle?.(item)} className="min-h-[44px] min-w-[44px] text-[#D8B87A]">♡</button>
         </div>
       ))}
-      {total && <div className="flex justify-between border-t pt-3 text-sm" style={{ borderColor: 'rgba(200,161,101,0.24)' }}><span>Total</span><strong>{total}</strong></div>}
-      <BorderoButton className="w-full" onClick={onImport}>Importer sur Bordero</BorderoButton>
+      {total && <div className="flex justify-between border-t pt-3 text-sm" style={{ borderColor: 'rgba(200,161,101,0.24)' }}><span>{t('cat_total')}</span><strong>{total}</strong></div>}
+      <BorderoButton className="w-full" onClick={onImport}>{t('cat_import_bordero')}</BorderoButton>
     </BorderoCard>
   );
 }

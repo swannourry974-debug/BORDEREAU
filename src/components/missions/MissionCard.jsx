@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import CouponButton from '@/components/shared/CouponButton';
 import { toast } from 'sonner';
+import { useLang } from '@/lib/LangContext';
 
 export default function MissionCard({ mission, index }) {
+  const { t } = useLang();
   const [accepted, setAccepted] = useState(mission.engaged);
   const [accepting, setAccepting] = useState(false);
 
@@ -12,8 +14,8 @@ export default function MissionCard({ mission, index }) {
     setTimeout(() => {
       setAccepted(true);
       setAccepting(false);
-      toast.success('Mission acceptée !', {
-        description: 'Scannez votre ticket de caisse pour confirmer l\'achat.',
+      toast.success(t('lec_mc_acceptee_toast'), {
+        description: t('lec_mc_acceptee_desc'),
       });
     }, 800);
   };
@@ -33,7 +35,7 @@ export default function MissionCard({ mission, index }) {
 
       <div className="bordero-ui mb-1 text-[18px] uppercase tracking-[3px]" style={{ color: 'var(--bordeaux)' }}>{mission.city}</div>
       <div className="bordero-copy mb-3 text-[12px] italic">
-        {accepted ? 'Ticket scanné · Achat confirmé' : mission.date}
+        {accepted ? t('lec_mc_ticket') : mission.date}
       </div>
       <div className="text-[12px]" style={{ color: 'var(--encre-douce)' }}>
         <span>📚</span> <em className="bordero-copy">{mission.bookTitle}</em> · {mission.bookType} · {mission.weight}
@@ -45,16 +47,16 @@ export default function MissionCard({ mission, index }) {
             {mission.commission}
           </span>
           <span className="bordero-ui -mt-[2px] block text-[9px] tracking-[1px]" style={{ color: 'var(--encre-douce)' }}>
-            {accepted ? 'En séquestre' : 'Commission'}
+            {accepted ? t('lec_mc_sequestre') : t('lec_mc_commission')}
           </span>
         </div>
         {accepted ? (
           <CouponButton secondary disabled className="cursor-not-allowed opacity-50">
-            ENGAGÉ
+            {t('lec_mc_engage')}
           </CouponButton>
         ) : (
           <CouponButton onClick={handleAccept} disabled={accepting}>
-            {accepting ? '⟳ …' : 'Accepter'}
+            {accepting ? '⟳ …' : t('lec_mc_accepter')}
           </CouponButton>
         )}
       </div>
@@ -70,7 +72,7 @@ export default function MissionCard({ mission, index }) {
             animation: !mission.engaged ? 'stampIn 0.4s cubic-bezier(0.22,1,0.36,1) forwards' : undefined,
           }}
         >
-          ENGAGÉ
+          {t('lec_mc_engage')}
         </div>
       )}
     </motion.div>

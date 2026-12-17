@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 function StarRating({ value, onChange, disabled = false }) {
   const [hovered, setHovered] = useState(0);
@@ -27,6 +28,7 @@ function StarRating({ value, onChange, disabled = false }) {
 }
 
 export default function NotationRelais({ commandes, relaisEmail }) {
+  const { t } = useLang();
   // Seules les commandes livrées sont notables
   const livrables = commandes.filter(c => c.statut === 'livree' && c.voyageur_email);
   const [notations, setNotations] = useState({}); // { commande_id: NotationVoyageur }
@@ -66,7 +68,7 @@ export default function NotationRelais({ commandes, relaisEmail }) {
       setNotations(n => ({ ...n, [commande.id]: { ...form } }));
       setSaved(s => ({ ...s, [commande.id]: true }));
     } catch (e) {
-      alert('Erreur lors de l\'enregistrement.');
+      alert(t('rel_notation_save_error'));
     }
     setSaving(s => ({ ...s, [commande.id]: false }));
   };
@@ -74,8 +76,8 @@ export default function NotationRelais({ commandes, relaisEmail }) {
   if (livrables.length === 0) {
     return (
       <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 13, color: 'rgba(26,16,8,0.4)', textAlign: 'center', padding: '40px 0' }}>
-        Aucune livraison à noter pour le moment.<br />
-        <span style={{ fontSize: 11 }}>Les livraisons confirmées apparaîtront ici.</span>
+        {t('rel_notation_empty')}<br />
+        <span style={{ fontSize: 11 }}>{t('rel_notation_empty_sub')}</span>
       </div>
     );
   }
@@ -83,7 +85,7 @@ export default function NotationRelais({ commandes, relaisEmail }) {
   return (
     <div>
       <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--bordeaux)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-        Échanges à noter ({livrables.length})
+        {t('rel_notation_title', { n: livrables.length })}
         <span style={{ flex: 1, height: 1, background: 'repeating-linear-gradient(90deg, var(--bordeaux) 0, var(--bordeaux) 4px, transparent 4px, transparent 8px)' }} />
       </div>
 
@@ -103,14 +105,14 @@ export default function NotationRelais({ commandes, relaisEmail }) {
               {c.livre_titre}
             </div>
             <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 10, color: 'hsl(var(--muted-foreground))', marginBottom: 12 }}>
-              Voyageur : {c.voyageur_email?.split('@')[0]} · {c.zone_nom || ''}
+              {t('rel_notation_traveler', { name: c.voyageur_email?.split('@')[0] })} · {c.zone_nom || ''}
             </div>
 
             {deja || isSaved ? (
               // Déjà noté
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: '#2d6a2d', fontFamily: 'Special Elite, monospace', border: '1px solid #2d6a2d', padding: '3px 8px' }}>
-                  ✓ Noté
+                  {t('rel_notation_rated')}
                 </div>
                 <div style={{ display: 'flex', gap: 3 }}>
                   {[1,2,3,4,5].map(s => (
@@ -129,13 +131,13 @@ export default function NotationRelais({ commandes, relaisEmail }) {
                 <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', marginBottom: 12 }}>
                   <div>
                     <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 6 }}>
-                      Ponctualité
+                      {t('rel_notation_punctuality')}
                     </div>
                     <StarRating value={form.note_ponctualite} onChange={v => setForm(c.id, { note_ponctualite: v })} />
                   </div>
                   <div>
                     <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 6 }}>
-                      Soin du livre
+                      {t('rel_notation_care')}
                     </div>
                     <StarRating value={form.note_soin} onChange={v => setForm(c.id, { note_soin: v })} />
                   </div>
@@ -144,7 +146,7 @@ export default function NotationRelais({ commandes, relaisEmail }) {
                 <textarea
                   value={form.commentaire}
                   onChange={e => setForm(c.id, { commentaire: e.target.value })}
-                  placeholder="Commentaire libre (optionnel)…"
+                  placeholder={t('rel_notation_comment_placeholder')}
                   rows={2}
                   style={{
                     width: '100%', padding: '8px 10px', fontFamily: 'IM Fell English, serif',
@@ -167,7 +169,7 @@ export default function NotationRelais({ commandes, relaisEmail }) {
                     opacity: saving[c.id] ? 0.6 : 1,
                   }}
                 >
-                  {saving[c.id] ? '⟳ Envoi…' : '✦ Enregistrer la note'}
+                  {saving[c.id] ? t('rel_notation_sending') : t('rel_notation_save')}
                 </button>
               </div>
             )}

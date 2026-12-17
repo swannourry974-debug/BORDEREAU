@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 export default function ValidationLivraisons({ readOnly = false }) {
+  const { t } = useLang();
   const [commandes, setCommandes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(null);
@@ -28,7 +30,6 @@ export default function ValidationLivraisons({ readOnly = false }) {
       notification_lecteur_envoyee: decision === 'validee',
     });
 
-    // Envoyer une notification email au lecteur si validé
     if (decision === 'validee' && commande.lecteur_email) {
       await base44.functions.invoke('notifierValidationLivraison', { commandeId: commande.id });
     }
@@ -51,11 +52,11 @@ export default function ValidationLivraisons({ readOnly = false }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div className="font-special" style={{ fontSize: 13, letterSpacing: 3, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>
-            Validations de livraison
+            {t('adm_val_title')}
           </div>
           {countEnAttente > 0 && (
             <div style={{ fontSize: 11, color: 'var(--bordeaux)', marginTop: 4 }}>
-              ⚠️ {countEnAttente} en attente de validation
+              {t('adm_val_pending_count', { n: countEnAttente })}
             </div>
           )}
         </div>
@@ -63,16 +64,16 @@ export default function ValidationLivraisons({ readOnly = false }) {
           background: 'transparent', border: '1px dashed hsl(var(--border))',
           padding: '6px 14px', fontSize: 11, letterSpacing: 2, textTransform: 'uppercase',
           cursor: 'pointer', color: 'hsl(var(--muted-foreground))',
-        }}>⟳ Actualiser</button>
+        }}>{t('adm_val_refresh')}</button>
       </div>
 
       {/* Filtres */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
         {[
-          { id: 'en_attente', label: `En attente (${countEnAttente})` },
-          { id: 'validee', label: 'Validées' },
-          { id: 'rejetee', label: 'Rejetées' },
-          { id: 'all', label: 'Toutes' },
+          { id: 'en_attente', label: t('adm_val_filter_pending', { n: countEnAttente }) },
+          { id: 'validee', label: t('adm_val_filter_validated') },
+          { id: 'rejetee', label: t('adm_val_filter_rejected') },
+          { id: 'all', label: t('adm_val_filter_all') },
         ].map(f => (
           <button key={f.id} onClick={() => setFilter(f.id)} className="font-special" style={{
             padding: '6px 14px', border: `1.5px solid ${filter === f.id ? 'var(--bordeaux)' : 'hsl(var(--border))'}`,
@@ -84,10 +85,10 @@ export default function ValidationLivraisons({ readOnly = false }) {
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 40, color: 'hsl(var(--muted-foreground))', fontStyle: 'italic' }}>Chargement...</div>
+        <div style={{ textAlign: 'center', padding: 40, color: 'hsl(var(--muted-foreground))', fontStyle: 'italic' }}>{t('adm_loading')}</div>
       ) : filtered.length === 0 ? (
         <div className="font-fell" style={{ fontStyle: 'italic', color: 'hsl(var(--muted-foreground))', textAlign: 'center', padding: 40, fontSize: 14 }}>
-          Aucune validation à traiter pour ce filtre.
+          {t('adm_val_empty')}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -110,13 +111,13 @@ export default function ValidationLivraisons({ readOnly = false }) {
                       {c.livre_titre}
                     </div>
                     <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-                      <span>📧 Lecteur : {c.lecteur_email}</span>
-                      <span>✈️ Voyageur : {c.voyageur_email || '—'}</span>
-                      <span>🌍 Destination : {c.zone_nom}</span>
+                      <span>{t('adm_val_reader', { email: c.lecteur_email })}</span>
+                      <span>{t('adm_val_traveler', { email: c.voyageur_email || '—' })}</span>
+                      <span>{t('adm_val_destination', { zone: c.zone_nom })}</span>
                     </div>
                     {c.code_barre_isbn && (
                       <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 4 }}>
-                        📦 ISBN scanné : <strong>{c.code_barre_isbn}</strong>
+                        {t('adm_val_isbn')} <strong>{c.code_barre_isbn}</strong>
                       </div>
                     )}
                   </div>
@@ -126,7 +127,7 @@ export default function ValidationLivraisons({ readOnly = false }) {
                     color: isPending ? '#8B6914' : isValidee ? '#2d6a2d' : 'var(--bordeaux)',
                     fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', fontFamily: 'Special Elite, monospace',
                   }}>
-                    {isPending ? '⏳ En attente' : isValidee ? '✅ Validée' : '❌ Rejetée'}
+                    {isPending ? t('adm_val_status_pending') : isValidee ? t('adm_val_status_validated') : t('adm_val_status_rejected')}
                   </div>
                 </div>
 
@@ -134,12 +135,12 @@ export default function ValidationLivraisons({ readOnly = false }) {
                 {c.ticket_caisse_url && (
                   <div style={{ marginBottom: 16 }}>
                     <div style={{ fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 8 }}>
-                      Ticket de caisse fourni par le voyageur
+                      {t('adm_val_ticket_title')}
                     </div>
                     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
                       <img
                         src={c.ticket_caisse_url}
-                        alt="Ticket de caisse"
+                        alt={t('adm_val_ticket_alt')}
                         style={{ maxHeight: 200, maxWidth: 200, objectFit: 'contain', border: '1.5px solid hsl(var(--border))', background: 'white' }}
                       />
                       <a
@@ -148,7 +149,7 @@ export default function ValidationLivraisons({ readOnly = false }) {
                         rel="noopener noreferrer"
                         style={{ fontSize: 11, color: 'var(--bordeaux)', textDecoration: 'underline', cursor: 'pointer' }}
                       >
-                        🔍 Voir en grand
+                        {t('adm_val_view_large')}
                       </a>
                     </div>
                   </div>
@@ -159,12 +160,12 @@ export default function ValidationLivraisons({ readOnly = false }) {
                   <div>
                     <div style={{ marginBottom: 12 }}>
                       <label style={{ fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', display: 'block', marginBottom: 6 }}>
-                        Notes (optionnel)
+                        {t('adm_val_notes_label')}
                       </label>
                       <textarea
                         value={adminNotes[c.id] || ''}
                         onChange={e => setAdminNotes(n => ({ ...n, [c.id]: e.target.value }))}
-                        placeholder="Remarques sur la validation ou le rejet..."
+                        placeholder={t('adm_val_notes_placeholder')}
                         rows={2}
                         style={{
                           width: '100%', padding: '8px 12px',
@@ -187,7 +188,7 @@ export default function ValidationLivraisons({ readOnly = false }) {
                           opacity: processing === c.id ? 0.6 : 1,
                         }}
                       >
-                        {processing === c.id ? '⟳...' : '✅ Valider & Notifier le lecteur'}
+                        {processing === c.id ? '⟳...' : t('adm_val_validate_notify')}
                       </button>
                       <button
                         onClick={() => handleValidate(c, 'rejetee')}
@@ -201,7 +202,7 @@ export default function ValidationLivraisons({ readOnly = false }) {
                           opacity: processing === c.id ? 0.6 : 1,
                         }}
                       >
-                        ❌ Rejeter
+                        {t('adm_val_reject_btn')}
                       </button>
                     </div>
                   </div>
@@ -213,7 +214,7 @@ export default function ValidationLivraisons({ readOnly = false }) {
                     border: '1px dashed #8B6914',
                     padding: '10px 14px', fontSize: 12, color: '#8B6914',
                   }}>
-                    Lecture seule · validation réservée à l’administrateur principal.
+                    {t('adm_val_readonly')}
                   </div>
                 )}
 
@@ -224,8 +225,8 @@ export default function ValidationLivraisons({ readOnly = false }) {
                     border: `1px solid ${isValidee ? '#2d6a2d' : 'var(--bordeaux)'}`,
                     padding: '10px 14px', fontSize: 12,
                   }}>
-                    {isValidee ? '✅ Livraison validée — lecteur notifié par email.' : '❌ Livraison rejetée.'}
-                    {c.admin_notes && <div style={{ marginTop: 6, fontStyle: 'italic', color: 'hsl(var(--muted-foreground))' }}>Note : {c.admin_notes}</div>}
+                    {isValidee ? t('adm_val_validated_msg') : t('adm_val_rejected_msg')}
+                    {c.admin_notes && <div style={{ marginTop: 6, fontStyle: 'italic', color: 'hsl(var(--muted-foreground))' }}>{t('adm_val_note', { note: c.admin_notes })}</div>}
                   </div>
                 )}
               </div>

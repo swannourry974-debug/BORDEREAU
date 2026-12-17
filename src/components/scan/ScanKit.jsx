@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { preloadOnIdle } from '@/lib/preload';
+import { useLang } from '@/lib/LangContext';
 // Modale caméra (html5-qrcode) hors du bundle initial, préchargée au repos.
 const loadQrScannerModal = () => import('@/components/relais/QrScannerModal');
 const QrScannerModal = lazy(loadQrScannerModal);
@@ -36,17 +37,29 @@ export const PILL = {
 };
 
 const STATUTS_COMMANDE = {
-  payee: { label: 'Payé', tone: 'var(--bordeaux)' },
-  en_preparation: { label: 'En préparation', tone: 'var(--statut-transit)' },
-  en_transit: { label: 'En transit', tone: 'var(--statut-transit)' },
-  au_relais: { label: 'Au relais', tone: 'var(--statut-attente)' },
-  livree: { label: 'Livré', tone: 'var(--statut-valide)' },
-  litige: { label: 'Litige', tone: 'var(--statut-alerte)' },
+  payee: { labelKey: 'rel_scan_status_paid', fallback: 'Payé', tone: 'var(--bordeaux)' },
+  en_preparation: { labelKey: 'rel_scan_status_preparing', fallback: 'En préparation', tone: 'var(--statut-transit)' },
+  en_transit: { labelKey: 'rel_scan_status_transit', fallback: 'En transit', tone: 'var(--statut-transit)' },
+  au_relais: { labelKey: 'rel_scan_status_relay', fallback: 'Au relais', tone: 'var(--statut-attente)' },
+  livree: { labelKey: 'rel_scan_status_delivered', fallback: 'Livré', tone: 'var(--statut-valide)' },
+  litige: { labelKey: 'rel_scan_status_dispute', fallback: 'Litige', tone: 'var(--statut-alerte)' },
 };
 
-export function statutCommande(statut) {
-  if (STATUTS_COMMANDE[statut]) return STATUTS_COMMANDE[statut];
-  return { label: String(statut || 'Inconnu').replace(/_/g, ' '), tone: 'var(--encre-douce)' };
+// Le libellé est traduit si `t` est fourni ; sinon on garde un libellé lisible.
+export function statutCommande(statut, t = undefined) {
+  if (STATUTS_COMMANDE[statut]) {
+    const cfg = STATUTS_COMMANDE[statut];
+    return {
+      label: t ? t(cfg.labelKey) : cfg.fallback,
+      labelKey: cfg.labelKey,
+      tone: cfg.tone,
+    };
+  }
+  return {
+    label: String(statut || (t ? t('rel_scan_status_unknown') : 'Inconnu')).replace(/_/g, ' '),
+    labelKey: '',
+    tone: 'var(--encre-douce)',
+  };
 }
 
 export const digits = (value) => String(value || '').replace(/[^0-9X]/gi, '').toUpperCase();
@@ -123,10 +136,11 @@ export function ScanInfoRow({ label, value, mono = false, strong = false }) {
 }
 
 export function ScanSteps({ steps = [] }) {
+  const { t } = useLang();
   if (!steps.length) return null;
   return (
     <section style={{ ...PAPER, padding: '14px 16px' }}>
-      <ScanRule label="Mode d’emploi" />
+      <ScanRule label={t('rel_scan_howto')} />
       {steps.map(({ step, text }) => (
         <div
           key={step}
@@ -156,7 +170,7 @@ export default function ScanConsole({
   scannerEyebrow,
   scannerTitle,
   scannerHint,
-  placeholder = 'Code colis, ISBN, ID commande…',
+  placeholder,
   guide = [],
   error = '',
   notice = '',
@@ -166,6 +180,8 @@ export default function ScanConsole({
   onReset,
   children,
 }) {
+  const { t } = useLang();
+  const resolvedPlaceholder = placeholder || t('rel_scan_placeholder_default');
   const [scanning, setScanning] = useState(false);
   const [showManual, setShowManual] = useState(false);
   const [draft, setDraft] = useState('');
@@ -223,7 +239,7 @@ export default function ScanConsole({
             style={{ width: '100%', padding: '14px 18px', fontSize: 12 }}
           >
             <span aria-hidden="true" style={{ fontSize: 18 }}>📷</span>
-            Lancer le scanner
+            {t('rel_scan_launch')}
           </button>
           <button
             type="button"
@@ -231,7 +247,7 @@ export default function ScanConsole({
             className="bordero-action-secondary"
             style={{ width: '100%', padding: '11px 16px', fontSize: 11, marginTop: 10 }}
           >
-            ✎ {showManual ? 'Masquer la saisie manuelle' : 'Saisie manuelle'}
+            ✎ {showManual ? t('rel_scan_hide_manual') : t('rel_scan_manual_entry')}
           </button>
 
           {showManual && (
@@ -241,8 +257,8 @@ export default function ScanConsole({
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => { if (event.key === 'Enter') submit(draft); }}
-                placeholder={placeholder}
-                aria-label={placeholder}
+                placeholder={resolvedPlaceholder}
+                aria-label={resolvedPlaceholder}
                 className="bordero-input"
                 style={{ flex: 1, padding: '10px 12px', fontSize: 12 }}
               />
@@ -253,7 +269,7 @@ export default function ScanConsole({
                 className="bordero-action-primary"
                 style={{ padding: '10px 16px', fontSize: 10, opacity: draft.trim() ? 1 : 0.5 }}
               >
-                Chercher
+                {t('rel_scan_search')}
               </button>
             </div>
           )}
@@ -263,7 +279,7 @@ export default function ScanConsole({
       {notice && <div className="bordero-note" data-tone="transit">{notice}</div>}
       {error && <div className="bordero-note" data-tone="alerte">{error}</div>}
       {loading && (
-        <div style={{ ...PAPER, padding: 18, textAlign: 'center', ...EYEBROW }}>Lecture du colis…</div>
+        <div style={{ ...PAPER, padding: 18, textAlign: 'center', ...EYEBROW }}>{t('rel_scan_reading')}</div>
       )}
 
       {children}
@@ -275,7 +291,7 @@ export default function ScanConsole({
           className="bordero-action-secondary"
           style={{ width: '100%', padding: '12px 16px', fontSize: 11 }}
         >
-          ↺ Nouveau scan
+          {t('rel_scan_new_scan')}
         </button>
       )}
 

@@ -1,24 +1,26 @@
 import React from 'react';
 import AnalyticsMetricCard from './AnalyticsMetricCard';
+import { useLang } from '@/lib/LangContext';
 
 const LABELS = {
-  lecteurs: 'Lecteurs',
-  voyageurs: 'Voyageurs',
-  relais: 'Points relais',
-  autres: 'Autres pages',
+  lecteurs: 'adm_role_readers',
+  voyageurs: 'adm_role_travelers',
+  relais: 'adm_role_relays',
+  autres: 'adm_role_other',
 };
 
 export default function AnalyticsRolePanel({ roles = {} }) {
+  const { t, locale } = useLang();
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {Object.entries(LABELS).map(([key, label]) => {
+      {Object.entries(LABELS).map(([key, labelKey]) => {
         const data = roles[key] || {};
         return (
           <AnalyticsMetricCard
             key={key}
-            label={label}
+            label={t(labelKey)}
             value={data.views}
-            detail={`${Number(data.users || 0).toLocaleString('fr-FR')} utilisateurs · ${Number(data.events || 0).toLocaleString('fr-FR')} actions`}
+            detail={t('adm_analytics_users_actions', { users: Number(data.users || 0).toLocaleString(locale), events: Number(data.events || 0).toLocaleString(locale) })}
           />
         );
       })}

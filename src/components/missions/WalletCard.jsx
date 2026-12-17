@@ -1,6 +1,8 @@
 import React from 'react';
+import { useLang } from '@/lib/LangContext';
 
 export default function WalletCard({ soldeDisponible, gainsPrevisionnels, virementSuspendu, hideTransfer = false }) {
+  const { t } = useLang();
   const MIN_VIREMENT = 20;
   const peutVirer = soldeDisponible >= MIN_VIREMENT && !virementSuspendu;
   const manque = Math.max(0, MIN_VIREMENT - soldeDisponible).toFixed(2);
@@ -18,13 +20,13 @@ export default function WalletCard({ soldeDisponible, gainsPrevisionnels, vireme
       <span aria-hidden="true" style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 80, opacity: 0.06, fontFamily: "'Playfair Display', serif" }}>€</span>
 
       <div className="bordero-ui" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', opacity: 0.66, marginBottom: 14 }}>
-        Portefeuille Voyageur
+        {t('voy_wallet_titre')}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
         <div>
           <div className="bordero-ui" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', opacity: 0.6, marginBottom: 4 }}>
-            Solde disponible
+            {t('voy_solde_disponible')}
           </div>
           <div className="bordero-title" style={{ fontSize: 26, color: 'var(--sepia)' }}>
             {soldeDisponible.toFixed(2)} €
@@ -32,7 +34,7 @@ export default function WalletCard({ soldeDisponible, gainsPrevisionnels, vireme
         </div>
         <div>
           <div className="bordero-ui" style={{ fontSize: 8, letterSpacing: 2, textTransform: 'uppercase', opacity: 0.6, marginBottom: 4 }}>
-            Gains prévisionnels
+            {t('voy_gains_previsionnels')}
           </div>
           <div className="bordero-title" style={{ fontSize: 26, color: 'var(--or-clair)' }}>
             {gainsPrevisionnels.toFixed(2)} €
@@ -44,7 +46,7 @@ export default function WalletCard({ soldeDisponible, gainsPrevisionnels, vireme
         <button
           type="button"
           disabled={!peutVirer}
-          onClick={() => alert('Transfert bancaire initié !')}
+          onClick={() => alert(t('voy_transfer_initie'))}
           className="bordero-ui"
           style={{
             width: '100%',
@@ -61,10 +63,10 @@ export default function WalletCard({ soldeDisponible, gainsPrevisionnels, vireme
           }}
         >
           {virementSuspendu
-            ? '🔒 Virement suspendu (audit en cours)'
+            ? t('voy_virement_suspendu')
             : peutVirer
-            ? '✦ Transférer vers ma banque'
-            : `Encore ${manque} € pour débloquer votre virement`}
+            ? t('voy_transferer_banque')
+            : t('voy_pour_debloquer', { n: manque })}
         </button>
       )}
     </div>

@@ -8,11 +8,13 @@ import { getComparativeSavings } from '@/lib/comparativeRates';
 import { formatEuro } from '@/lib/bookPricing';
 import { getZoneById } from '@/lib/tarifsConfig';
 import { toast } from 'sonner';
+import { useLang } from '@/lib/LangContext';
 
 const FORFAITS_STRIPE = { S: 'poche', M: 'broche', L: 'bd' };
 const TRANSIT_STRIPE = { express: 'express', collecte: 'collecte' };
 
 export default function PanierCheckout({ onClose }) {
+  const { t, locale } = useLang();
   const { items, removeItem, clearCart, total } = useCart();
   const [coupon, setCoupon] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
@@ -45,14 +47,14 @@ export default function PanierCheckout({ onClose }) {
       setCouponDiscount(discount);
       setCouponCampaign(campaign);
       setCouponApplied(true);
-      toast.success(`Code Partenaria "${code}" appliqué — ${discount} € de réduction !`);
+      toast.success(t('cat_coupon_applied_partenaria', { code, discount }));
     } else if (CODES_VALIDES[code]) {
       setCouponDiscount(CODES_VALIDES[code]);
       setCouponCampaign(null);
       setCouponApplied(true);
-      toast.success(`Code "${code}" appliqué — ${CODES_VALIDES[code]} € de réduction !`);
+      toast.success(t('cat_coupon_applied', { code, discount: CODES_VALIDES[code] }));
     } else {
-      toast.error('Code invalide ou expiré.');
+      toast.error(t('cat_coupon_invalid'));
     }
   };
 
@@ -77,7 +79,7 @@ export default function PanierCheckout({ onClose }) {
       const partAdmin = Math.max(0, prixLivraison - partVoyageur - partRelais);
       return {
         lecteur_email: user?.email || '',
-        livre_titre: item.book?.title || 'Livre',
+        livre_titre: item.book?.title || t('cat_book_default'),
         livre_auteur: item.book?.author || '',
         livre_type: FORFAITS_STRIPE[item.forfait] === 'broche' ? 'Broché' : FORFAITS_STRIPE[item.forfait] === 'bd' ? 'BD' : 'Poche',
         zone_id: item.selectedCity?.zone_id || 'international',
@@ -113,7 +115,7 @@ export default function PanierCheckout({ onClose }) {
   const completeSimulatedPurchase = async () => {
     await createCommandes('en_attente_paiement');
     await clearCart();
-    toast.success('Achat test simulé : commande ajoutée à votre étagère.');
+    toast.success(t('cat_test_purchase_done'));
     onClose?.();
   };
 
@@ -125,7 +127,7 @@ export default function PanierCheckout({ onClose }) {
       const validation = await base44.functions.invoke('validateCatalogCart', { items });
       if (validation.data?.ok === false) {
         const change = validation.data.changes?.[0];
-        toast.error('Prix ou disponibilité à vérifier', { description: change?.title ? `${change.title} : ${change.reason}` : 'Un livre du catalogue a changé.' });
+        toast.error(t('cat_price_availability_check'), { description: change?.title ? `${change.title} : ${change.reason}` : t('cat_catalog_book_changed') });
         return;
       }
 
@@ -159,7 +161,7 @@ export default function PanierCheckout({ onClose }) {
 
       if (res?.data?.url) {
         await createCommandes('en_attente_paiement');
-        toast.success('Commande confirmée : facture et suivi activés.');
+        toast.success(t('cat_order_confirmed_invoice'));
         await clearCart();
         window.location.href = res.data.url;
         return;
@@ -168,7 +170,7 @@ export default function PanierCheckout({ onClose }) {
       await completeSimulatedPurchase();
     } catch (error) {
       console.error('Erreur paiement / simulation achat:', error);
-      toast.error("Impossible de valider l'achat. Réessayez dans un instant.");
+      toast.error(t('cat_purchase_error'));
     } finally {
       setLoading(false);
     }
@@ -186,9 +188,9 @@ export default function PanierCheckout({ onClose }) {
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <div>
-            <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 2 }}>Mon panier</div>
+            <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 2 }}>{t('cat_cart_title')}</div>
             <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700 }}>
-              {items.length} livre{items.length !== 1 ? 's' : ''}
+              {t(items.length !== 1 ? 'cat_cart_books_plural' : 'cat_cart_books', { n: items.length })}
             </div>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: 'var(--bordeaux)' }}>✕</button>
@@ -197,7 +199,7 @@ export default function PanierCheckout({ onClose }) {
         {/* Liste des articles */}
         {items.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '32px 0', fontFamily: 'IM Fell English, serif', fontStyle: 'italic', color: 'rgba(26,16,8,0.4)', fontSize: 14 }}>
-            Votre panier est vide.
+            {t('cat_cart_empty')}
           </div>
         ) : (
           <>
@@ -213,14 +215,14 @@ export default function PanierCheckout({ onClose }) {
                     {item.book.author}
                   </div>
                   <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, color: 'rgba(26,16,8,0.55)', marginTop: 5, lineHeight: 1.5 }}>
-                    Livre {formatEuro(item.prixLivre || 0)} + livraison {formatEuro(item.prixLivraison ?? item.prixVal ?? 0)}
+                    {t('cat_item_book_delivery', { book: formatEuro(item.prixLivre || 0, locale), delivery: formatEuro(item.prixLivraison ?? item.prixVal ?? 0, locale) })}
                   </div>
                   <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
                     <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, border: '1px solid rgba(26,16,8,0.3)', padding: '1px 6px' }}>
-                      Forfait {item.forfait}
+                      {t('cat_forfait_value', { forfait: item.forfait })}
                     </span>
                     <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, border: '1px solid rgba(26,16,8,0.3)', padding: '1px 6px' }}>
-                      {item.transit === 'express' ? '✈ Express' : '📦 Collectif'}
+                      {item.transit === 'express' ? t('cat_transit_express') : t('cat_transit_collectif')}
                     </span>
                     {item.adresse && (
                       <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, color: 'rgba(26,16,8,0.5)', padding: '1px 6px' }}>
@@ -229,22 +231,22 @@ export default function PanierCheckout({ onClose }) {
                     )}
                   </div>
                   <div style={{ marginTop: 8, background: 'rgba(194,65,12,0.08)', border: '1px solid rgba(194,65,12,0.28)', padding: '6px 8px', fontSize: 11, color: 'var(--encre)' }}>
-                    <strong style={{ color: 'var(--cta-orange)' }}>+{(item.comparative || getComparativeSavings(item.adresse, item.prixVal)).savings.toFixed(0)} € économisés</strong> vs {(item.comparative || getComparativeSavings(item.adresse, item.prixVal)).destination} · meilleure alternative {(item.comparative || getComparativeSavings(item.adresse, item.prixVal)).bestAlternative.toFixed(2)} €
+                    <strong style={{ color: 'var(--cta-orange)' }}>{t('cat_comparative_saved', { n: (item.comparative || getComparativeSavings(item.adresse, item.prixVal)).savings.toFixed(0), destination: (item.comparative || getComparativeSavings(item.adresse, item.prixVal)).destination, alt: (item.comparative || getComparativeSavings(item.adresse, item.prixVal)).bestAlternative.toFixed(2) })}</strong>
                   </div>
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, color: 'rgba(26,16,8,0.45)', lineHeight: 1.7 }}>
-                    Ventilation<br />confirmée
+                    {t('cat_ventilation_confirmed')}
                   </div>
-                  {item.prixLivreARembourser && <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 10, color: '#C2410C', marginTop: 3 }}>À régulariser</div>}
+                  {item.prixLivreARembourser && <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 10, color: '#C2410C', marginTop: 3 }}>{t('cat_to_regularize')}</div>}
                   <div style={{ fontFamily: 'Playfair Display, serif', fontWeight: 700, fontSize: 16, color: 'var(--bordeaux)', marginTop: 4 }}>
-                    {formatEuro(item.prixVal ?? ((item.prixLivre || 0) + (item.prixLivraison || 0)))}
+                    {formatEuro(item.prixVal ?? ((item.prixLivre || 0) + (item.prixLivraison || 0)), locale)}
                   </div>
                   <button
                     onClick={() => removeItem(item.cartId)}
                     style={{ marginTop: 4, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, color: '#b41414', textDecoration: 'underline' }}
                   >
-                    Retirer
+                    {t('cat_remove')}
                   </button>
                 </div>
               </div>
@@ -255,13 +257,13 @@ export default function PanierCheckout({ onClose }) {
 
             <div style={{ background: 'rgba(45,106,45,0.08)', border: '1.5px solid rgba(45,106,45,0.35)', padding: '12px 14px', marginBottom: 16 }}>
               <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: '#2d6a2d', marginBottom: 4 }}>
-                Gain comparatif total
+                {t('cat_total_comparative_gain')}
               </div>
               <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 22, fontWeight: 700, color: '#2d6a2d' }}>
-                {economieTotale.toFixed(0)} € économisés
+                {t('cat_total_saved', { n: economieTotale.toFixed(0) })}
               </div>
               <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.55)', marginTop: 3 }}>
-                Comparaison basée sur votre grille 20 kg : Colissimo, DHL Express et fret maritime.
+                {t('cat_comparative_basis')}
               </div>
             </div>
 
@@ -269,16 +271,16 @@ export default function PanierCheckout({ onClose }) {
 
             {availablePromos.length > 0 && !couponApplied && (
               <div style={{ background: '#fff7ed', border: '1px solid rgba(194,65,12,0.35)', padding: '10px 12px', marginBottom: 14, color: 'var(--encre)' }}>
-                <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--cta-orange)', marginBottom: 4 }}>Code Partenaria disponible</div>
+                <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--cta-orange)', marginBottom: 4 }}>{t('cat_promo_available')}</div>
                 <div style={{ fontFamily: 'Playfair Display, serif', fontWeight: 700, color: 'var(--bordeaux)', fontSize: 18 }}>{availablePromos[0].code}</div>
-                <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.58)', marginTop: 2 }}>Partagez-le autour de vous pour compléter le carton Collecte de {availablePromos[0].point_relais_nom || 'ce relais'}.</div>
+                <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.58)', marginTop: 2 }}>{t('cat_promo_share', { relais: availablePromos[0].point_relais_nom || t('cat_relay_point') })}</div>
               </div>
             )}
 
             {/* Code de parrainage */}
             <div style={{ marginBottom: 16 }}>
               <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'rgba(26,16,8,0.55)', marginBottom: 6 }}>
-                Code de parrainage / réduction
+                {t('cat_coupon_label')}
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
@@ -302,7 +304,7 @@ export default function PanierCheckout({ onClose }) {
                       fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', cursor: 'pointer',
                     }}
                   >
-                    Appliquer
+                    {t('cat_apply')}
                   </button>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#2d6a2d', fontFamily: 'Special Elite, monospace', fontSize: 11 }}>
@@ -313,7 +315,7 @@ export default function PanierCheckout({ onClose }) {
               {couponApplied && (
                 <button onClick={() => { setCouponApplied(false); setCouponDiscount(0); setCouponCampaign(null); setCoupon(''); }}
                   style={{ marginTop: 4, background: 'none', border: 'none', cursor: 'pointer', fontSize: 9, fontFamily: 'Special Elite, monospace', letterSpacing: 1, color: 'rgba(26,16,8,0.45)', textDecoration: 'underline' }}>
-                  Retirer le code
+                  {t('cat_remove_code')}
                 </button>
               )}
             </div>
@@ -323,25 +325,25 @@ export default function PanierCheckout({ onClose }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', opacity: 0.6, marginBottom: 4 }}>
-                    Total à régler
+                    {t('cat_total_due')}
                   </div>
                   {couponApplied && (
                     <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, opacity: 0.5, marginTop: 2 }}>
-                      Sous-total {formatEuro(total)} − code {formatEuro(couponDiscount)}
+                      {t('cat_subtotal_coupon', { total: formatEuro(total, locale), discount: formatEuro(couponDiscount, locale) })}
                     </div>
                   )}
                 </div>
                 <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700, color: '#f0c040' }}>
-                  {formatEuro(totalFinal)}
+                  {formatEuro(totalFinal, locale)}
                 </div>
               </div>
               <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 10, opacity: 0.45, marginTop: 4 }}>
-                Séquestre libéré à la réception de chaque livre
+                {t('cat_escrow_released')}
               </div>
             </div>
 
             <CouponButton onClick={handlePay} disabled={loading} className="w-full py-4 text-center">
-              {loading ? '⟳ Chargement...' : isTestPreview ? `✦ Simuler l’achat test ${formatEuro(totalFinal)}` : `✦ Payer par carte ou PayPal ${formatEuro(totalFinal)}`}
+              {loading ? t('cat_loading') : isTestPreview ? t('cat_simulate_test_purchase', { amount: formatEuro(totalFinal) }) : t('cat_pay_card_or_paypal', { amount: formatEuro(totalFinal) }) }
             </CouponButton>
           </>
         )}

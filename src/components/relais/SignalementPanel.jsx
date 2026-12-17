@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { ArrowLeft, AlertTriangle } from 'lucide-react';
+import { useLang } from '@/lib/LangContext';
 
 const MOTIFS = [
-  { id: 'horaires', label: 'Arrivé après la fermeture' },
-  { id: 'agressif', label: 'Ton agressif / impolitesse' },
-  { id: 'livre_abime', label: 'Livre abîmé / non conforme' },
-  { id: 'no_show', label: 'Ne s\'est pas présenté' },
-  { id: 'autre', label: 'Autre comportement' },
+  { id: 'horaires', labelKey: 'rel_report_reason_late' },
+  { id: 'agressif', labelKey: 'rel_report_reason_aggressive' },
+  { id: 'livre_abime', labelKey: 'rel_report_reason_damaged' },
+  { id: 'no_show', labelKey: 'rel_report_reason_noshow' },
+  { id: 'autre', labelKey: 'rel_report_reason_other' },
 ];
 
 export default function SignalementPanel({ data, onBack, onClose }) {
+  const { t } = useLang();
   const [selected, setSelected] = useState(null);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -38,7 +40,7 @@ export default function SignalementPanel({ data, onBack, onClose }) {
         letterSpacing: 2, textTransform: 'uppercase',
         color: 'rgba(26,16,8,0.5)', marginBottom: 24, padding: 0
       }}>
-        <ArrowLeft size={14} /> Retour
+        <ArrowLeft size={14} /> {t('rel_report_back')}
       </button>
 
       <div style={{
@@ -47,15 +49,15 @@ export default function SignalementPanel({ data, onBack, onClose }) {
       }}>
         <AlertTriangle size={16} color="#800020" style={{ marginTop: 2, flexShrink: 0 }} />
         <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, lineHeight: 1.7, color: 'var(--encre)' }}>
-          Ce signalement sera envoyé à l'équipe Bordero. Après <strong>2 signalements</strong>, le compte de l'utilisateur sera suspendu pour vérification.
+          {t('rel_report_warning_before')}<strong>{t('rel_report_warning_strong')}</strong>{t('rel_report_warning_after')}
         </div>
       </div>
 
       <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700, marginBottom: 6 }}>
-        Signaler un comportement
+        {t('rel_report_title')}
       </div>
       <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, color: 'rgba(26,16,8,0.5)', marginBottom: 24, letterSpacing: 1 }}>
-        {data.utilisateur} · Réf #{data.ref}
+        {data.utilisateur} · {t('rel_report_ref', { ref: data.ref })}
       </div>
 
       {!sent ? (
@@ -79,7 +81,7 @@ export default function SignalementPanel({ data, onBack, onClose }) {
                   border: selected === m.id ? '4px solid #800020' : '1.5px solid rgba(26,16,8,0.3)',
                   transition: 'all 0.15s'
                 }} />
-                {m.label}
+                {t(m.labelKey)}
               </button>
             ))}
           </div>
@@ -96,17 +98,17 @@ export default function SignalementPanel({ data, onBack, onClose }) {
               transition: 'all 0.2s'
             }}
           >
-            {loading ? 'Envoi...' : 'Envoyer le signalement'}
+            {loading ? t('rel_report_sending') : t('rel_report_send')}
           </button>
         </>
       ) : (
         <div style={{ textAlign: 'center', paddingTop: 40 }}>
           <div style={{ fontSize: 40, marginBottom: 16 }}>✓</div>
           <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 20, fontWeight: 700, marginBottom: 8, color: '#800020' }}>
-            Signalement envoyé
+            {t('rel_report_sent_title')}
           </div>
           <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, color: 'rgba(26,16,8,0.5)', lineHeight: 1.8, marginBottom: 28 }}>
-            L'équipe Bordero a été alertée.<br />Merci de protéger la communauté.
+            {t('rel_report_sent_alerted')}<br />{t('rel_report_sent_thanks')}
           </div>
           <button onClick={onClose} style={{
             background: 'transparent', border: '1px dashed rgba(26,16,8,0.3)',
@@ -114,7 +116,7 @@ export default function SignalementPanel({ data, onBack, onClose }) {
             fontSize: 11, letterSpacing: 2, textTransform: 'uppercase',
             cursor: 'pointer', color: 'var(--encre)'
           }}>
-            Fermer
+            {t('rel_report_close')}
           </button>
         </div>
       )}

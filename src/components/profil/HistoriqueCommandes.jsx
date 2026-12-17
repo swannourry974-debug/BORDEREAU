@@ -1,25 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import NotationVoyageur from './NotationVoyageur';
+import { useLang } from '@/lib/LangContext';
 
 const STATUT_CONFIG = {
-  en_attente_paiement: { label: 'Paiement en attente', color: '#8B6914', bg: 'rgba(139,105,20,0.08)', emoji: '⏳' },
-  payee:               { label: 'Payé',                color: '#1a3a5c', bg: 'rgba(26,58,92,0.08)',   emoji: '✅' },
-  en_transit:          { label: 'En transit',          color: '#1a3a5c', bg: 'rgba(26,58,92,0.1)',    emoji: '✈️' },
-  au_relais:           { label: 'Au relais',           color: '#8B6914', bg: 'rgba(139,105,20,0.12)', emoji: '📦' },
-  livree:              { label: 'Livré ✓',             color: '#2d6a2d', bg: 'rgba(45,106,45,0.1)',   emoji: '🎉' },
-  litige:              { label: 'Litige',              color: '#b41414', bg: 'rgba(180,20,20,0.08)',  emoji: '⚠️' },
+  en_attente_paiement: { labelKey: 'lec_hc_statut_attente', color: '#8B6914', bg: 'rgba(139,105,20,0.08)', emoji: '⏳' },
+  payee:               { labelKey: 'lec_hc_statut_paye',    color: '#1a3a5c', bg: 'rgba(26,58,92,0.08)',   emoji: '✅' },
+  en_transit:          { labelKey: 'lec_hc_statut_transit', color: '#1a3a5c', bg: 'rgba(26,58,92,0.1)',    emoji: '✈️' },
+  au_relais:           { labelKey: 'lec_hc_statut_relais',  color: '#8B6914', bg: 'rgba(139,105,20,0.12)', emoji: '📦' },
+  livree:              { labelKey: 'lec_hc_statut_livre',   color: '#2d6a2d', bg: 'rgba(45,106,45,0.1)',   emoji: '🎉' },
+  litige:              { labelKey: 'lec_hc_statut_litige',  color: '#b41414', bg: 'rgba(180,20,20,0.08)',  emoji: '⚠️' },
 };
 
 const TIMELINE_STEPS = [
-  { key: 'en_attente_paiement', label: 'Commandé' },
-  { key: 'payee',               label: 'Payé' },
-  { key: 'en_transit',          label: 'En transit' },
-  { key: 'au_relais',           label: 'Au relais' },
-  { key: 'livree',              label: 'Livré' },
+  { key: 'en_attente_paiement', labelKey: 'lec_hc_tl_commande' },
+  { key: 'payee',               labelKey: 'lec_hc_tl_paye' },
+  { key: 'en_transit',          labelKey: 'lec_hc_tl_transit' },
+  { key: 'au_relais',           labelKey: 'lec_hc_tl_relais' },
+  { key: 'livree',              labelKey: 'lec_hc_tl_livre' },
 ];
 
 function StatutBadge({ statut }) {
+  const { t } = useLang();
   const cfg = STATUT_CONFIG[statut] || STATUT_CONFIG.en_attente_paiement;
   return (
     <span style={{
@@ -30,12 +32,13 @@ function StatutBadge({ statut }) {
       fontFamily: 'Special Elite, monospace', letterSpacing: 1.5,
       textTransform: 'uppercase',
     }}>
-      {cfg.emoji} {cfg.label}
+      {cfg.emoji} {t(cfg.labelKey)}
     </span>
   );
 }
 
 function TimelineBar({ statut }) {
+  const { t } = useLang();
   const currentIdx = TIMELINE_STEPS.findIndex(s => s.key === statut);
   if (statut === 'litige') return null;
   return (
@@ -63,7 +66,7 @@ function TimelineBar({ statut }) {
                 marginTop: 4, whiteSpace: 'nowrap',
                 fontWeight: active ? 'bold' : 'normal',
               }}>
-                {step.label}
+                {t(step.labelKey)}
               </div>
             </div>
             {i < TIMELINE_STEPS.length - 1 && (
@@ -81,6 +84,7 @@ function TimelineBar({ statut }) {
 }
 
 function CommandeCard({ commande }) {
+  const { t, locale } = useLang();
   const [expanded, setExpanded] = useState(false);
   const cfg = STATUT_CONFIG[commande.statut] || STATUT_CONFIG.en_attente_paiement;
 
@@ -124,7 +128,7 @@ function CommandeCard({ commande }) {
               color: 'rgba(26,16,8,0.35)', letterSpacing: 1,
               marginTop: 2, textAlign: 'right',
             }}>
-              {expanded ? '▲ Fermer' : '▼ Détails'}
+              {expanded ? t('lec_hc_fermer') : t('lec_hc_details')}
             </div>
           </div>
         </div>
@@ -140,12 +144,12 @@ function CommandeCard({ commande }) {
           background: 'rgba(26,16,8,0.02)',
         }}>
           {[
-            ['Zone destination', commande.zone_nom],
-            ['Format', commande.livre_type],
-            ['Mode livraison', commande.mode_livraison === 'express' ? '✈ Express' : '📦 Collectif'],
-            ['Date commande', commande.created_date ? new Date(commande.created_date).toLocaleDateString('fr-FR') : null],
-            ['Arrivée au relais', commande.date_arrivee_relais ? new Date(commande.date_arrivee_relais).toLocaleDateString('fr-FR') : null],
-            ['Date limite collecte', commande.date_limite_collecte ? new Date(commande.date_limite_collecte).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) : null],
+            [t('lec_hc_zone'), commande.zone_nom],
+            [t('lec_hc_format'), commande.livre_type],
+            [t('lec_hc_mode'), commande.mode_livraison === 'express' ? t('lec_hc_express') : t('lec_hc_collectif')],
+            [t('lec_hc_date_commande'), commande.created_date ? new Date(commande.created_date).toLocaleDateString(locale) : null],
+            [t('lec_hc_arrivee_relais'), commande.date_arrivee_relais ? new Date(commande.date_arrivee_relais).toLocaleDateString(locale) : null],
+            [t('lec_hc_date_limite'), commande.date_limite_collecte ? new Date(commande.date_limite_collecte).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }) : null],
           ].filter(([, val]) => val).map(([label, val]) => (
             <div key={label} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 7 }}>
               <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, color: 'rgba(26,16,8,0.45)', textTransform: 'uppercase' }}>{label}</span>
@@ -159,13 +163,13 @@ function CommandeCard({ commande }) {
               border: '1.5px dashed var(--bordeaux)', textAlign: 'center',
             }}>
               <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 2, color: 'var(--bordeaux)', marginBottom: 6, textTransform: 'uppercase' }}>
-                Code de retrait
+                {t('lec_hc_code_retrait')}
               </div>
               <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, fontWeight: 700, color: 'var(--bordeaux)', letterSpacing: 6 }}>
                 {commande.code_secret}
               </div>
               <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.5)', marginTop: 4 }}>
-                À présenter au point relais pour récupérer votre livre
+                {t('lec_hc_code_desc')}
               </div>
             </div>
           )}
@@ -177,7 +181,7 @@ function CommandeCard({ commande }) {
               fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1,
               color: '#b41414', textTransform: 'uppercase',
             }}>
-              ⚠️ Pénalité de retard : {commande.penalite_retard.toFixed(2)} €
+              {t('lec_hc_penalite', { n: commande.penalite_retard.toFixed(2) })}
             </div>
           )}
 
@@ -194,6 +198,7 @@ function CommandeCard({ commande }) {
 }
 
 export default function HistoriqueCommandes({ userEmail }) {
+  const { t } = useLang();
   const [commandes, setCommandes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filtre, setFiltre] = useState('tous');
@@ -206,9 +211,9 @@ export default function HistoriqueCommandes({ userEmail }) {
   }, [userEmail]);
 
   const filtres = [
-    { key: 'tous', label: 'Tous' },
-    { key: 'en_cours', label: 'En cours' },
-    { key: 'livree', label: 'Reçus' },
+    { key: 'tous', labelKey: 'lec_hc_tous' },
+    { key: 'en_cours', labelKey: 'lec_hc_en_cours' },
+    { key: 'livree', labelKey: 'lec_hc_recus' },
   ];
 
   const commandesFiltrees = commandes.filter(c => {
@@ -224,7 +229,7 @@ export default function HistoriqueCommandes({ userEmail }) {
   if (loading) {
     return (
       <div style={{ textAlign: 'center', padding: 20, fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 13, color: 'rgba(26,16,8,0.4)' }}>
-        Chargement de l'historique…
+        {t('lec_hc_chargement')}
       </div>
     );
   }
@@ -234,16 +239,16 @@ export default function HistoriqueCommandes({ userEmail }) {
       {/* Stats rapides */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
         {[
-          { val: commandes.length, label: 'Total' },
-          { val: enCours, label: 'En cours' },
-          { val: recus, label: 'Reçus' },
-        ].map(({ val, label }) => (
-          <div key={label} style={{
+          { val: commandes.length, labelKey: 'lec_hc_total' },
+          { val: enCours, labelKey: 'lec_hc_en_cours' },
+          { val: recus, labelKey: 'lec_hc_recus' },
+        ].map(({ val, labelKey }) => (
+          <div key={labelKey} style={{
             flex: 1, textAlign: 'center', padding: '12px 8px',
             background: 'var(--papier)', border: '1px dashed rgba(26,16,8,0.2)',
           }}>
             <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 22, fontWeight: 700, color: 'var(--bordeaux)' }}>{val}</div>
-            <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', color: 'rgba(26,16,8,0.45)', marginTop: 2 }}>{label}</div>
+            <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 1.5, textTransform: 'uppercase', color: 'rgba(26,16,8,0.45)', marginTop: 2 }}>{t(labelKey)}</div>
           </div>
         ))}
       </div>
@@ -263,7 +268,7 @@ export default function HistoriqueCommandes({ userEmail }) {
               transition: 'all 0.15s',
             }}
           >
-            {f.label}
+            {t(f.labelKey)}
           </button>
         ))}
       </div>
@@ -274,16 +279,16 @@ export default function HistoriqueCommandes({ userEmail }) {
           background: 'var(--papier)', border: '1.5px dashed rgba(26,16,8,0.18)',
         }}>
           <div style={{ fontSize: 32, marginBottom: 10 }}>📚</div>
-          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 14, fontWeight: 700, marginBottom: 6 }}>Aucune commande</div>
+          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 14, fontWeight: 700, marginBottom: 6 }}>{t('lec_hc_aucune')}</div>
           <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, color: 'rgba(26,16,8,0.45)' }}>
-            Vos commandes de livres apparaîtront ici
+            {t('lec_hc_aucune_desc')}
           </div>
         </div>
       ) : (
         <>
           {commandesFiltrees.length === 0 ? (
             <div style={{ textAlign: 'center', padding: 20, fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 13, color: 'rgba(26,16,8,0.4)' }}>
-              Aucune commande dans cette catégorie.
+              {t('lec_hc_aucune_categorie')}
             </div>
           ) : (
             commandesFiltrees.map(c => <CommandeCard key={c.id} commande={c} />)

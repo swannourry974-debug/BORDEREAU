@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 export default function MargeSimulateur() {
+  const { t } = useLang();
   const [zones, setZones] = useState([]);
   const [zoneId, setZoneId] = useState('');
   const [mode, setMode] = useState('express');
@@ -42,13 +44,13 @@ export default function MargeSimulateur() {
   return (
     <div>
       <div className="font-special" style={{ fontSize: 13, letterSpacing: 3, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 20 }}>
-        Simulateur de marges
+        {t('adm_margin_title')}
       </div>
 
       <div style={{ background: 'hsl(var(--card))', border: '1.5px solid hsl(var(--border))', padding: 24, marginBottom: 24 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 20, marginBottom: 20 }}>
           <div>
-            <label style={labelStyle}>Zone de destination</label>
+            <label style={labelStyle}>{t('adm_margin_zone')}</label>
             <select value={zoneId} onChange={e => setZoneId(e.target.value)} style={selectStyle}>
               {zones.map(z => (
                 <option key={z.id} value={z.id}>{z.emoji_drapeau} {z.zone_nom} ({z.pays_code})</option>
@@ -56,20 +58,20 @@ export default function MargeSimulateur() {
             </select>
           </div>
           <div>
-            <label style={labelStyle}>Mode de livraison</label>
+            <label style={labelStyle}>{t('adm_margin_mode')}</label>
             <select value={mode} onChange={e => setMode(e.target.value)} style={selectStyle}>
-              <option value="express">Express (Voyageur)</option>
-              <option value="collectif">Collectif (Fret groupé)</option>
+              <option value="express">{t('adm_margin_mode_express')}</option>
+              <option value="collectif">{t('adm_margin_mode_collective')}</option>
             </select>
           </div>
           {mode === 'collectif' && (
             <>
               <div>
-                <label style={labelStyle}>Nb livres dans le carton</label>
+                <label style={labelStyle}>{t('adm_margin_books')}</label>
                 <input type="number" min={1} max={100} value={nbLivres} onChange={e => setNbLivres(e.target.value)} style={inputStyle} />
               </div>
               <div>
-                <label style={labelStyle}>Poids moyen par livre (kg)</label>
+                <label style={labelStyle}>{t('adm_margin_weight')}</label>
                 <input type="number" min={0.1} max={5} step={0.1} value={poidsMoyen} onChange={e => setPoidsMoyen(e.target.value)} style={inputStyle} />
               </div>
             </>
@@ -81,24 +83,22 @@ export default function MargeSimulateur() {
           border: 'none', padding: '10px 24px', cursor: loading ? 'not-allowed' : 'pointer',
           fontSize: 12, letterSpacing: 2, textTransform: 'uppercase',
         }}>
-          {loading ? '⟳ Calcul en cours...' : '🧮 Simuler'}
+          {loading ? t('adm_margin_calculating') : t('adm_margin_simulate')}
         </button>
       </div>
 
-      {/* Résultats */}
       {result && (
         <div style={{ background: 'hsl(var(--card))', border: '2px solid hsl(var(--border))', padding: 24, animation: 'fadeSlideIn 0.3s ease' }}>
           <div className="font-special" style={{ fontSize: 12, letterSpacing: 3, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 20 }}>
-            Résultat — {result.zone} · Mode {result.mode}
+            {t('adm_margin_result', { zone: result.zone, mode: result.mode })}
           </div>
 
-          {/* Marge principale */}
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginBottom: 24 }}>
             <div className="font-playfair" style={{ fontSize: 52, fontWeight: 700, color: result.marge_nette_bordereau > 0 ? '#2d6a2d' : 'var(--bordeaux)', lineHeight: 1 }}>
               {result.marge_nette_bordereau?.toFixed(2)} €
             </div>
             <div>
-              <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>Marge nette / livre</div>
+              <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))' }}>{t('adm_margin_net_book')}</div>
               <div style={{
                 display: 'inline-block', fontSize: 11, fontWeight: 700, letterSpacing: 1,
                 color: '#2d6a2d', background: 'rgba(45,106,45,0.1)', padding: '2px 8px',
@@ -109,21 +109,20 @@ export default function MargeSimulateur() {
             </div>
           </div>
 
-          {/* Décomposition */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12, marginBottom: 24 }}>
             {[
-              { label: 'Prix lecteur', value: result.frais_lecteur, sign: '+', color: '#2d6a2d' },
-              result.part_voyageur !== undefined && { label: 'Part voyageur', value: result.part_voyageur, sign: '-', color: 'var(--bordeaux)' },
-              result.cout_transport_par_livre !== undefined && { label: 'Coût transport/livre', value: result.cout_transport_par_livre, sign: '-', color: 'var(--bordeaux)' },
-              { label: 'Part relais', value: result.part_relais, sign: '-', color: '#8B6914' },
-              { label: 'Taxe assurance', value: result.taxe_assurance, sign: '-', color: '#8B6914' },
-              { label: 'Frais Stripe', value: result.frais_stripe, sign: '-', color: '#8B6914' },
+              { labelKey: 'adm_margin_reader_price', value: result.frais_lecteur, sign: '+', color: '#2d6a2d' },
+              result.part_voyageur !== undefined && { labelKey: 'adm_margin_traveler_share', value: result.part_voyageur, sign: '-', color: 'var(--bordeaux)' },
+              result.cout_transport_par_livre !== undefined && { labelKey: 'adm_margin_transport_cost', value: result.cout_transport_par_livre, sign: '-', color: 'var(--bordeaux)' },
+              { labelKey: 'adm_margin_relay_share', value: result.part_relais, sign: '-', color: '#8B6914' },
+              { labelKey: 'adm_margin_insurance', value: result.taxe_assurance, sign: '-', color: '#8B6914' },
+              { labelKey: 'adm_margin_stripe', value: result.frais_stripe, sign: '-', color: '#8B6914' },
             ].filter(Boolean).map((item, i) => (
               <div key={i} style={{
                 background: 'hsl(var(--muted))', padding: '12px 14px',
                 borderLeft: `3px solid ${item.color}`,
               }}>
-                <div style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', letterSpacing: 1, textTransform: 'uppercase' }}>{item.label}</div>
+                <div style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', letterSpacing: 1, textTransform: 'uppercase' }}>{t(item.labelKey)}</div>
                 <div className="font-playfair" style={{ fontSize: 20, fontWeight: 700, color: item.color }}>
                   {item.sign} {item.value?.toFixed(2)} €
                 </div>
@@ -131,24 +130,23 @@ export default function MargeSimulateur() {
             ))}
           </div>
 
-          {/* Simulation carton (collectif) */}
           {result.simulation_carton && (
             <div style={{ borderTop: '1px dashed hsl(var(--border))', paddingTop: 20 }}>
               <div className="font-special" style={{ fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 12 }}>
-                Simulation carton complet ({result.simulation_carton.nb_livres} livres)
+                {t('adm_margin_full_box', { n: result.simulation_carton.nb_livres })}
               </div>
               <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
                 <div>
-                  <div style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', textTransform: 'uppercase' }}>Revenu total</div>
+                  <div style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', textTransform: 'uppercase' }}>{t('adm_margin_total_revenue')}</div>
                   <div className="font-playfair" style={{ fontSize: 24, fontWeight: 700 }}>{result.simulation_carton.revenu_total?.toFixed(2)} €</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', textTransform: 'uppercase' }}>Bénéfice net carton</div>
+                  <div style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', textTransform: 'uppercase' }}>{t('adm_margin_box_profit')}</div>
                   <div className="font-playfair" style={{ fontSize: 24, fontWeight: 700, color: '#2d6a2d' }}>{result.simulation_carton.marge_totale_carton?.toFixed(2)} €</div>
                 </div>
                 {result.comparaison_express && (
                   <div>
-                    <div style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', textTransform: 'uppercase' }}>Gain vs Express</div>
+                    <div style={{ fontSize: 10, color: 'hsl(var(--muted-foreground))', textTransform: 'uppercase' }}>{t('adm_margin_vs_express')}</div>
                     <div className="font-playfair" style={{ fontSize: 24, fontWeight: 700, color: result.comparaison_express.gain_collectif_vs_express >= 0 ? '#2d6a2d' : 'var(--bordeaux)' }}>
                       {result.comparaison_express.gain_collectif_vs_express >= 0 ? '+' : ''}{result.comparaison_express.gain_collectif_vs_express?.toFixed(2)} €/livre
                     </div>

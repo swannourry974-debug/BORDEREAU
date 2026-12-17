@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { CheckCircle } from 'lucide-react';
 import SignalementPanel from './SignalementPanel';
+import { useLang } from '@/lib/LangContext';
 
 export default function ScanResult({ data, onConfirm, onClose }) {
+  const { t } = useLang();
   const [showSignalement, setShowSignalement] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -46,7 +48,7 @@ export default function ScanResult({ data, onConfirm, onClose }) {
         fontSize: 10, letterSpacing: 4, textTransform: 'uppercase',
         marginBottom: 8
       }}>
-        {isDepot ? '▼ DÉPÔT DÉTECTÉ' : '▲ RETRAIT DÉTECTÉ'}
+        {isDepot ? t('rel_result_depot_badge') : t('rel_result_retrait_badge')}
       </div>
 
       {/* Titre */}
@@ -55,7 +57,7 @@ export default function ScanResult({ data, onConfirm, onClose }) {
         fontSize: 28, fontWeight: 700,
         color: 'var(--encre)', lineHeight: 1.2, marginBottom: 24
       }}>
-        {isDepot ? 'Réception d\'un colis' : 'Remise à l\'usager'}
+        {isDepot ? t('rel_result_depot_title') : t('rel_result_retrait_title')}
       </div>
 
       {/* Fiche bordero */}
@@ -65,7 +67,7 @@ export default function ScanResult({ data, onConfirm, onClose }) {
         padding: 20, marginBottom: 20
       }}>
         <div style={{ marginBottom: 16 }}>
-          <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 4 }}>Ouvrage</div>
+          <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 4 }}>{t('rel_result_book')}</div>
           <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 17, fontWeight: 700, fontStyle: 'italic', color: 'var(--encre)' }}>{data.livre}</div>
           <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, color: 'rgba(26,16,8,0.6)', marginTop: 2 }}>{data.auteur}</div>
         </div>
@@ -73,18 +75,18 @@ export default function ScanResult({ data, onConfirm, onClose }) {
         <div style={{ borderTop: '1px dashed rgba(26,16,8,0.15)', paddingTop: 16, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <div>
             <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 4 }}>
-              {isDepot ? 'Voyageur' : 'Lecteur'}
+              {isDepot ? t('rel_result_traveler') : t('rel_result_reader')}
             </div>
             <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 14, color: 'var(--encre)' }}>{data.utilisateur}</div>
           </div>
           {data.emplacement && !isDepot && (
             <div>
-              <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 4 }}>Emplacement</div>
+              <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 4 }}>{t('rel_result_location')}</div>
               <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 14, color: 'var(--encre)' }}>{data.emplacement}</div>
             </div>
           )}
           <div>
-            <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 4 }}>Référence</div>
+            <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'rgba(26,16,8,0.5)', marginBottom: 4 }}>{t('rel_result_reference')}</div>
             <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 12, color: 'rgba(26,16,8,0.6)' }}>#{data.ref}</div>
           </div>
         </div>
@@ -99,8 +101,8 @@ export default function ScanResult({ data, onConfirm, onClose }) {
         fontSize: 14, color: 'var(--encre)', lineHeight: 1.6
       }}>
         {isDepot
-          ? 'Placer le livre sur l\'étagère de stockage et confirmer sa réception.'
-          : `Remettre le livre "${data.livre}" à l'utilisateur qui se présente.`}
+          ? t('rel_result_depot_instruction')
+          : t('rel_result_retrait_instruction', { title: data.livre })}
       </div>
 
       {/* Bouton confirmation */}
@@ -117,16 +119,16 @@ export default function ScanResult({ data, onConfirm, onClose }) {
             opacity: loading ? 0.7 : 1, transition: 'all 0.2s'
           }}
         >
-          {loading ? 'Validation en cours...' : (isDepot ? '✓ Confirmer la réception' : '✓ Valider la remise')}
+          {loading ? t('rel_result_validating') : (isDepot ? t('rel_result_confirm_deposit') : t('rel_result_confirm_handover'))}
         </button>
       ) : (
         <div style={{ textAlign: 'center' }}>
           <CheckCircle size={48} color="#2d5a27" style={{ margin: '0 auto 12px' }} />
           <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 18, fontWeight: 700, color: '#2d5a27', marginBottom: 6 }}>
-            {isDepot ? 'Réception confirmée !' : 'Remise validée !'}
+            {isDepot ? t('rel_result_deposit_confirmed') : t('rel_result_handover_confirmed')}
           </div>
           <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, color: 'rgba(26,16,8,0.5)', marginBottom: 24 }}>
-            {isDepot ? 'Le lecteur a été notifié. Votre commission est enregistrée.' : 'Les fonds du voyageur ont été débloqués.'}
+            {isDepot ? t('rel_result_deposit_done_desc') : t('rel_result_handover_done_desc')}
           </div>
           <button onClick={onClose} style={{
             background: 'transparent', border: '1px dashed rgba(26,16,8,0.3)',
@@ -134,7 +136,7 @@ export default function ScanResult({ data, onConfirm, onClose }) {
             fontSize: 11, letterSpacing: 2, textTransform: 'uppercase',
             cursor: 'pointer', color: 'var(--encre)'
           }}>
-            Fermer
+            {t('rel_result_close')}
           </button>
         </div>
       )}
@@ -151,7 +153,7 @@ export default function ScanResult({ data, onConfirm, onClose }) {
               textDecorationStyle: 'dotted'
             }}
           >
-            Un problème avec cet utilisateur ?
+            {t('rel_result_problem_link')}
           </button>
         </div>
       )}

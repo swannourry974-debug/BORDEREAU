@@ -1,9 +1,9 @@
-export function formatEuro(amount) {
+export function formatEuro(amount, locale = 'fr-FR') {
   const value = Number(amount || 0);
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(value);
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(value);
 }
 
-export function extractGoogleBookPrice(saleInfo = {}) {
+export function extractGoogleBookPrice(saleInfo = {}, locale = 'fr-FR') {
   const info = saleInfo || {};
   const price = info.retailPrice || info.listPrice || null;
   const amount = Number(price?.amount || 0);
@@ -12,23 +12,25 @@ export function extractGoogleBookPrice(saleInfo = {}) {
 
   return {
     value: canCharge ? amount : 0,
-    label: canCharge ? formatEuro(amount) : 'Livre remboursé sur justificatif',
+    label: canCharge ? formatEuro(amount, locale) : 'Livre remboursé sur justificatif',
     available: canCharge,
     source: canCharge ? 'google' : 'livraison_seule',
   };
 }
 
-export function getBookPriceInfo(book = {}) {
+const COMMERCIAL_PRICE_SOURCES = ['cultura', 'catalog', 'google'];
+
+export function getBookPriceInfo(book = {}, locale = 'fr-FR') {
   const safeBook = book || {};
   const value = Number(safeBook.prixLivre ?? safeBook.priceVal ?? 0);
-  const available = safeBook.prixLivreDisponible === true || safeBook.prixLivreSource === 'google';
+  const available = safeBook.prixLivreDisponible === true || COMMERCIAL_PRICE_SOURCES.includes(safeBook.prixLivreSource);
 
   if (available && Number.isFinite(value) && value > 0) {
     return {
       value,
-      label: safeBook.price || safeBook.priceLabel || formatEuro(value),
+      label: safeBook.price || safeBook.priceLabel || formatEuro(value, locale),
       available: true,
-      source: 'google',
+      source: COMMERCIAL_PRICE_SOURCES.includes(safeBook.prixLivreSource) ? safeBook.prixLivreSource : 'google',
     };
   }
 

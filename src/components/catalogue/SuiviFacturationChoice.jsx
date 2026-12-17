@@ -1,23 +1,17 @@
 import React from 'react';
+import { useLang } from '@/lib/LangContext';
 
 const OPTIONS = [
-  {
-    id: 'email',
-    title: 'Par e-mail uniquement',
-    desc: 'Facture et notifications envoyées par e-mail.',
-  },
-  {
-    id: 'application',
-    title: "Via l'application",
-    desc: "Suivi en temps réel et facture dans l'Étagère.",
-  },
+  { id: 'email', titleKey: 'cat_by_email', descKey: 'cat_by_email_desc' },
+  { id: 'application', titleKey: 'cat_via_app', descKey: 'cat_via_app_desc' },
 ];
 
 export default function SuiviFacturationChoice({ value, onChange }) {
+  const { t } = useLang();
   return (
     <div style={{ marginBottom: 16 }}>
       <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 8 }}>
-        Suivi & facture
+        {t('cat_tracking_invoice')}
       </div>
       <div style={{ display: 'grid', gap: 8 }}>
         {OPTIONS.map((option) => {
@@ -34,8 +28,8 @@ export default function SuiviFacturationChoice({ value, onChange }) {
                 color: active ? 'var(--bordeaux)' : 'var(--encre)',
               }}
             >
-              <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, letterSpacing: 1 }}>{option.title}</div>
-              <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 2 }}>{option.desc}</div>
+              <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, letterSpacing: 1 }}>{t(option.titleKey)}</div>
+              <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 2 }}>{t(option.descKey)}</div>
             </button>
           );
         })}

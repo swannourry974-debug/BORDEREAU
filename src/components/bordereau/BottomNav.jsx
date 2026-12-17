@@ -1,32 +1,33 @@
 import React from 'react';
+import { useLang } from '@/lib/LangContext';
 import {
-  Home, Bookmark, Heart, Plane, MapPin, Wallet,
+  Home, Bookmark, Heart, Star, Plane, MapPin, Wallet,
   Package, Camera, BarChart3, Scale, User, Settings,
 } from 'lucide-react';
 
-const ITEMS = [
-  { panelId: 'catalogue', Icon: Home, label: 'Catalogue', roles: ['lecteur', 'voyageur', 'relais', 'admin', 'admin_secondaire'] },
-  { panelId: 'etagere', Icon: Bookmark, label: 'Étagère', roles: ['lecteur'] },
-  { panelId: 'wishlist', Icon: Heart, label: 'Envies', roles: ['lecteur'] },
-  { panelId: 'scanner', Icon: Camera, label: 'Scanner', roles: ['lecteur'] },
-  { panelId: 'accueil-voyageur', Icon: Plane, label: 'Accueil', roles: ['voyageur'] },
-  { panelId: 'missions', Icon: MapPin, label: 'Missions', roles: ['voyageur'] },
-  { panelId: 'scanner', Icon: Camera, label: 'Scanner', roles: ['voyageur'] },
-  { panelId: 'wallet', Icon: Wallet, label: 'Gains', roles: ['voyageur'] },
-  { panelId: 'stock', Icon: Package, label: 'Stock', roles: ['relais'] },
-  { panelId: 'scanner', Icon: Camera, label: 'Scanner', roles: ['relais'] },
-  { panelId: 'profils', Icon: BarChart3, label: 'Profils', roles: ['relais'] },
-  { panelId: 'progression-collecte', Icon: Scale, label: 'Collecte', roles: ['lecteur', 'voyageur', 'relais'] },
-  { panelId: 'profil', Icon: User, label: 'Profil', roles: ['lecteur', 'voyageur', 'relais', 'admin', 'admin_secondaire'] },
-  { panelId: 'admin', Icon: Settings, label: 'Admin', roles: ['admin', 'admin_secondaire'] },
-];
+// Icônes de la barre du bas, par vue de l'arborescence (src/config/arborescence.js).
+const ICONS = {
+  catalogue: Home,
+  etagere: Bookmark,
+  wishlist: Heart,
+  favoris: Star,
+  scanner: Camera,
+  'accueil-voyageur': Plane,
+  missions: MapPin,
+  wallet: Wallet,
+  stock: Package,
+  profils: BarChart3,
+  'progression-collecte': Scale,
+  profil: User,
+  aide: User,
+  admin: Settings,
+};
 
-export default function BottomNav({ role, activePanel, onSwitch }) {
-  const visibleItems = ITEMS.filter((item) => item.roles.includes(role));
-
+export default function BottomNav({ activePanel, items = [], onSwitch }) {
+  const { t } = useLang();
   return (
     <nav
-      aria-label="Navigation principale"
+      aria-label={t('nav_aria')}
       style={{
         position: 'fixed',
         bottom: 0,
@@ -42,13 +43,14 @@ export default function BottomNav({ role, activePanel, onSwitch }) {
         paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
       }}
     >
-      {visibleItems.map(({ panelId, Icon, label }) => {
-        const active = activePanel === panelId;
+      {items.map((item) => {
+        const active = activePanel === item.view;
+        const Icon = ICONS[item.view] || Home;
         return (
           <button
-            key={panelId}
+            key={item.id}
             type="button"
-            onClick={() => onSwitch(panelId)}
+            onClick={() => onSwitch(item.view)}
             aria-current={active ? 'page' : undefined}
             className="relative flex flex-1 min-w-[64px] flex-col items-center gap-1 rounded-xl px-1 py-2"
             style={{
@@ -77,7 +79,7 @@ export default function BottomNav({ role, activePanel, onSwitch }) {
                 whiteSpace: 'nowrap',
               }}
             >
-              {label}
+              {t(item.mobileLabelKey || 'nav_catalogue')}
             </span>
           </button>
         );

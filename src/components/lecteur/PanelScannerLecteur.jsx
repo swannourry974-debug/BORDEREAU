@@ -2,17 +2,19 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import BorderoSecurityPass from '@/components/security/BorderoSecurityPass';
 import ScanConsole, { PAPER, EYEBROW, PILL, ScanStamp, ScanInfoRow, ScanRule, statutCommande, matchCommande } from '@/components/scan/ScanKit';
+import { useLang } from '@/lib/LangContext';
 
 const RANG_SUIVI = { payee: 1, en_preparation: 1, en_transit: 2, au_relais: 3, livree: 4 };
 
 const ETAPES = [
-  { label: 'Paiement validé', rang: 1 },
-  { label: 'Livre acheté par le voyageur', rang: 2 },
-  { label: 'Colis arrivé au relais', rang: 3 },
-  { label: 'Retrait au comptoir', rang: 4 },
+  { key: 'rel_reader_step_paid', rang: 1 },
+  { key: 'rel_reader_step_bought', rang: 2 },
+  { key: 'rel_reader_step_arrived', rang: 3 },
+  { key: 'rel_reader_step_pickup', rang: 4 },
 ];
 
 function SuiviColis({ commande }) {
+  const { t } = useLang();
   const rang = RANG_SUIVI[commande.statut] || 0;
   return (
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -21,7 +23,7 @@ function SuiviColis({ commande }) {
         const courant = rang === etape.rang;
         return (
           <li
-            key={etape.label}
+            key={etape.key}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -52,7 +54,7 @@ function SuiviColis({ commande }) {
                 color: fait ? 'var(--encre)' : 'var(--encre-douce)',
               }}
             >
-              {etape.label}
+              {t(etape.key)}
             </span>
           </li>
         );
@@ -62,6 +64,7 @@ function SuiviColis({ commande }) {
 }
 
 export default function PanelScannerLecteur() {
+  const { t, locale } = useLang();
   const [user, setUser] = useState(null);
   const [commandes, setCommandes] = useState([]);
   const [found, setFound] = useState(null);
@@ -98,7 +101,7 @@ export default function PanelScannerLecteur() {
     const value = raw.trim();
 
     if (value.startsWith('BORDERO-SECURE:')) {
-      setNotice('Ce QR est votre pass de retrait personnel : présentez-le au comptoir du relais. Pour suivre le colis, scannez l’étiquette ou saisissez son code colis.');
+      setNotice(t('rel_reader_secure_qr_notice'));
       setWorking(false);
       return;
     }
@@ -109,7 +112,7 @@ export default function PanelScannerLecteur() {
     }));
 
     if (!match) {
-      setError('Aucun colis de votre étagère ne correspond à ce code. Vérifiez le code colis imprimé sous le visuel.');
+      setError(t('rel_reader_not_found'));
     } else {
       setFound(match);
     }
@@ -117,25 +120,25 @@ export default function PanelScannerLecteur() {
   };
 
   if (loading) {
-    return <div style={{ ...PAPER, padding: 24, textAlign: 'center', ...EYEBROW }}>Chargement de vos colis…</div>;
+    return <div style={{ ...PAPER, padding: 24, textAlign: 'center', ...EYEBROW }}>{t('rel_reader_loading')}</div>;
   }
 
-  const statut = found ? statutCommande(found.statut) : null;
+  const statut = found ? statutCommande(found.statut, t) : null;
 
   return (
     <ScanConsole
-      eyebrow="Lecteur · Suivi de colis"
-      title="Scanner mon étiquette"
-      subtitle="Un scan suffit pour savoir où en est votre livre, du paiement jusqu’au comptoir du relais."
+      eyebrow={t('rel_reader_console_eyebrow')}
+      title={t('rel_reader_console_title')}
+      subtitle={t('rel_reader_console_subtitle')}
       chips={[
-        { label: 'Colis suivis', value: commandes.length },
-        { label: 'Au relais', value: auRelais, tone: auRelais ? 'var(--statut-attente)' : undefined },
-        { label: 'Lecteur', value: user?.full_name?.split(' ')[0] || '—' },
+        { label: t('rel_reader_chip_tracked'), value: commandes.length },
+        { label: t('rel_reader_chip_relay'), value: auRelais, tone: auRelais ? 'var(--statut-attente)' : undefined },
+        { label: t('rel_reader_chip_reader'), value: user?.full_name?.split(' ')[0] || '—' },
       ]}
-      scannerEyebrow="Bordero · Lecteur"
-      scannerTitle="Scanner mon colis"
-      scannerHint="Scannez le QR de suivi ou le code colis imprimé sur votre étiquette Bordero."
-      placeholder="Code colis (S04-K7M2), ISBN ou ID commande…"
+      scannerEyebrow={t('rel_reader_scanner_eyebrow')}
+      scannerTitle={t('rel_reader_scanner_title')}
+      scannerHint={t('rel_reader_scanner_hint')}
+      placeholder={t('rel_reader_placeholder')}
       loading={working}
       error={error}
       notice={notice}
@@ -143,9 +146,9 @@ export default function PanelScannerLecteur() {
       onLookup={handleLookup}
       onReset={reset}
       guide={[
-        { step: '01', text: 'Scannez l’étiquette collée sur le livre ou saisissez son code colis.' },
-        { step: '02', text: 'Bordero affiche le statut réel, le relais de destination et la date limite de retrait.' },
-        { step: '03', text: 'Au relais, présentez le QR sécurisé et votre code à 3 chiffres — jamais vos coordonnées.' },
+        { step: '01', text: t('rel_reader_guide1') },
+        { step: '02', text: t('rel_reader_guide2') },
+        { step: '03', text: t('rel_reader_guide3') },
       ]}
     >
       {found && (
@@ -153,12 +156,12 @@ export default function PanelScannerLecteur() {
           <section style={{ ...PAPER, padding: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
               <div style={{ minWidth: 0 }}>
-                <div style={EYEBROW}>Colis identifié</div>
+                <div style={EYEBROW}>{t('rel_reader_identified')}</div>
                 <div className="bordero-title" style={{ fontSize: 19, lineHeight: 1.2, marginTop: 4 }}>
-                  {found.livre_titre || 'Livre Bordero'}
+                  {found.livre_titre || t('rel_reader_book_fallback')}
                 </div>
                 <div className="bordero-copy" style={{ fontSize: 13, fontStyle: 'italic' }}>
-                  {found.livre_auteur || 'Auteur non renseigné'}
+                  {found.livre_auteur || t('rel_reader_author_missing')}
                 </div>
               </div>
               <ScanStamp tone={statut.tone}>{statut.label}</ScanStamp>
@@ -167,34 +170,34 @@ export default function PanelScannerLecteur() {
             {found.visuel_bordero_url && (
               <img
                 src={found.visuel_bordero_url}
-                alt={`Visuel Bordero ${found.visuel_bordero_serie || ''}`}
+                alt={t('rel_reader_alt_visual', { serie: found.visuel_bordero_serie || '' })}
                 style={{ width: '100%', marginTop: 12, border: '1.5px solid var(--encre)' }}
               />
             )}
 
             <div style={{ marginTop: 12 }}>
-              <ScanInfoRow label="Code colis" value={found.visuel_bordero_code || found.visuel_bordero_serie} mono strong />
+              <ScanInfoRow label={t('rel_reader_code_colis')} value={found.visuel_bordero_code || found.visuel_bordero_serie} mono strong />
               <ScanInfoRow
-                label="Série · format"
+                label={t('rel_reader_series_format')}
                 value={[found.visuel_bordero_serie, found.format_livre_bordero].filter(Boolean).join(' · ')}
                 mono
               />
-              <ScanInfoRow label="Relais de retrait" value={found.point_relais_nom || found.zone_nom} />
-              <ScanInfoRow label="Mode" value={found.mode_livraison === 'express' ? 'Express' : 'Collectif'} />
+              <ScanInfoRow label={t('rel_reader_pickup_relay')} value={found.point_relais_nom || found.zone_nom} />
+              <ScanInfoRow label={t('rel_reader_mode')} value={found.mode_livraison === 'express' ? t('rel_reader_mode_express') : t('rel_reader_mode_collective')} />
               <ScanInfoRow
-                label="Date limite"
-                value={found.date_limite_collecte ? new Date(found.date_limite_collecte).toLocaleDateString('fr-FR') : '—'}
+                label={t('rel_reader_deadline')}
+                value={found.date_limite_collecte ? new Date(found.date_limite_collecte).toLocaleDateString(locale) : '—'}
               />
-              <ScanInfoRow label="Facture" value={found.facture_reference} mono />
+              <ScanInfoRow label={t('rel_reader_invoice')} value={found.facture_reference} mono />
             </div>
 
             {found.code_secret && (
               <div className="bordero-note" data-tone="attente" style={{ marginTop: 12 }}>
-                Code de retrait : <strong>{found.code_secret}</strong> — à donner au comptoir avec le QR sécurisé.
+                {t('rel_reader_pickup_code', { code: found.code_secret })}
               </div>
             )}
 
-            <ScanRule label="Parcours du colis" />
+            <ScanRule label={t('rel_reader_journey')} />
             <SuiviColis commande={found} />
 
             <div style={{ marginTop: 12 }}>
@@ -203,21 +206,21 @@ export default function PanelScannerLecteur() {
 
             {found.statut === 'en_transit' && (
               <div className="bordero-note" style={{ marginTop: 10 }}>
-                Votre livre est en route vers le relais. Vous recevrez le pass de retrait dès son arrivée.
+                {t('rel_reader_in_transit')}
               </div>
             )}
             {found.statut === 'livree' && (
               <div className="bordero-note" data-tone="valide" style={{ marginTop: 10 }}>
-                Colis remis. Bonne lecture — votre étagère est à jour.
+                {t('rel_reader_delivered')}
               </div>
             )}
           </section>
 
           <section style={{ ...PAPER, padding: 16 }}>
-            <ScanRule label="Étiquette imprimable" />
+            <ScanRule label={t('rel_reader_printable_label')} />
             <div className="bordero-copy" style={{ fontSize: 13 }}>
-              Le relais retrouve votre colis uniquement par le code <strong>{found.visuel_bordero_code || found.visuel_bordero_serie}</strong>.
-              Aucune donnée personnelle n’est imprimée sur le livre.
+              {t('rel_reader_label_explanation_before')} <strong>{found.visuel_bordero_code || found.visuel_bordero_serie}</strong>.
+              {' '}{t('rel_reader_label_explanation_after')}
             </div>
           </section>
         </>
@@ -225,9 +228,9 @@ export default function PanelScannerLecteur() {
 
       {!found && commandes.length > 0 && (
         <section style={{ ...PAPER, padding: 16 }}>
-          <ScanRule label="Mes colis récents" />
+          <ScanRule label={t('rel_reader_recent')} />
           {commandes.slice(0, 5).map((commande) => {
-            const etat = statutCommande(commande.statut);
+            const etat = statutCommande(commande.statut, t);
             return (
               <button
                 key={commande.id}
@@ -249,7 +252,7 @@ export default function PanelScannerLecteur() {
               >
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: 'block', fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: 14, color: 'var(--encre)' }}>
-                    {commande.livre_titre || 'Livre Bordero'}
+                    {commande.livre_titre || t('rel_reader_book_fallback')}
                   </span>
                   <span style={{ display: 'block', fontFamily: "'Inter', sans-serif", fontSize: 10, color: 'var(--encre-douce)', marginTop: 2 }}>
                     {commande.visuel_bordero_code || commande.visuel_bordero_serie || commande.facture_reference || '—'}
@@ -264,7 +267,7 @@ export default function PanelScannerLecteur() {
 
       {!found && commandes.length === 0 && (
         <div className="bordero-note" style={{ textAlign: 'center' }}>
-          Aucun colis enregistré pour l’instant. Une commande validée apparaîtra ici avec son code de suivi.
+          {t('rel_reader_no_parcels')}
         </div>
       )}
     </ScanConsole>

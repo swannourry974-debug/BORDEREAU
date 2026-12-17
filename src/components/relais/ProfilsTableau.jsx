@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 const PERIODS = [
-  { key: 'semaine', label: 'Cette semaine' },
-  { key: 'mois', label: 'Ce mois' },
-  { key: 'annee', label: 'Cette année' },
+  { key: 'semaine', labelKey: 'rel_table_period_week' },
+  { key: 'mois', labelKey: 'rel_table_period_month' },
+  { key: 'annee', labelKey: 'rel_table_period_year' },
 ];
 
 function isWithinPeriod(dateStr, period) {
@@ -26,6 +27,7 @@ function isWithinPeriod(dateStr, period) {
 }
 
 export default function ProfilsTableau() {
+  const { t } = useLang();
   const [period, setPeriod] = useState('mois');
   const [commandes, setCommandes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,7 +43,7 @@ export default function ProfilsTableau() {
 
   const byEmail = {};
   filtered.forEach(c => {
-    const key = c.lecteur_email || 'Inconnu';
+    const key = c.lecteur_email || t('rel_table_unknown');
     if (!byEmail[key]) byEmail[key] = { email: key, commandes: 0, montant: 0 };
     byEmail[key].commandes += 1;
     byEmail[key].montant += c.montant_paye || 0;
@@ -57,7 +59,7 @@ export default function ProfilsTableau() {
         letterSpacing: 3, textTransform: 'uppercase', color: 'var(--bordeaux)',
         marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8
       }}>
-        Profils lecteurs
+        {t('rel_table_title')}
         <span style={{ flex: 1, height: 1, background: 'repeating-linear-gradient(90deg, var(--bordeaux) 0, var(--bordeaux) 4px, transparent 4px, transparent 8px)' }} />
       </div>
 
@@ -78,7 +80,7 @@ export default function ProfilsTableau() {
               cursor: 'pointer', transition: 'all 0.15s'
             }}
           >
-            {p.label}
+            {t(p.labelKey)}
           </button>
         ))}
       </div>
@@ -86,11 +88,11 @@ export default function ProfilsTableau() {
       {/* Tableau */}
       {loading ? (
         <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, color: 'hsl(var(--muted-foreground))', textAlign: 'center', padding: '20px 0' }}>
-          Chargement...
+          {t('rel_table_loading')}
         </div>
       ) : rows.length === 0 ? (
         <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 12, color: 'hsl(var(--muted-foreground))', textAlign: 'center', padding: '20px 0' }}>
-          Aucune commande sur cette période.
+          {t('rel_table_empty')}
         </div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
@@ -98,9 +100,9 @@ export default function ProfilsTableau() {
             <thead>
               <tr style={{ background: 'var(--papier-fonce)', borderBottom: '2px solid hsl(var(--border))' }}>
                 <th style={{ textAlign: 'left', padding: '8px 10px', letterSpacing: 1.5, fontSize: 9, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>#</th>
-                <th style={{ textAlign: 'left', padding: '8px 10px', letterSpacing: 1.5, fontSize: 9, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>Lecteur</th>
-                <th style={{ textAlign: 'center', padding: '8px 10px', letterSpacing: 1.5, fontSize: 9, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>Cmd.</th>
-                <th style={{ textAlign: 'right', padding: '8px 10px', letterSpacing: 1.5, fontSize: 9, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>Total</th>
+                <th style={{ textAlign: 'left', padding: '8px 10px', letterSpacing: 1.5, fontSize: 9, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>{t('rel_table_col_reader')}</th>
+                <th style={{ textAlign: 'center', padding: '8px 10px', letterSpacing: 1.5, fontSize: 9, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>{t('rel_table_col_orders')}</th>
+                <th style={{ textAlign: 'right', padding: '8px 10px', letterSpacing: 1.5, fontSize: 9, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>{t('rel_table_col_total')}</th>
               </tr>
             </thead>
             <tbody>

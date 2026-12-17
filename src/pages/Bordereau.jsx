@@ -9,6 +9,8 @@ import RelaisAccessNotice from '../components/relais/RelaisAccessNotice';
 import WaitScreen from '@/components/shared/WaitScreen';
 import AppFooter from '../components/bordereau/AppFooter';
 import { TEST_MODE_OPEN_ALL_PROFILES } from '@/lib/testMode';
+import { useLang } from '@/lib/LangContext';
+import { getNavigation, getMobileNavigation, getPages, resolvePage, isPageInRole } from '@/config/arborescence';
 
 // Un chunk par panneau : seul le panneau demandé est téléchargé.
 const PanelCatalogue = lazy(() => import('../components/bordereau/PanelCatalogue'));
@@ -26,7 +28,7 @@ const PanelWalletAdmin = lazy(() => import('../components/wallet/PanelWalletAdmi
 const PanelAide = lazy(() => import('../components/aide/PanelAide'));
 const PanelProgressionCollecte = lazy(() => import('@/components/collecte/PanelProgressionCollecte'));
 
-function SidebarItem({ icon, label, active, onClick, badge = undefined }) {
+function SidebarItem({ icon, label, active, onClick, depth = 0, badge = undefined }) {
   return (
     <button
       onClick={onClick}
@@ -35,7 +37,7 @@ function SidebarItem({ icon, label, active, onClick, badge = undefined }) {
         alignItems: 'center',
         gap: 12,
         width: '100%',
-        padding: '11px 20px',
+        padding: `11px 20px 11px ${20 + depth * 16}px`,
         background: active ? 'rgba(128,0,32,0.07)' : 'transparent',
         borderLeft: active ? '3px solid var(--bordeaux)' : '3px solid transparent',
         border: 'none',
@@ -78,6 +80,7 @@ function SidebarItem({ icon, label, active, onClick, badge = undefined }) {
 export default function Bordero({ initialPanel }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLang();
   const [role, setRole] = useState('lecteur');
   const [currentUser, setCurrentUser] = useState(null);
   const [roleSwitcherOpen, setRoleSwitcherOpen] = useState(false);
@@ -118,7 +121,7 @@ export default function Bordero({ initialPanel }) {
           base44.auth.updateMe(updates).then(updated => setCurrentUser(updated || activeUser)).catch(() => setCurrentUser(activeUser));
         }
         setRole('relais');
-        if (!['/stock', '/scanner', '/profils', '/profil', '/aide', '/progression-collecte'].includes(location.pathname)) navigate('/stock', { replace: true });
+        if (!isPageInRole('relais', location.pathname)) navigate('/stock', { replace: true });
       } else {
         const requestedRole = new URLSearchParams(location.search).get('role');
         if (requestedRole === 'voyageur') {
@@ -143,44 +146,20 @@ export default function Bordero({ initialPanel }) {
     }).catch(() => {});
   }, []);
 
-  const pathToPanel = { '/catalogue': 'catalogue', '/etagere': 'etagere', '/bibliotheque': 'etagere', '/wishlist': 'wishlist', '/favoris': 'favoris', '/progression-collecte': 'progression-collecte', '/missions': 'missions', '/stock': 'stock', '/Stock': 'stock', '/accueil-voyageur': 'accueil-voyageur', '/scanner': 'scanner', '/profils': 'profils', '/profil': 'profil', '/PanelProfil': 'profil', '/panel-profil': 'profil', '/wallet': 'wallet', '/aide': 'aide' };
-  const knownPanels = ['catalogue', 'etagere', 'wishlist', 'favoris', 'progression-collecte', 'missions', 'stock', 'accueil-voyageur', 'scanner', 'profils', 'profil', 'wallet', 'aide'];
-  const NAV_BY_ROLE = {
-    lecteur: [
-      { icon: '🏠', label: 'Catalogue', panel: 'catalogue' },
-      { icon: '▥', label: 'Bibliothèque', panel: 'etagere' },
-      { icon: '♡', label: 'Carnet d’envies', panel: 'wishlist' },
-      { icon: '📷', label: 'Scanner', panel: 'scanner' },
-      { icon: '⚖️', label: 'Collecte', panel: 'progression-collecte' },
-      { icon: '👛', label: 'Wallet', panel: 'wallet' },
-      { icon: '👤', label: 'Profil', panel: 'profil' },
-    ],
-    voyageur: [
-      { icon: '✈️', label: 'Accueil voyageur', panel: 'accueil-voyageur' },
-      { icon: '🗺️', label: 'Missions', panel: 'missions' },
-      { icon: '📷', label: 'Scanner', panel: 'scanner' },
-      { icon: '🏠', label: 'Catalogue', panel: 'catalogue' },
-      { icon: '⚖️', label: 'Collecte', panel: 'progression-collecte' },
-      { icon: '👛', label: 'Gains', panel: 'wallet' },
-      { icon: '👤', label: 'Profil', panel: 'profil' },
-    ],
-    relais: [
-      { icon: '📦', label: 'Stock relais', panel: 'stock' },
-      { icon: '📷', label: 'Scanner', panel: 'scanner' },
-      { icon: '📊', label: 'Profils relais', panel: 'profils' },
-      { icon: '⚖️', label: 'Collecte', panel: 'progression-collecte' },
-      { icon: '👤', label: 'Profil', panel: 'profil' },
-      { icon: '❔', label: 'Aide', panel: 'aide' },
-    ],
-    admin: [
-      { icon: '🏠', label: 'Catalogue', panel: 'catalogue' },
-      { icon: '📷', label: 'Scanner', panel: 'scanner' },
-      { icon: '👤', label: 'Profil', panel: 'profil' },
-    ],
-  };
-  const requestedPanel = pathToPanel[location.pathname] || initialPanel;
+  // La collecte est réservée aux lecteurs : un autre rôle est renvoyé vers son accueil.
+  useEffect(() => {
+    const page = resolvePage(location.pathname);
+    if (page?.id === 'progressionCollecte' && role !== 'lecteur') {
+      const defaults = { voyageur: '/accueil-voyageur', relais: '/stock' };
+      navigate(defaults[role] || '/catalogue', { replace: true });
+    }
+  }, [location.pathname, role, navigate]);
+
+  const knownPanels = getPages().map(page => page.view);
+  const requestedPanel = resolvePage(location.pathname)?.view || initialPanel;
   const activePanel = knownPanels.includes(requestedPanel) ? requestedPanel : 'catalogue';
-  const navItems = NAV_BY_ROLE[role] || NAV_BY_ROLE.lecteur;
+  const navItems = getNavigation(role);
+  const mobileNavItems = getMobileNavigation(role);
   const isRelaisValidated = TEST_MODE_OPEN_ALL_PROFILES || currentUser?.role === 'admin' || (currentUser?.role === 'relais' && currentUser?.relais_valide === true);
   const isRelaisPanel = (role === 'relais' || TEST_MODE_OPEN_ALL_PROFILES) && ['stock', 'scanner', 'profils'].includes(activePanel);
 
@@ -225,11 +204,8 @@ export default function Bordero({ initialPanel }) {
 
   const switchPanel = (panelId) => {
     setCommandeOpen(false);
-    if (panelId === 'admin') {
-      navigate('/admin');
-      return;
-    }
-    navigate('/' + panelId);
+    const page = getPages().find(p => p.view === panelId || p.id === panelId);
+    if (page) navigate(page.path);
   };
 
   const openCommande = (book) => {
@@ -268,22 +244,21 @@ export default function Bordero({ initialPanel }) {
               fontFamily: 'Special Elite, monospace', fontSize: 9,
               letterSpacing: 2, textTransform: 'uppercase', padding: '3px 8px',
               transform: 'rotate(-8deg)', opacity: 0.8,
-            }}>CONFIRMÉ</div>
+            }}>{t('payment_confirmed_stamp')}</div>
             <div style={{ fontSize: 48, marginBottom: 12 }}>📚</div>
             <div className="font-playfair" style={{ fontSize: 22, fontWeight: 700, color: 'var(--bordeaux)', marginBottom: 8 }}>
-              Commande confirmée !
+              {t('payment_confirmed_title')}
             </div>
             <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 14, color: 'rgba(26,16,8,0.65)', lineHeight: 1.7, marginBottom: 20 }}>
-              Votre paiement est sécurisé en séquestre.
-              Un voyageur va prendre en charge votre mission — vous recevrez une notification dès l’achat confirmé.
+              {t('payment_confirmed_desc')}
             </div>
             {/* Étapes */}
             <div style={{ textAlign: 'left', borderTop: '1px dashed rgba(26,16,8,0.2)', paddingTop: 16, marginBottom: 20 }}>
               {[
-                { icon: '✅', label: 'Paiement sécurisé', done: true },
-                { icon: '⏳', label: 'Voyageur en recherche du livre', done: false },
-                { icon: '✈️', label: 'Transport vers votre relais', done: false },
-                { icon: '📦', label: 'Retrait chez le partenaire', done: false },
+                { icon: '✅', label: t('payment_step_paid'), done: true },
+                { icon: '⏳', label: t('payment_step_search'), done: false },
+                { icon: '✈️', label: t('payment_step_transport'), done: false },
+                { icon: '📦', label: t('payment_step_pickup'), done: false },
               ].map((step, i) => (
                 <div key={i} style={{
                   display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0',
@@ -308,7 +283,7 @@ export default function Bordero({ initialPanel }) {
                   outline: '2px dashed var(--bordeaux)', outlineOffset: 3,
                 }}
               >
-                Voir mon étagère
+                {t('payment_view_shelf')}
               </button>
               <button
                 onClick={() => setPaymentStatus(null)}
@@ -319,7 +294,7 @@ export default function Bordero({ initialPanel }) {
                   letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
                 }}
               >
-                Fermer
+                {t('close')}
               </button>
             </div>
           </div>
@@ -333,7 +308,7 @@ export default function Bordero({ initialPanel }) {
           fontSize: 13, color: '#8B6914', display: 'flex',
           alignItems: 'center', justifyContent: 'center', gap: 10,
         }}>
-          <span>⚠️ Paiement annulé — votre commande n’a pas été enregistrée.</span>
+          <span>{t('payment_cancelled')}</span>
           <button onClick={() => setPaymentStatus(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#8B6914', fontSize: 18 }}>×</button>
         </div>
       )}
@@ -373,29 +348,27 @@ export default function Bordero({ initialPanel }) {
         }}>
           {/* Date */}
           <div className="font-fell" style={{ textAlign: 'center', padding: '0 16px 20px', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.4)', letterSpacing: 2, borderBottom: '1px dashed rgba(26,16,8,0.15)' }}>
-            3 Mai 2026<br />Paris → le Monde
+            {t('pub_sidebar_date')}<br />{t('pub_sidebar_route')}
           </div>
 
           {/* Nav items — filtrés selon le rôle actif */}
-          <nav style={{ padding: '16px 0' }}>
+          <nav style={{ padding: '16px 0' }} aria-label={t('nav_aria')}>
             {navItems.map((item) => (
               <SidebarItem
-                key={item.panel}
+                key={item.id}
                 icon={item.icon}
-                label={item.label}
-                active={activePanel === item.panel}
-                onClick={() => switchPanel(item.panel)}
+                label={item.labelKey ? t(item.labelKey) : item.label}
+                depth={item.depth}
+                active={activePanel === item.view}
+                onClick={() => switchPanel(item.view)}
               />
             ))}
-            {(role === 'admin' || role === 'admin_secondaire') && (
-              <SidebarItem icon="⌘" label="Console admin" active={false} onClick={() => switchPanel('admin')} />
-            )}
           </nav>
 
           {/* Footer sidebar */}
           <div style={{ marginTop: 'auto', padding: '16px', borderTop: '1px dashed rgba(26,16,8,0.15)' }}>
             <div className="font-special" style={{ fontSize: 9, letterSpacing: 2, color: 'rgba(26,16,8,0.3)', textAlign: 'center', textTransform: 'uppercase' }}>
-              BORDERO v1.0
+              {t('pub_sidebar_version')}
             </div>
           </div>
         </aside>
@@ -406,11 +379,11 @@ export default function Bordero({ initialPanel }) {
         >
           {/* Date mobile uniquement */}
           <div className="md:hidden font-fell" style={{ textAlign: 'center', padding: '8px 0 4px', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.4)', letterSpacing: 2 }}>
-            3 Mai 2026 · Paris → le Monde
+            {t('pub_sidebar_date')} · {t('pub_sidebar_route')}
           </div>
 
           {/* Wrapper qui centre le contenu sur grands écrans */}
-          <Suspense fallback={<WaitScreen label="On ouvre le carnet…" />}>
+          <Suspense fallback={<WaitScreen label={t('loading_carnet')} />}>
             <div className="w-full max-w-[640px] mx-auto overflow-visible">
               {activePanel === 'catalogue' && (
                 <PanelCatalogue
@@ -435,8 +408,8 @@ export default function Bordero({ initialPanel }) {
               )}
               {activePanel === 'stock' && isRelaisValidated && <PanelStock />}
               {activePanel === 'profils' && isRelaisValidated && <PanelProfils />}
-              {activePanel === 'profil' && <PanelProfil />}
-              {activePanel === 'progression-collecte' && <PanelProgressionCollecte role={role} currentUser={currentUser} />}
+              {activePanel === 'profil' && <PanelProfil role={role} />}
+              {activePanel === 'progression-collecte' && role === 'lecteur' && <PanelProgressionCollecte role={role} currentUser={currentUser} />}
               {activePanel === 'wallet' && (role === 'lecteur' ? <PanelWalletLecteur /> : role === 'voyageur' ? <PanelAccueilVoyageur /> : <PanelWalletAdmin />)}
               {activePanel === 'aide' && <PanelAide role={role} />}
             </div>
@@ -452,8 +425,8 @@ export default function Bordero({ initialPanel }) {
       {/* Bottom nav — mobile uniquement */}
       <div className="md:hidden">
         <BottomNav
-          role={role}
           activePanel={activePanel}
+          items={mobileNavItems}
           onSwitch={switchPanel}
         />
       </div>

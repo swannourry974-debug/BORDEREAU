@@ -1,8 +1,10 @@
 import React, { useRef, useState, useCallback } from 'react';
+import { useLang } from '@/lib/LangContext';
 
 const THRESHOLD = 64; // px to pull before triggering
 
 export default function PullToRefresh({ onRefresh, children }) {
+  const { t } = useLang();
   const [pulling, setPulling] = useState(false);
   const [pullY, setPullY] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -79,7 +81,7 @@ export default function PullToRefresh({ onRefresh, children }) {
             gap: 4,
           }}>
             <span style={{ fontSize: 20 }}>{refreshing ? '⟳' : '↓'}</span>
-            <span>{refreshing ? 'Actualisation…' : progress >= 1 ? 'Relâcher' : 'Tirer pour actualiser'}</span>
+            <span>{refreshing ? t('shr_pull_refreshing') : progress >= 1 ? t('shr_pull_release') : t('shr_pull')}</span>
           </div>
         </div>
       )}

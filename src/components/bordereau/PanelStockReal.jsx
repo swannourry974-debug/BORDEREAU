@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import ProfilsTableau from '../relais/ProfilsTableau';
 import NotationRelais from '../relais/NotationRelais';
+import { useLang } from '@/lib/LangContext';
 
 const STATUT_LABELS = {
-  payee: { label: 'Payé', color: 'var(--bordeaux)' },
-  en_transit: { label: 'En transit', color: 'var(--statut-transit)' },
-  au_relais: { label: 'Au relais', color: 'var(--statut-attente)' },
-  livree: { label: 'Livré', color: 'var(--statut-valide)' },
-  litige: { label: 'Litige', color: 'var(--statut-alerte)' },
+  payee: { labelKey: 'rel_stock_status_paid', color: 'var(--bordeaux)' },
+  en_transit: { labelKey: 'rel_stock_status_transit', color: 'var(--statut-transit)' },
+  au_relais: { labelKey: 'rel_stock_status_relay', color: 'var(--statut-attente)' },
+  livree: { labelKey: 'rel_stock_status_delivered', color: 'var(--statut-valide)' },
+  litige: { labelKey: 'rel_stock_status_dispute', color: 'var(--statut-alerte)' },
 };
 
 const PAPER = {
@@ -82,6 +83,7 @@ const joursEnStock = (commande) => {
 };
 
 export default function PanelStock() {
+  const { t } = useLang();
   const [view, setView] = useState('stock');
   const [stockFilter, setStockFilter] = useState('all');
   const [commandes, setCommandes] = useState([]);
@@ -175,10 +177,10 @@ export default function PanelStock() {
   const livrees = commandes.filter(c => c.statut === 'livree');
 
   const views = [
-    { id: 'stock', icon: '📦', label: 'Colis au relais' },
-    { id: 'transit', icon: '🚚', label: 'En transit' },
-    { id: 'notation', icon: '★', label: 'Notation' },
-    { id: 'profils', icon: '📊', label: 'Profils' },
+    { id: 'stock', icon: '📦', labelKey: 'rel_stock_view_parcels' },
+    { id: 'transit', icon: '🚚', labelKey: 'rel_stock_view_transit' },
+    { id: 'notation', icon: '★', labelKey: 'rel_stock_view_rating' },
+    { id: 'profils', icon: '📊', labelKey: 'rel_stock_view_profiles' },
   ];
 
   return (
@@ -189,29 +191,29 @@ export default function PanelStock() {
           aria-hidden="true"
           style={{ position: 'absolute', right: 10, bottom: -14, fontSize: 92, lineHeight: 1, color: 'var(--bordeaux)', opacity: 0.06 }}
         >⬡</span>
-        <div style={EYEBROW}>Tableau de bord · Relais</div>
-        <h1 className="bordero-title" style={{ fontSize: 26, lineHeight: 1.1, margin: '6px 0 4px' }}>Gestion du stock</h1>
+        <div style={EYEBROW}>{t('rel_stock_eyebrow')}</div>
+        <h1 className="bordero-title" style={{ fontSize: 26, lineHeight: 1.1, margin: '6px 0 4px' }}>{t('rel_stock_title')}</h1>
         <p className="bordero-copy" style={{ fontSize: 14, fontStyle: 'italic', margin: 0 }}>
-          {auRelais.length} colis en attente · Stock : {stockCount} · Relais {relayActive ? 'actif' : 'inactif'}
+          {t('rel_stock_summary', { count: auRelais.length, stock: stockCount, status: relayActive ? t('rel_stock_summary_active') : t('rel_stock_summary_inactive') })}
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           <span style={{ ...PILL, borderColor: relayActive ? 'var(--statut-valide)' : 'var(--statut-alerte)', color: relayActive ? 'var(--statut-valide)' : 'var(--statut-alerte)' }}>
-            {relayActive ? 'Relais ouvert' : 'Relais fermé'}
+            {relayActive ? t('rel_stock_open') : t('rel_stock_closed')}
           </span>
-          <span style={PILL}>{stockCount} colis enregistrés</span>
+          <span style={PILL}>{t('rel_stock_registered', { n: stockCount })}</span>
           {relais?.nom && <span style={PILL}>{relais.nom}</span>}
         </div>
       </div>
 
       {/* Contrôles relais */}
       <div style={{ ...PAPER, padding: 16, marginBottom: 16 }}>
-        <div style={{ ...EYEBROW, marginBottom: 10 }}>Statut & inventaire relais</div>
+        <div style={{ ...EYEBROW, marginBottom: 10 }}>{t('rel_stock_controls_title')}</div>
         <div style={{ height: 1, marginBottom: 12, background: 'linear-gradient(90deg, var(--bordero-line-strong), transparent)' }} />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
           <button
             type="button"
             onClick={toggleRelayActive}
-            aria-label={relayActive ? 'Désactiver le relais' : 'Activer le relais'}
+            aria-label={relayActive ? t('rel_stock_toggle_aria_off') : t('rel_stock_toggle_aria_on')}
             style={{
               background: relayActive ? 'var(--statut-valide)' : 'var(--statut-alerte)',
               color: 'var(--creme)',
@@ -227,11 +229,11 @@ export default function PanelStock() {
               cursor: 'pointer',
             }}
           >
-            {relayActive ? '✓ Relais actif — désactiver' : '⏸ Relais inactif — activer'}
+            {relayActive ? t('rel_stock_toggle_active') : t('rel_stock_toggle_inactive')}
           </button>
           <button
             type="button"
-            aria-label="Notifier les changements d'inventaire"
+            aria-label={t('rel_stock_notify_aria')}
             onClick={notifyInventoryChange}
             disabled={notificationStatus === 'sending'}
             style={{
@@ -249,18 +251,18 @@ export default function PanelStock() {
               opacity: notificationStatus === 'sending' ? 0.6 : 1,
             }}
           >
-            {notificationStatus === 'sending' ? 'Envoi…' : notificationStatus === 'sent' ? '✓ Inventaire notifié' : 'Notifier inventaire'}
+            {notificationStatus === 'sending' ? t('rel_stock_notify_sending') : notificationStatus === 'sent' ? t('rel_stock_notify_sent') : t('rel_stock_notify')}
           </button>
         </div>
 
         <label htmlFor="stock-quantity" style={{ ...EYEBROW, display: 'block', marginBottom: 6 }}>
-          Mettre à jour la quantité de stock
+          {t('rel_stock_qty_label')}
         </label>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div>
             <input
               id="stock-quantity"
-              aria-label="Quantité de stock"
+              aria-label={t('rel_stock_qty_aria')}
               type="number"
               min="0"
               value={stockCount}
@@ -276,12 +278,12 @@ export default function PanelStock() {
                 textAlign: 'center',
               }}
             />
-            <div className="bordero-copy" style={{ fontSize: 12, fontStyle: 'italic', marginTop: 4 }}>colis enregistrés</div>
+            <div className="bordero-copy" style={{ fontSize: 12, fontStyle: 'italic', marginTop: 4 }}>{t('rel_stock_registered_lower')}</div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               type="button"
-              aria-label="Réduire le stock"
+              aria-label={t('rel_stock_decrease_aria')}
               onClick={() => updateStockCount(stockCount - 1)}
               style={{
                 width: 46, height: 44, borderRadius: 'var(--bordero-radius-sm)',
@@ -291,7 +293,7 @@ export default function PanelStock() {
             >−</button>
             <button
               type="button"
-              aria-label="Augmenter le stock"
+              aria-label={t('rel_stock_increase_aria')}
               onClick={() => updateStockCount(stockCount + 1)}
               style={{
                 width: 46, height: 44, borderRadius: 'var(--bordero-radius-sm)',
@@ -303,7 +305,7 @@ export default function PanelStock() {
         </div>
         {notificationStatus === 'error' && (
           <div className="bordero-note" data-tone="alerte" style={{ marginTop: 10 }}>
-            Notification impossible pour le moment.
+            {t('rel_stock_notify_error')}
           </div>
         )}
       </div>
@@ -334,7 +336,7 @@ export default function PanelStock() {
               }}
             >
               <span aria-hidden="true" style={{ fontSize: 15 }}>{v.icon}</span>
-              {v.label}
+              {t(v.labelKey)}
             </button>
           );
         })}
@@ -342,13 +344,13 @@ export default function PanelStock() {
 
       {loading ? (
         <div className="bordero-copy" style={{ ...PAPER, padding: 'clamp(24px, 5vw, 36px)', textAlign: 'center', fontStyle: 'italic' }}>
-          Chargement du stock relais…
+          {t('rel_stock_loading')}
         </div>
       ) : (
         <>
           {view === 'stock' && (
             <>
-              <SectionRule label={`Colis au relais (${auRelais.length})`} />
+              <SectionRule label={t('rel_stock_rule_parcels', { n: auRelais.length })} />
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
                 <button
@@ -363,7 +365,7 @@ export default function PanelStock() {
                     letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer',
                   }}
                 >
-                  Tous ({auRelais.length})
+                  {t('rel_stock_filter_all', { n: auRelais.length })}
                 </button>
                 <button
                   type="button"
@@ -377,15 +379,15 @@ export default function PanelStock() {
                     letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer',
                   }}
                 >
-                  +3 jours ({colisStagnants.length})
+                  {t('rel_stock_filter_stagnant', { n: colisStagnants.length })}
                 </button>
               </div>
 
               {stockAffiche.length === 0 ? (
                 <div className="bordero-note" style={{ textAlign: 'center' }}>
                   {stockFilter === 'stagnants'
-                    ? 'Aucun colis ne stagne depuis plus de trois jours.'
-                    : 'Aucun colis au relais pour le moment.'}
+                    ? t('rel_stock_stagnant_empty')
+                    : t('rel_stock_no_parcels')}
                 </div>
               ) : stockAffiche.map(c => {
                 const jours = joursEnStock(c);
@@ -394,13 +396,13 @@ export default function PanelStock() {
                   <ColisRow
                     key={c.id}
                     titre={c.livre_titre}
-                    meta={`${c.livre_auteur} · Lecteur : ${c.lecteur_email?.split('@')[0]}`}
+                    meta={t('rel_stock_reader_meta', { author: c.livre_auteur || '', reader: c.lecteur_email?.split('@')[0] || '—' })}
                     tone={stagnant ? 'var(--statut-alerte)' : 'var(--statut-attente)'}
-                    badge={stagnant ? 'À relancer' : 'À remettre'}
+                    badge={stagnant ? t('rel_stock_badge_remind') : t('rel_stock_badge_hand_over')}
                   >
                     {stagnant && (
                       <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 9, letterSpacing: '0.06em', color: 'var(--statut-alerte)', marginTop: 5 }}>
-                        ⚠️ {jours} jours au relais · Voyageur : {c.voyageur_email?.split('@')[0] || '—'}
+                        {t('rel_stock_stagnant_meta', { days: jours, traveler: c.voyageur_email?.split('@')[0] || '—' })}
                       </div>
                     )}
                   </ColisRow>
@@ -409,14 +411,14 @@ export default function PanelStock() {
 
               {livrees.length > 0 && (
                 <>
-                  <SectionRule label={`Livrés récemment (${livrees.length})`} tone="var(--statut-valide)" />
+                  <SectionRule label={t('rel_stock_rule_delivered', { n: livrees.length })} tone="var(--statut-valide)" />
                   {livrees.slice(0, 5).map(c => (
                     <ColisRow
                       key={c.id}
                       titre={c.livre_titre}
                       meta={c.lecteur_email?.split('@')[0]}
                       tone="var(--statut-valide)"
-                      badge="✓ Livré"
+                      badge={t('rel_stock_badge_delivered')}
                       dim
                     />
                   ))}
@@ -427,18 +429,18 @@ export default function PanelStock() {
 
           {view === 'transit' && (
             <>
-              <SectionRule label={`En transit vers votre relais (${enTransit.length})`} tone="var(--statut-transit)" />
+              <SectionRule label={t('rel_stock_rule_transit', { n: enTransit.length })} tone="var(--statut-transit)" />
               {enTransit.length === 0 ? (
                 <div className="bordero-note" style={{ textAlign: 'center' }}>
-                  Aucun livre en transit pour le moment.
+                  {t('rel_stock_transit_empty')}
                 </div>
               ) : enTransit.map(c => (
                 <ColisRow
                   key={c.id}
                   titre={c.livre_titre}
-                  meta={`Voyageur : ${c.voyageur_email?.split('@')[0] || '—'} · Mode : ${c.mode_livraison}`}
+                  meta={t('rel_stock_transit_meta', { traveler: c.voyageur_email?.split('@')[0] || '—', mode: c.mode_livraison || '—' })}
                   tone="var(--statut-transit)"
-                  badge="En vol"
+                  badge={t('rel_stock_badge_in_flight')}
                 />
               ))}
             </>

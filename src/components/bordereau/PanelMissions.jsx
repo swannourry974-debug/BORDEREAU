@@ -12,12 +12,14 @@ import MissionAnnouncementList from '@/components/voyageur/MissionAnnouncementLi
 import VoyageurSectionTabs from '@/components/voyageur/VoyageurSectionTabs';
 import CollapsedMissionList from '@/components/voyageur/CollapsedMissionList';
 import VoyageurSecondarySearch from '@/components/voyageur/VoyageurSecondarySearch';
+import { missionMatchesDestination } from '@/components/voyageur/VoyageurTripSearch';
 import FiltreVille from '@/components/missions/FiltreVille';
 import { BADGES_CONFIG, getBadgesDebloques } from '@/lib/badges';
 import { base44 } from '@/api/base44Client';
 import { ZONES, getQuotaLivres, getQuotaKg } from '@/lib/tarifsConfig';
 import { useSearchParams } from 'react-router-dom';
 import { preloadOnIdle } from '@/lib/preload';
+import { useLang } from '@/lib/LangContext';
 
 const loadScanValidation = () => import('../missions/ScanValidation');
 const ScanValidation = lazy(loadScanValidation);
@@ -35,18 +37,18 @@ function getTotalCommission(missions, zone) {
 
 const AVAILABLE_MISSIONS = [];
 
-function formatMissionRecord(record) {
+function formatMissionRecord(record, t, locale = 'fr-FR') {
   return {
     id: record.id,
     source: 'db',
-    ville: record.ville_destination || 'Destination',
-    ville_destination: record.ville_destination || 'Destination',
+    ville: record.ville_destination || t('mission_destination_defaut'),
+    ville_destination: record.ville_destination || t('mission_destination_defaut'),
     depart_ville: record.depart_ville || '',
     trajet_label: record.trajet_label || '',
     point_relais_nom: record.point_relais_nom || '',
     statut: record.statut,
-    date: record.date_limite ? `Accepte jusqu'au ${new Date(record.date_limite).toLocaleDateString('fr-FR')}` : 'Mission disponible',
-    livre: record.livre || 'Livre',
+    date: record.date_limite ? t('mission_accepte_jusqu', { date: new Date(record.date_limite).toLocaleDateString(locale) }) : t('mission_disponible'),
+    livre: record.livre || t('mission_livre_defaut'),
     type: record.type || 'Poche',
     poids: record.poids || '200g',
     zone_id: record.zone_id || 'international',
@@ -57,6 +59,7 @@ function formatMissionRecord(record) {
 }
 
 function MissionCard({ mission, rang = undefined, onAccept = undefined, disabled = false, onScan = undefined, onRemove = undefined }) {
+  const { t, locale } = useLang();
   const [loading, setLoading] = useState(false);
   const missionZone = Object.values(ZONES).find(z => z.id === mission.zone_id) || ZONES.INTERNATIONAL;
   const commission = rang ? (mission.commission || getCommission(missionZone, rang)) : null;
@@ -94,8 +97,8 @@ function MissionCard({ mission, rang = undefined, onAccept = undefined, disabled
       {isEngaged && onRemove && (
         <button
           type="button"
-          aria-label="Retirer cette mission"
-          title="Retirer cette mission"
+          aria-label={t('mission_retirer_aria')}
+          title={t('mission_retirer_aria')}
           onClick={() => onRemove(mission)}
           style={{
             position: 'absolute', top: 6, right: 6, zIndex: 3,
@@ -110,8 +113,8 @@ function MissionCard({ mission, rang = undefined, onAccept = undefined, disabled
       <div className="font-special" style={{ fontSize: 18, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 4 }}>
         {mission.ville}
       </div>
-              <div className="bordero-copy" style={{ fontSize: 13, marginBottom: 10 }}>
-        {isEngaged ? (mission.status === 'livree' ? 'Livraison confirmée · Mission terminée' : mission.status === 'en_transit' ? 'Achat confirmé · En transit' : 'En attente du scan d’achat') : mission.date}
+      <div className="bordero-copy" style={{ fontSize: 13, marginBottom: 10 }}>
+        {isEngaged ? (mission.status === 'livree' ? t('mission_livraison_terminee') : mission.status === 'en_transit' ? t('mission_achat_confirme_transit') : t('mission_attente_scan_achat')) : mission.date}
       </div>
       <div style={{ fontSize: 13, color: 'var(--encre-douce)', marginBottom: 8 }}>
         📚 <em>{mission.livre}</em> · {mission.type} · {mission.poids}
@@ -128,7 +131,7 @@ function MissionCard({ mission, rang = undefined, onAccept = undefined, disabled
           fontSize: 11, letterSpacing: 2, textTransform: 'uppercase',
           padding: '2px 8px', marginBottom: 8,
         }}>
-          {mission.status === 'livree' ? 'Livraison confirmée' : mission.status === 'en_transit' ? 'En transit vers relais' : 'Achat à scanner'} · +{mission.commission?.toFixed(2)} €
+          {mission.status === 'livree' ? t('mission_livraison_confirmee') : mission.status === 'en_transit' ? t('mission_en_transit_relais') : t('mission_achat_scanner')} · +{mission.commission?.toFixed(2)} €
         </div>
       )}
 
@@ -138,21 +141,21 @@ function MissionCard({ mission, rang = undefined, onAccept = undefined, disabled
             {commission ? `${commission.toFixed(2)} €` : (mission.commission ? `${mission.commission.toFixed(2)} €` : '—')}
           </span>
           <span style={{ fontSize: 11, color: 'var(--encre-douce)', letterSpacing: 1, display: 'block', marginTop: -2 }}>
-            {isEngaged ? 'En séquestre' : 'Commission'}
+            {isEngaged ? t('mission_en_sequestre') : t('mission_commission')}
           </span>
         </div>
 
         {isEngaged ? (
           mission.status === 'livree' ? (
-            <BtnCoupon disabled secondary style={{ borderColor: 'var(--statut-valide)', color: 'var(--statut-valide)' }}>✓ Livrée</BtnCoupon>
+            <BtnCoupon disabled secondary style={{ borderColor: 'var(--statut-valide)', color: 'var(--statut-valide)' }}>{t('mission_livree_btn')}</BtnCoupon>
           ) : mission.status === 'en_transit' ? (
-            <BtnCoupon onClick={() => onScan && onScan(mission, 'livree')} style={{ background: 'var(--statut-valide)' }}>✓ Confirmer livraison</BtnCoupon>
+            <BtnCoupon onClick={() => onScan && onScan(mission, 'livree')} style={{ background: 'var(--statut-valide)' }}>{t('mission_confirmer_livraison')}</BtnCoupon>
           ) : (
-            <BtnCoupon onClick={() => onScan && onScan(mission, 'scan')} secondary style={{ borderColor: 'var(--statut-transit)', color: 'var(--statut-transit)' }}>📷 Scanner l'achat</BtnCoupon>
+            <BtnCoupon onClick={() => onScan && onScan(mission, 'scan')} secondary style={{ borderColor: 'var(--statut-transit)', color: 'var(--statut-transit)' }}>{t('mission_scanner_achat')}</BtnCoupon>
           )
         ) : (
           <BtnCoupon onClick={handleAccept} disabled={disabled || loading || mission.statut === 'expiree'}>
-            {loading ? '⟳ ...' : disabled ? '⛔ Valise pleine' : mission.statut === 'expiree' ? 'Expirée' : 'Accepter la mission'}
+            {loading ? '⟳ ...' : disabled ? t('mission_valise_pleine') : mission.statut === 'expiree' ? t('mission_expiree') : t('mission_accepter')}
           </BtnCoupon>
         )}
       </div>
@@ -164,13 +167,14 @@ function MissionCard({ mission, rang = undefined, onAccept = undefined, disabled
           border: '3px solid var(--statut-transit)', color: 'var(--statut-transit)',
           fontSize: 9, letterSpacing: 2, textTransform: 'uppercase',
           padding: '4px 8px', opacity: 0.7, pointerEvents: 'none',
-        }}>ENGAGÉE</div>
+        }}>{t('mission_engagee')}</div>
       )}
     </div>
   );
 }
 
 export default function PanelMissions() {
+  const { t, locale } = useLang();
   useEffect(() => { preloadOnIdle([loadScanValidation]); }, []);
   const [engagees, setEngagees] = useState([]);
   const [available, setAvailable] = useState(AVAILABLE_MISSIONS);
@@ -182,7 +186,7 @@ export default function PanelMissions() {
   const [voyageurValidationStatus, setVoyageurValidationStatus] = useState('aucune');
   const [showFormVol, setShowFormVol] = useState(false);
   const [filtreVille, setFiltreVille] = useState(null);
-  const [missionSearch, setMissionSearch] = useState('');
+  const [destination, setDestination] = useState('');
   const [activeVoyageurTab, setActiveVoyageurTab] = useState('missions');
   const [searchParams, setSearchParams] = useSearchParams();
   const modalParam = searchParams.get('modal');
@@ -193,7 +197,7 @@ export default function PanelMissions() {
   const loadAvailableMissions = async () => {
     const missions = await base44.entities.MissionVoyageur.filter({ statut: { $in: ['disponible', 'expiree'] }, mode_livraison: 'express' }, { sort: '-created_date', limit: 80 });
     const rows = missions?.items || missions || [];
-    setAvailable(rows.length ? rows.map(formatMissionRecord) : []);
+    setAvailable(rows.length ? rows.map((r) => formatMissionRecord(r, t, locale)) : []);
   };
 
   useEffect(() => {
@@ -205,7 +209,7 @@ export default function PanelMissions() {
         base44.entities.MissionVoyageur.filter({ voyageur_email: u.email }, { sort: '-updated_date', limit: 80 }),
       ]);
       setVoyages(voyages || []);
-      setEngagees((missionsVoyageur?.items || missionsVoyageur || []).filter(m => ['acceptee', 'engagee', 'en_transit', 'deposee_relais', 'livree', 'retiree'].includes(m.statut)).map((m, index) => ({ ...formatMissionRecord(m), engaged: true, status: ['livree', 'retiree'].includes(m.statut) ? 'livree' : ['en_transit', 'deposee_relais'].includes(m.statut) ? 'en_transit' : 'engagee', rang: m.numero_ordre || index + 1 })));
+      setEngagees((missionsVoyageur?.items || missionsVoyageur || []).filter(m => ['acceptee', 'engagee', 'en_transit', 'deposee_relais', 'livree', 'retiree'].includes(m.statut)).map((m, index) => ({ ...formatMissionRecord(m, t, locale), engaged: true, status: ['livree', 'retiree'].includes(m.statut) ? 'livree' : ['en_transit', 'deposee_relais'].includes(m.statut) ? 'en_transit' : 'engagee', rang: m.numero_ordre || index + 1 })));
       const dernierVoyage = voyages[0];
       setVoyageurValidationStatus(u.voyageur_validation_status || dernierVoyage?.validation_admin || 'aucune');
       const voyageValide = voyages.find(v => v.actif && v.validation_admin === 'valide');
@@ -265,11 +269,11 @@ export default function PanelMissions() {
     paysVisites: 2,
   };
 
-  const searchNeedle = missionSearch.trim().toLowerCase();
-  const matchesSearch = (mission) => !searchNeedle || [mission.livre, mission.ville, mission.type, mission.date].some(value => String(value || '').toLowerCase().includes(searchNeedle));
-  const missionsMode = available.filter(m => m.mode_livraison === 'express' && matchesSearch(m));
-  const searchedMissionsActives = missionsActives.filter(matchesSearch);
-  const searchedMissionsArchivees = missionsArchivees.filter(matchesSearch);
+  // Recherche de trajets : filtrage des missions disponibles par destination.
+  const matchesDestination = (mission) => missionMatchesDestination(mission, destination);
+  const missionsMode = available.filter(m => m.mode_livraison === 'express' && matchesDestination(m));
+  const searchedMissionsActives = missionsActives.filter(matchesDestination);
+  const searchedMissionsArchivees = missionsArchivees.filter(matchesDestination);
   const missionsFiltered = missionsMode.filter(m => {
     const matchVoyage = voyageActif
       ? m.ville.toLowerCase().includes(voyageActif.arrivee_ville.toLowerCase())
@@ -287,7 +291,7 @@ export default function PanelMissions() {
     if (!mission || limitAtteinte) return;
     // Verrou critique : ne jamais autoriser l'acceptation sans vol validé
     if (!voyageActif || user?.voyageur_bloque) {
-      alert('⛔ Vous devez avoir un vol validé par l\'administrateur avant d\'accepter des missions.');
+      alert(t('voy_erreur_vol_requis'));
       return;
     }
     const rang = livresActifs + 1;
@@ -317,7 +321,7 @@ export default function PanelMissions() {
     persist.then((response) => {
       const savedMission = response?.data?.mission;
       if (savedMission) {
-        setEngagees(prev => prev.map(m => m.id === mission.id ? { ...formatMissionRecord(savedMission), engaged: true, status: 'engagee', rang, commission } : m));
+        setEngagees(prev => prev.map(m => m.id === mission.id ? { ...formatMissionRecord(savedMission, t, locale), engaged: true, status: 'engagee', rang, commission } : m));
       }
       if (nouveaux.length > 0) {
         const badge = BADGES_CONFIG.find(b => b.id === nouveaux[0]);
@@ -370,6 +374,7 @@ export default function PanelMissions() {
   const handleRefresh = async () => {
     await loadAvailableMissions();
     setFiltreVille(null);
+    setDestination('');
     await new Promise(r => setTimeout(r, 800));
   };
 
@@ -391,13 +396,13 @@ export default function PanelMissions() {
           >
             <div style={{ fontSize: 36, marginBottom: 6 }}>{newBadge.emoji}</div>
             <div className="bordero-ui" style={{ fontSize: 9, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--sepia)', marginBottom: 4 }}>
-              Badge débloqué !
+              {t('mission_badge_debloque')}
             </div>
             <div style={{ fontFamily: 'Playfair Display, serif', fontWeight: 700, fontSize: 16, marginBottom: 4 }}>
-              {newBadge.nom}
+              {t(newBadge.nameKey)}
             </div>
             <div className="bordero-copy" style={{ fontSize: 12, opacity: 0.7, lineHeight: 1.5 }}>
-              {newBadge.description}
+              {t(newBadge.descriptionKey)}
             </div>
           </div>
         )}
@@ -416,7 +421,12 @@ export default function PanelMissions() {
           </Suspense>
         )}
 
-        <VoyageurSecondarySearch query={missionSearch} onQueryChange={setMissionSearch} />
+        <VoyageurSecondarySearch
+          missions={missionsMode}
+          destination={destination}
+          onDestinationChange={setDestination}
+          resultCount={missionsFiltered.length}
+        />
 
         <MissionEnCoursCard
           mission={missionEnCours}
@@ -427,16 +437,16 @@ export default function PanelMissions() {
           onDeposit={(mission) => openMissionAction(mission, 'scan')}
         />
 
-        <MissionAnnouncementList title="Livres en route" missions={searchedMissionsActives} grouped emptyText="Aucune annonce pour l’instant." />
+        <MissionAnnouncementList title={t('voy_livres_route_titre')} missions={searchedMissionsActives} grouped emptyText={t('voy_aucune_annonce')} />
         <CollapsedMissionList
-          title="Missions acceptées"
+          title={t('voy_missions_acceptees')}
           missions={searchedMissionsActives}
           renderMission={(mission) => (
             <MissionCard key={mission.id} mission={mission} onAccept={() => {}} disabled={false} onScan={openMissionAction} onRemove={removeMission} />
           )}
         />
         <CollapsedMissionList
-          title="Missions passées"
+          title={t('voy_missions_passees')}
           missions={searchedMissionsArchivees}
           renderMission={(mission) => (
             <MissionCard key={mission.id} mission={mission} onAccept={() => {}} disabled={false} onScan={openMissionAction} onRemove={removeMission} />
@@ -447,37 +457,37 @@ export default function PanelMissions() {
 
         {activeVoyageurTab === 'missions' && (
           <>
-            <SectionTitle>Choix des livres</SectionTitle>
+            <SectionTitle>{t('voy_choix_livres')}</SectionTitle>
             <FiltreVille filtre={filtreVille} onFiltre={setFiltreVille} missions={missionsMode} />
 
             {!voyageActif && (
               <div className="bordero-note" data-tone={validationBloquee ? 'alerte' : 'attente'} style={{ marginBottom: 16 }}>
-                {validationBloquee ? '⛔ Profil voyageur bloqué : accès aux missions fermé.' : validationEnAttente ? '⏳ Votre justificatif de vol est en cours de validation admin.' : '🔒 Déclarez un vol futur avec justificatif, puis attendez la validation admin pour accéder aux missions.'}
+                {validationBloquee ? t('voy_profil_bloque_msg') : validationEnAttente ? t('voy_vol_attente_msg') : t('voy_vol_aucun_msg')}
               </div>
             )}
 
             {limitAtteinte && (
               <div className="bordero-note" data-tone="attente" style={{ marginBottom: 16 }}>
-                🔒 Quota atteint ({quotaLivres} livres / {quotaKg} kg max — Zone {zoneVoyage.label}) pour garantir un passage serein en douane.
+                {t('voy_quota_atteint_msg', { livres: quotaLivres, kg: quotaKg, zone: zoneVoyage.label })}
               </div>
             )}
 
             {voyageActif && (
               <div className="bordero-note" data-tone="valide" style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                ✈️ <span>Filtré sur <strong>{voyageActif.arrivee_ville}</strong> · {voyageActif.date_vol}</span>
+                ✈️ <span>{t('voy_filtre_sur', { ville: voyageActif.arrivee_ville, date: voyageActif.date_vol })}</span>
               </div>
             )}
 
             {missionsFiltered.length === 0 && !limitAtteinte && (
               <div className="bordero-copy" style={{ textAlign: 'center', padding: 20, fontSize: 14 }}>
-                {missionSearch ? 'Aucune mission ne correspond à cette recherche.' : 'Aucune annonce pour l’instant.'}
+                {destination.trim() ? t('voy_trip_empty') : t('voy_aucune_annonce')}
               </div>
             )}
 
             <MissionAnnouncementList
-              title="Annonces ouvertes récentes"
+              title={t('voy_annonces_titre')}
               missions={missionsFiltered}
-              emptyText="Aucune annonce pour l’instant."
+              emptyText={destination.trim() ? t('voy_trip_empty') : t('voy_aucune_annonce')}
               onAccept={(mission) => acceptMission(mission.id, mission.commission || getCommission(Object.values(ZONES).find(z => z.id === mission.zone_id) || zoneVoyage, livresActifs + 1))}
               disabled={limitAtteinte || validationBloquee || !voyageActif}
             />
@@ -489,28 +499,28 @@ export default function PanelMissions() {
             <QuotaJauge zone={zoneVoyage} poidsActuelG={poidsEngageG} nbLivres={livresActifs} />
             <JaugeValise livresActifs={livresActifs} totalCommission={totalCommission} />
             <WalletCard soldeDisponible={wallet.soldeDisponible} gainsPrevisionnels={wallet.gainsPrevisionnels} virementSuspendu={wallet.virementSuspendu} />
-            <SectionTitle>Calculateur de revenus</SectionTitle>
+            <SectionTitle>{t('voy_calculateur_titre')}</SectionTitle>
             <CalculatriceRevenus />
           </>
         )}
 
         {activeVoyageurTab === 'profil' && (
           <>
-            <SectionTitle>Calendrier</SectionTitle>
+            <SectionTitle>{t('voy_calendrier')}</SectionTitle>
             <CalendrierVoyageur missions={engagees} voyages={voyages} />
-            <SectionTitle>Déclarer un nouveau vol</SectionTitle>
+            <SectionTitle>{t('voy_declarer_vol')}</SectionTitle>
             {!showFormVol ? (
               <div className="bordero-note" style={{ padding: 20, textAlign: 'center' }}>
                 <div style={{ fontSize: 32, marginBottom: 8 }}>✈️</div>
                 {voyageActif && (
                   <div className="bordero-copy" style={{ fontSize: 13, marginBottom: 10 }}>
-                    Vol actif : <strong>{voyageActif.depart_ville} → {voyageActif.arrivee_ville}</strong> · {voyageActif.date_vol}
+                    {t('voy_vol_actif', { depart: voyageActif.depart_ville, arrivee: voyageActif.arrivee_ville, date: voyageActif.date_vol })}
                   </div>
                 )}
                 <div className="bordero-copy" style={{ fontSize: 13, marginBottom: 14 }}>
-                  {voyageActif ? 'Déclarer un autre voyage ?' : 'Vous avez un voyage prévu ?'}
+                  {voyageActif ? t('voy_declarer_autre') : t('voy_vol_prevu')}
                 </div>
-                <BtnCoupon onClick={() => setShowFormVol(true)} disabled={validationBloquee}>{validationBloquee ? 'Profil bloqué' : '+ Déclarer un vol'}</BtnCoupon>
+                <BtnCoupon onClick={() => setShowFormVol(true)} disabled={validationBloquee}>{validationBloquee ? t('voy_profil_bloque') : t('voy_declarer_vol_btn')}</BtnCoupon>
               </div>
             ) : (
               <FormulaireVol

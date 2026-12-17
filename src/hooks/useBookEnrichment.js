@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { extractGoogleBookPrice } from '@/lib/bookPricing';
+import { useLang } from '@/lib/LangContext';
 
-function formatGooglePrice(price) {
+function formatGooglePrice(price, locale = 'fr-FR') {
   if (!price?.amount || !price?.currencyCode) return null;
   try {
-    return new Intl.NumberFormat('fr-FR', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: price.currencyCode,
     }).format(price.amount);
@@ -13,27 +14,29 @@ function formatGooglePrice(price) {
   }
 }
 
-function availabilityLabel(value) {
-  const labels = {
-    FOR_SALE: 'Neuf disponible',
-    NOT_FOR_SALE: 'Non vendu neuf',
-    FREE: 'Gratuit',
-    FOR_PREORDER: 'Précommande',
-  };
-  return labels[value] || null;
+const AVAILABILITY_KEYS = {
+  FOR_SALE: 'cat_availability_for_sale',
+  NOT_FOR_SALE: 'cat_availability_not_for_sale',
+  FREE: 'cat_availability_free',
+  FOR_PREORDER: 'cat_availability_preorder',
+};
+
+function availabilityLabel(value, t) {
+  const key = AVAILABILITY_KEYS[value];
+  return key ? t(key) : null;
 }
 
-function normalizeVolume(item) {
+function normalizeVolume(item, t, locale) {
   if (!item) return null;
   const saleInfo = item.saleInfo || {};
   const volumeInfo = item.volumeInfo || {};
-  const googlePrice = extractGoogleBookPrice(saleInfo);
+  const googlePrice = extractGoogleBookPrice(saleInfo, locale);
   return {
-    priceLabel: googlePrice.label || formatGooglePrice(saleInfo.retailPrice || saleInfo.listPrice),
+    priceLabel: googlePrice.label || formatGooglePrice(saleInfo.retailPrice || saleInfo.listPrice, locale),
     priceValue: googlePrice.value,
     priceAvailable: googlePrice.available,
     priceSource: googlePrice.source,
-    availability: availabilityLabel(saleInfo.saleability),
+    availability: availabilityLabel(saleInfo.saleability, t),
     buyLink: saleInfo.buyLink || null,
     publisher: volumeInfo.publisher || null,
     description: volumeInfo.description || null,
@@ -53,6 +56,7 @@ function buildQueries(book) {
 }
 
 export function useBookEnrichment(book) {
+  const { t, locale, lang } = useLang();
   const [enrichment, setEnrichment] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -74,18 +78,18 @@ export function useBookEnrichment(book) {
       try {
         for (const query of queries) {
           const res = await fetch(
-            `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=1&langRestrict=fr`,
+            `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=1&langRestrict=${lang}`,
             { signal: controller.signal }
           );
           const data = await res.json();
-          const normalized = normalizeVolume(data.items?.[0]);
+          const normalized = normalizeVolume(data.items?.[0], t, locale);
           if (normalized) {
             setEnrichment(normalized);
             return;
           }
         }
       } catch (e) {
-        if (e.name !== 'AbortError') setError('Données enrichies indisponibles');
+        if (e.name !== 'AbortError') setError(t('cat_enrich_error'));
       } finally {
         setLoading(false);
       }
@@ -93,7 +97,7 @@ export function useBookEnrichment(book) {
 
     load();
     return () => controller.abort();
-  }, [book?.isbn, book?.title, book?.author]);
+  }, [book?.isbn, book?.title, book?.author, t, locale, lang]);
 
   return { enrichment, loading, error };
 }

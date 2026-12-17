@@ -1,10 +1,12 @@
 import React from 'react';
 import { ZONES } from '@/lib/tarifsConfig';
+import { useLang } from '@/lib/LangContext';
 
 /**
  * Sélecteur de zone géographique avec affichage des tarifs Express / Collectif
  */
 export default function ZoneSelector({ selected, onSelect, mode = 'express' }) {
+  const { t } = useLang();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {Object.values(ZONES).map(zone => {
@@ -34,7 +36,7 @@ export default function ZoneSelector({ selected, onSelect, mode = 'express' }) {
                 </span>
               </div>
               <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'hsl(var(--muted-foreground))', marginTop: 3 }}>
-                Quota : {zone.quota_livres} livres max · {zone.quota_kg} kg
+                {t('cat_quota_max', { n: zone.quota_livres, kg: zone.quota_kg })}
               </div>
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -42,7 +44,7 @@ export default function ZoneSelector({ selected, onSelect, mode = 'express' }) {
                 {prix.toFixed(2)} €
               </div>
               <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 8, letterSpacing: 1, color: 'hsl(var(--muted-foreground))', textTransform: 'uppercase' }}>
-                {mode === 'express' ? 'frais express' : 'coût / livre'}
+                {mode === 'express' ? t('cat_express_fees') : t('cat_cost_per_book')}
               </div>
             </div>
           </button>

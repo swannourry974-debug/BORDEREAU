@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { useLang } from '@/lib/LangContext';
 
 export default function CollapsedMissionList({ title, missions, renderMission }) {
+  const { t } = useLang();
   const [open, setOpen] = useState(false);
   return (
     <section className="bordero-card mb-4 p-3">
@@ -18,7 +20,7 @@ export default function CollapsedMissionList({ title, missions, renderMission })
         <div className="pt-2">
           {missions.length
             ? missions.map(renderMission)
-            : <div className="bordero-copy p-4 text-center text-sm italic">Aucune mission.</div>}
+            : <div className="bordero-copy p-4 text-center text-sm italic">{t('voy_aucune_mission')}</div>}
         </div>
       )}
     </section>

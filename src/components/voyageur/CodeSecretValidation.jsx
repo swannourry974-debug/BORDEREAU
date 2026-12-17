@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 /**
  * Validation de remise par code secret à 3 chiffres.
  * Débloque la ligne de paiement Stripe vers le voyageur/relais.
  */
 export default function CodeSecretValidation({ mission, commande, onValidated, onCancel }) {
+  const { t } = useLang();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -16,11 +18,11 @@ export default function CodeSecretValidation({ mission, commande, onValidated, o
   const handleValidate = async () => {
     setError('');
     if (code.length !== 3) {
-      setError('Le code doit comporter 3 chiffres.');
+      setError(t('shr_code_err_3'));
       return;
     }
     if (!commandeId) {
-      setError('Commande introuvable pour cette remise.');
+      setError(t('shr_code_err_commande'));
       return;
     }
     setLoading(true);
@@ -33,7 +35,7 @@ export default function CodeSecretValidation({ mission, commande, onValidated, o
       setSuccess(true);
       setTimeout(() => onValidated?.(), 1500);
     } catch (e) {
-      setError(e?.response?.data?.error || 'Code incorrect. Vérifiez avec le lecteur.');
+      setError(e?.response?.data?.error || t('shr_code_err_incorrect'));
     } finally {
       setLoading(false);
     }
@@ -48,10 +50,10 @@ export default function CodeSecretValidation({ mission, commande, onValidated, o
       }}>
         <div style={{ fontSize: 40, marginBottom: 8 }}>✅</div>
         <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 13, letterSpacing: 3, textTransform: 'uppercase', color: 'var(--statut-valide)' }}>
-          Remise confirmée
+          {t('shr_code_success_titre')}
         </div>
         <div style={{ fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontSize: 12, color: 'var(--statut-valide)', marginTop: 6 }}>
-          Le paiement sera débloqué sous 24h.
+          {t('shr_code_success_desc')}
         </div>
       </div>
     );
@@ -64,13 +66,13 @@ export default function CodeSecretValidation({ mission, commande, onValidated, o
     }}>
       <div style={{ marginBottom: 16 }}>
         <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 4 }}>
-          🔐 Code de remise
+          {t('shr_code_titre')}
         </div>
         <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 16, fontWeight: 700, color: 'var(--encre)' }}>
-          {mission?.livre || commande?.livre_titre || 'Livre'}
+          {mission?.livre || commande?.livre_titre || t('shr_code_livre_defaut')}
         </div>
         <div style={{ fontFamily: "'Cormorant Garamond', serif", fontStyle: 'italic', fontSize: 12, color: 'hsl(var(--muted-foreground))', marginTop: 4, lineHeight: 1.5 }}>
-          Demandez au lecteur son code secret à 3 chiffres pour valider la remise et débloquer le paiement.
+          {t('shr_code_desc')}
         </div>
       </div>
 
@@ -129,7 +131,7 @@ export default function CodeSecretValidation({ mission, commande, onValidated, o
             transition: 'all 0.2s',
           }}
         >
-          {loading ? '⟳ Validation...' : '✦ Valider la remise'}
+          {loading ? t('shr_code_validation') : t('shr_code_valider')}
         </button>
         <button
           onClick={onCancel}
@@ -140,7 +142,7 @@ export default function CodeSecretValidation({ mission, commande, onValidated, o
             color: 'hsl(var(--muted-foreground))',
           }}
         >
-          Annuler
+          {t('shr_code_annuler')}
         </button>
       </div>
     </div>

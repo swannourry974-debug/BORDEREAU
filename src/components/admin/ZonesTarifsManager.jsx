@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useLang } from '@/lib/LangContext';
 
 const EMPTY_ZONE = {
   zone_nom: '', pays_code: '', pays_nom: '', emoji_drapeau: '',
@@ -24,6 +25,7 @@ function margeCollectif(z) {
 }
 
 export default function ZonesTarifsManager() {
+  const { t } = useLang();
   const [zones, setZones] = useState([]);
   const [commandes, setCommandes] = useState([]);
   const [relais, setRelais] = useState([]);
@@ -108,8 +110,8 @@ export default function ZonesTarifsManager() {
       {/* Toggle vue */}
       <div style={{ display: 'flex', gap: 0, marginBottom: 24, borderBottom: '2px solid hsl(var(--border))' }}>
         {[
-          { id: 'tarifs', label: '📋 Tableau tarifaire' },
-          { id: 'relais', label: '🏪 Soldes points relais' },
+          { id: 'tarifs', labelKey: 'adm_zones_tab_tarifs' },
+          { id: 'relais', labelKey: 'adm_zones_tab_relais' },
         ].map(tab => (
           <button key={tab.id} onClick={() => setView(tab.id)} className="font-special" style={{
             padding: '10px 20px', border: 'none', cursor: 'pointer',
@@ -119,50 +121,48 @@ export default function ZonesTarifsManager() {
             borderBottom: view === tab.id ? '2px solid var(--bordeaux)' : '2px solid transparent',
             marginBottom: -2,
           }}>
-            {tab.label}
+            {t(tab.labelKey)}
           </button>
         ))}
       </div>
 
-      {/* ══════════════════════════════════════════
-          VUE 1 : TABLEAU TARIFAIRE
-      ══════════════════════════════════════════ */}
+      {/* VUE 1 : TABLEAU TARIFAIRE */}
       {view === 'tarifs' && (
         <>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
             <div className="font-special" style={{ fontSize: 13, letterSpacing: 3, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>
-              Zones & Tarifs
+              {t('adm_zones_title')}
             </div>
             <button onClick={openNew} className="font-special" style={{
               background: 'var(--bordeaux)', color: 'var(--creme)',
               border: 'none', padding: '8px 16px', cursor: 'pointer',
               fontSize: 11, letterSpacing: 2, textTransform: 'uppercase',
             }}>
-              + Nouvelle zone
+              {t('adm_zones_new')}
             </button>
           </div>
 
           {editing && (
             <div style={{ background: 'hsl(var(--card))', border: '2px solid var(--bordeaux)', padding: 24, marginBottom: 24 }}>
               <div className="font-special" style={{ fontSize: 12, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 20, color: 'var(--bordeaux)' }}>
-                {editing === 'new' ? '+ Nouvelle zone' : `Modifier : ${editing.zone_nom}`}
+                {editing === 'new' ? t('adm_zones_new') : t('adm_zones_edit', { name: editing.zone_nom })}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 16 }}>
                 {[
-                  { key: 'zone_nom', label: 'Ville' },
-                  { key: 'pays_code', label: 'Code ISO (US, CA...)' },
-                  { key: 'pays_nom', label: 'Pays' },
-                  { key: 'emoji_drapeau', label: 'Emoji drapeau' },
-                  { key: 'devise', label: 'Devise (EUR, USD...)' },
-                  { key: 'frais_lecteur_express', label: 'Frais Express (€)', type: 'number' },
-                  { key: 'frais_lecteur_collectif', label: 'Frais Collectif (€)', type: 'number' },
-                  { key: 'part_voyageur_express', label: 'Part Voyageur Express (€)', type: 'number' },
-                  { key: 'part_relais', label: 'Part Relais (€)', type: 'number' },
-                  { key: 'cout_fret_estime_kg', label: 'Coût fret/kg (€)', type: 'number' },
-                  { key: 'taxe_assurance', label: 'Taxe assurance (€)', type: 'number' },
-                ].map(({ key, label, type }) => (
+                  { key: 'zone_nom', labelKey: 'adm_zones_field_city' },
+                  { key: 'pays_code', labelKey: 'adm_zones_field_iso' },
+                  { key: 'pays_nom', labelKey: 'adm_zones_field_country' },
+                  { key: 'emoji_drapeau', labelKey: 'adm_zones_field_flag' },
+                  { key: 'devise', labelKey: 'adm_zones_field_currency' },
+                  { key: 'frais_lecteur_express', labelKey: 'adm_zones_field_express_fee', type: 'number' },
+                  { key: 'frais_lecteur_collectif', labelKey: 'adm_zones_field_collective_fee', type: 'number' },
+                  { key: 'part_voyageur_express', labelKey: 'adm_zones_field_traveler_share', type: 'number' },
+                  { key: 'part_relais', labelKey: 'adm_zones_field_relay_share', type: 'number' },
+                  { key: 'cout_fret_estime_kg', labelKey: 'adm_zones_field_freight_cost', type: 'number' },
+                  { key: 'taxe_assurance', labelKey: 'adm_zones_field_insurance', type: 'number' },
+                ].map(({ key, labelKey, type }) => (
                   <div key={key}>
-                    <label style={labelStyle}>{label}</label>
+                    <label style={labelStyle}>{t(labelKey)}</label>
                     <input
                       type={type || 'text'} step="0.01"
                       value={form[key] ?? ''}
@@ -172,10 +172,10 @@ export default function ZonesTarifsManager() {
                   </div>
                 ))}
                 <div>
-                  <label style={labelStyle}>Active</label>
+                  <label style={labelStyle}>{t('adm_zones_field_active')}</label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
                     <input type="checkbox" checked={!!form.actif} onChange={e => setForm(f => ({ ...f, actif: e.target.checked }))} />
-                    <span style={{ fontSize: 12 }}>{form.actif ? 'Oui' : 'Non'}</span>
+                    <span style={{ fontSize: 12 }}>{form.actif ? t('adm_yes') : t('adm_no')}</span>
                   </div>
                 </div>
               </div>
@@ -184,34 +184,34 @@ export default function ZonesTarifsManager() {
                   background: 'var(--bordeaux)', color: 'var(--creme)', border: 'none',
                   padding: '8px 20px', cursor: 'pointer', fontSize: 11, letterSpacing: 2, textTransform: 'uppercase',
                 }}>
-                  {saving ? '⟳ Enregistrement...' : '✓ Enregistrer'}
+                  {saving ? t('adm_saving') : t('adm_save')}
                 </button>
                 <button onClick={cancelEdit} className="font-special" style={{
                   background: 'transparent', color: 'hsl(var(--muted-foreground))',
                   border: '1px dashed hsl(var(--border))', padding: '8px 20px', cursor: 'pointer',
                   fontSize: 11, letterSpacing: 2, textTransform: 'uppercase',
                 }}>
-                  Annuler
+                  {t('adm_cancel')}
                 </button>
               </div>
             </div>
           )}
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: 32, color: 'hsl(var(--muted-foreground))', fontStyle: 'italic' }}>Chargement...</div>
+            <div style={{ textAlign: 'center', padding: 32, color: 'hsl(var(--muted-foreground))', fontStyle: 'italic' }}>{t('adm_loading')}</div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', border: '1.5px solid hsl(var(--border))' }}>
                 <thead>
                   <tr style={{ background: 'hsl(var(--muted))' }}>
-                    <th style={thStyle}>Zone</th>
-                    <th style={thStyle}>Mode</th>
-                    <th style={thStyle}>Frais lecteur</th>
-                    <th style={thStyle}>Part voyageur</th>
-                    <th style={thStyle}>Part relais</th>
-                    <th style={thStyle}>Marge nette</th>
-                    <th style={thStyle}>Devise</th>
-                    <th style={thStyle}>Actions</th>
+                    <th style={thStyle}>{t('adm_zones_col_zone')}</th>
+                    <th style={thStyle}>{t('adm_zones_col_mode')}</th>
+                    <th style={thStyle}>{t('adm_zones_col_reader_fee')}</th>
+                    <th style={thStyle}>{t('adm_zones_col_traveler_share')}</th>
+                    <th style={thStyle}>{t('adm_zones_col_relay_share')}</th>
+                    <th style={thStyle}>{t('adm_zones_col_margin')}</th>
+                    <th style={thStyle}>{t('adm_zones_col_currency')}</th>
+                    <th style={thStyle}>{t('adm_col_actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -229,7 +229,7 @@ export default function ZonesTarifsManager() {
                             <div style={{ fontSize: 9, color: 'hsl(var(--muted-foreground))' }}>{z.pays_nom} · {z.pays_code}</div>
                           </td>
                           <td style={{ ...tdStyle, background: 'rgba(26,58,92,0.06)', whiteSpace: 'nowrap' }}>
-                            <span style={{ color: '#1a3a5c', fontWeight: 700, fontSize: 11, letterSpacing: 1 }}>✈️ EXPRESS</span>
+                            <span style={{ color: '#1a3a5c', fontWeight: 700, fontSize: 11, letterSpacing: 1 }}>{t('adm_mode_express')}</span>
                           </td>
                           <td style={tdStyle}>
                             <span className="font-playfair" style={{ fontWeight: 700 }}>{(z.frais_lecteur_express || 0).toFixed(2)} €</span>
@@ -244,8 +244,8 @@ export default function ZonesTarifsManager() {
                           <td style={{ ...tdStyle, fontSize: 11, color: 'hsl(var(--muted-foreground))' }} rowSpan={2}>{z.devise}</td>
                           <td style={tdStyle} rowSpan={2}>
                             <div style={{ display: 'flex', gap: 4 }}>
-                              <button onClick={() => openEdit(z)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 15 }} title="Modifier">✏️</button>
-                              <button onClick={() => toggleActif(z)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 15 }} title={z.actif ? 'Désactiver' : 'Activer'}>
+                              <button onClick={() => openEdit(z)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 15 }} title={t('adm_zones_edit_title')}>✏️</button>
+                              <button onClick={() => toggleActif(z)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 15 }} title={z.actif ? t('adm_zones_deactivate') : t('adm_zones_activate')}>
                                 {z.actif ? '🟢' : '🔴'}
                               </button>
                             </div>
@@ -254,7 +254,7 @@ export default function ZonesTarifsManager() {
                         {/* Ligne COLLECTIF */}
                         <tr style={{ background: rowBg, opacity }}>
                           <td style={{ ...tdStyle, background: 'rgba(139,105,20,0.06)', whiteSpace: 'nowrap' }}>
-                            <span style={{ color: '#8B6914', fontWeight: 700, fontSize: 11, letterSpacing: 1 }}>📦 COLLECTIF</span>
+                            <span style={{ color: '#8B6914', fontWeight: 700, fontSize: 11, letterSpacing: 1 }}>{t('adm_mode_collective')}</span>
                           </td>
                           <td style={tdStyle}>
                             <span className="font-playfair" style={{ fontWeight: 700 }}>{(z.frais_lecteur_collectif || 0).toFixed(2)} €</span>
@@ -276,13 +276,13 @@ export default function ZonesTarifsManager() {
               {/* Légende */}
               <div style={{ marginTop: 12, display: 'flex', gap: 20, flexWrap: 'wrap' }}>
                 {[
-                  { color: '#1a3a5c', label: 'Colonne Express — frais payés par le lecteur en mode Express' },
-                  { color: '#8B6914', label: 'Colonne Collectif — frais en mode groupé (fret mutualisé)' },
-                  { color: '#2d6a2d', label: 'Marge nette = après Stripe (2.9% + 0.30€), voyageur, relais, assurance, fret' },
+                  { color: '#1a3a5c', labelKey: 'adm_zones_legend_express' },
+                  { color: '#8B6914', labelKey: 'adm_zones_legend_collective' },
+                  { color: '#2d6a2d', labelKey: 'adm_zones_legend_margin' },
                 ].map(l => (
-                  <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div key={l.labelKey} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <div style={{ width: 10, height: 10, background: l.color, flexShrink: 0 }} />
-                    <span className="font-fell" style={{ fontStyle: 'italic', fontSize: 10, color: 'hsl(var(--muted-foreground))' }}>{l.label}</span>
+                    <span className="font-fell" style={{ fontStyle: 'italic', fontSize: 10, color: 'hsl(var(--muted-foreground))' }}>{t(l.labelKey)}</span>
                   </div>
                 ))}
               </div>
@@ -291,28 +291,26 @@ export default function ZonesTarifsManager() {
         </>
       )}
 
-      {/* ══════════════════════════════════════════
-          VUE 2 : SOLDES POINTS RELAIS
-      ══════════════════════════════════════════ */}
+      {/* VUE 2 : SOLDES POINTS RELAIS */}
       {view === 'relais' && (
         <>
           <div className="font-special" style={{ fontSize: 13, letterSpacing: 3, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 20 }}>
-            Soldes & activité par point relais
+            {t('adm_zones_relays_title')}
           </div>
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: 32, color: 'hsl(var(--muted-foreground))', fontStyle: 'italic' }}>Chargement...</div>
+            <div style={{ textAlign: 'center', padding: 32, color: 'hsl(var(--muted-foreground))', fontStyle: 'italic' }}>{t('adm_loading')}</div>
           ) : soldeParRelais.length === 0 ? (
             <div className="font-fell" style={{ fontStyle: 'italic', color: 'hsl(var(--muted-foreground))', textAlign: 'center', padding: 40 }}>
-              Aucun point relais enregistré.
+              {t('adm_zones_no_relay')}
             </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', border: '1.5px solid hsl(var(--border))' }}>
                 <thead>
                   <tr style={{ background: 'hsl(var(--muted))' }}>
-                    {['Relais', 'Ville', 'Email gérant', 'Colis en stock', 'Commandes totales', 'Gagné (livré)', 'En attente (transit)', 'Total cumulé', 'Statut'].map(h => (
-                      <th key={h} style={thStyle}>{h}</th>
+                    {['adm_zones_col_relay', 'adm_col_city', 'adm_zones_col_manager_email', 'adm_zones_col_stock_parcels', 'adm_zones_col_total_orders', 'adm_zones_col_earned', 'adm_zones_col_pending', 'adm_zones_col_cumulative', 'adm_col_status'].map(key => (
+                      <th key={key} style={thStyle}>{t(key)}</th>
                     ))}
                   </tr>
                 </thead>
@@ -358,7 +356,7 @@ export default function ZonesTarifsManager() {
                           color: r.actif ? '#2d6a2d' : 'var(--bordeaux)',
                           border: `1px solid ${r.actif ? '#2d6a2d' : 'var(--bordeaux)'}`,
                         }}>
-                          {r.actif ? 'Actif' : 'Inactif'}
+                          {r.actif ? t('adm_zones_active') : t('adm_zones_inactive')}
                         </span>
                       </td>
                     </tr>
@@ -368,7 +366,7 @@ export default function ZonesTarifsManager() {
                 <tfoot>
                   <tr style={{ background: 'hsl(var(--muted))', borderTop: '2px solid hsl(var(--border))' }}>
                     <td colSpan={5} style={{ ...tdStyle, fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' }}>
-                      Totaux ({soldeParRelais.length} relais)
+                      {t('adm_zones_totals', { n: soldeParRelais.length })}
                     </td>
                     <td style={{ ...tdStyle, textAlign: 'right' }}>
                       <span className="font-playfair" style={{ fontWeight: 700, color: '#2d6a2d' }}>
@@ -392,12 +390,12 @@ export default function ZonesTarifsManager() {
 
               <div style={{ marginTop: 12, display: 'flex', gap: 20, flexWrap: 'wrap' }}>
                 {[
-                  { color: '#2d6a2d', label: 'Gagné = commandes livrées ou au relais' },
-                  { color: '#8B6914', label: 'En attente = commandes en transit (non encore reçues)' },
+                  { color: '#2d6a2d', labelKey: 'adm_zones_legend_earned' },
+                  { color: '#8B6914', labelKey: 'adm_zones_legend_pending' },
                 ].map(l => (
-                  <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div key={l.labelKey} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <div style={{ width: 10, height: 10, background: l.color, flexShrink: 0 }} />
-                    <span className="font-fell" style={{ fontStyle: 'italic', fontSize: 10, color: 'hsl(var(--muted-foreground))' }}>{l.label}</span>
+                    <span className="font-fell" style={{ fontStyle: 'italic', fontSize: 10, color: 'hsl(var(--muted-foreground))' }}>{t(l.labelKey)}</span>
                   </div>
                 ))}
               </div>

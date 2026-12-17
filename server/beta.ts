@@ -165,16 +165,24 @@ function csvCell(value: unknown): string {
   return /[";\n\r]/.test(textValue) ? `"${textValue.replace(/"/g, '""')}"` : textValue;
 }
 
+const CSV_HEADERS: Record<string, string[]> = {
+  fr: ['Pass', 'Prénom', 'E-mail', 'Rôle', 'Ville', 'Préférence', 'Date'],
+  en: ['Pass', 'First name', 'Email', 'Role', 'City', 'Preference', 'Date'],
+  es: ['Pase', 'Nombre', 'Correo electrónico', 'Rol', 'Ciudad', 'Preferencia', 'Fecha'],
+};
+
 async function exportSignups(database: DB, request: Request): Promise<Response> {
   const user = await userFromRequest(database, request);
   if (!user) failure('Connexion requise', 401);
   if (!isAdmin(user)) failure('Réservé à l’administration', 403);
+  const lang = new URL(request.url).searchParams.get('lang') || 'fr';
+  const headers = CSV_HEADERS[lang] || CSV_HEADERS.fr;
 
   const rows = await database.all<BetaRow>(
     'SELECT id, pass_number, prenom, email, role, ville, detail, created_date FROM beta_signups ORDER BY created_date DESC',
   );
   const lines = [
-    ['Pass', 'Prénom', 'E-mail', 'Rôle', 'Ville', 'Préférence', 'Date'].join(';'),
+    headers.join(';'),
     ...rows.map((row) =>
       [row.pass_number, row.prenom, row.email, row.role, row.ville, row.detail ?? '', row.created_date].map(csvCell).join(';'),
     ),

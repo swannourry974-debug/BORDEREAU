@@ -2,21 +2,23 @@ import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { preloadOnIdle } from '@/lib/preload';
 import ScanConsole, { PAPER, EYEBROW, PILL, ScanStamp, ScanInfoRow, ScanRule, statutCommande, matchCommande } from '@/components/scan/ScanKit';
+import { useLang } from '@/lib/LangContext';
 
 const loadScanValidation = () => import('@/components/missions/ScanValidation');
 const ScanValidation = lazy(loadScanValidation);
 const loadJustificatifPhotoModal = () => import('./JustificatifPhotoModal');
 const JustificatifPhotoModal = lazy(loadJustificatifPhotoModal);
 
-const validationLabel = (status) => {
-  if (status === 'validee') return 'Validée';
-  if (status === 'rejetee') return 'Rejetée';
-  return 'En attente';
+const validationLabel = (status, t) => {
+  if (status === 'validee') return t('shr_vscan_validee');
+  if (status === 'rejetee') return t('shr_vscan_rejetee');
+  return t('shr_vscan_attente');
 };
 
 const asArray = (result) => result?.items || result || [];
 
 export default function PanelScannerVoyageur() {
+  const { t } = useLang();
   const [missions, setMissions] = useState([]);
   const [commandes, setCommandes] = useState([]);
   const [selectedMission, setSelectedMission] = useState(null);
@@ -75,7 +77,7 @@ export default function PanelScannerVoyageur() {
     const value = raw.trim();
 
     if (value.startsWith('BORDERO-SECURE:')) {
-      setNotice('Ce QR sécurisé se lit au comptoir du relais, pas dans l’espace voyageur. Scannez ici l’ISBN du livre ou le code colis de votre valise.');
+      setNotice(t('shr_vscan_qr_relais'));
       setWorking(false);
       return;
     }
@@ -99,7 +101,7 @@ export default function PanelScannerVoyageur() {
       return;
     }
 
-    setError('Aucun livre de votre valise ne correspond à ce code. Vérifiez l’ISBN ou le code colis, ou choisissez une mission ci-dessous.');
+    setError(t('shr_vscan_aucun_livre'));
     setWorking(false);
   };
 
@@ -109,35 +111,35 @@ export default function PanelScannerVoyageur() {
   };
 
   const pseudoMissionFromCommande = (commande) => ({
-    livre: commande.livre_titre || 'Livre',
+    livre: commande.livre_titre || t('shr_vscan_livre_defaut'),
     ville_destination: commande.zone_nom || commande.point_relais_nom || '',
     lecteur_email: commande.lecteur_email,
     _commandeId: commande.id,
   });
 
   if (loading) {
-    return <div style={{ ...PAPER, padding: 24, textAlign: 'center', ...EYEBROW }}>Chargement du scanner…</div>;
+    return <div style={{ ...PAPER, padding: 24, textAlign: 'center', ...EYEBROW }}>{t('shr_vscan_chargement')}</div>;
   }
 
   const foundCommande = found?.type === 'commande' ? found.commande : null;
   const foundMission = found?.type === 'mission' ? found.mission : null;
-  const statut = foundCommande ? statutCommande(foundCommande.statut) : null;
+  const statut = foundCommande ? statutCommande(foundCommande.statut, t) : null;
 
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <ScanConsole
-        eyebrow="Voyageur · Achat & dépôt"
-        title="Scanner un livre"
-        subtitle="Scannez l’ISBN à l’achat, puis présentez l’étiquette du colis au relais."
+        eyebrow={t('shr_vscan_eyebrow')}
+        title={t('shr_vscan_titre')}
+        subtitle={t('shr_vscan_sous_titre')}
         chips={[
-          { label: 'À scanner', value: aScanner.length, tone: aScanner.length ? 'var(--statut-attente)' : undefined },
-          { label: 'En route', value: enRoute.length, tone: enRoute.length ? 'var(--statut-transit)' : undefined },
-          { label: 'Validations', value: commandes.length },
+          { label: t('shr_vscan_chip_a_scanner'), value: aScanner.length, tone: aScanner.length ? 'var(--statut-attente)' : undefined },
+          { label: t('shr_vscan_chip_en_route'), value: enRoute.length, tone: enRoute.length ? 'var(--statut-transit)' : undefined },
+          { label: t('shr_vscan_chip_validations'), value: commandes.length },
         ]}
-        scannerEyebrow="Bordero · Voyageur"
-        scannerTitle="Scanner ISBN ou colis"
-        scannerHint="Cadrez le code-barres ISBN du livre, ou le QR de votre étiquette colis."
-        placeholder="ISBN, code colis ou titre…"
+        scannerEyebrow={t('shr_vscan_scanner_eyebrow')}
+        scannerTitle={t('shr_vscan_scanner_titre')}
+        scannerHint={t('shr_vscan_scanner_hint')}
+        placeholder={t('shr_vscan_placeholder')}
         loading={working}
         error={error}
         notice={notice}
@@ -145,23 +147,23 @@ export default function PanelScannerVoyageur() {
         onLookup={handleLookup}
         onReset={reset}
         guide={[
-          { step: '01', text: 'À l’achat : scannez l’ISBN, photographiez le ticket et saisissez son montant.' },
-          { step: '02', text: 'Au relais : le comptoir scanne le QR sécurisé de votre application pour valider la réception.' },
-          { step: '03', text: 'Le code colis et le visuel officiel permettent au relais de retrouver le bon livre.' },
+          { step: '01', text: t('shr_vscan_guide_1') },
+          { step: '02', text: t('shr_vscan_guide_2') },
+          { step: '03', text: t('shr_vscan_guide_3') },
         ]}
       >
         {foundMission && (
           <section style={{ ...PAPER, padding: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
               <div>
-                <div style={EYEBROW}>Mission identifiée</div>
-                <div className="bordero-title" style={{ fontSize: 19, marginTop: 4, lineHeight: 1.2 }}>{foundMission.livre || 'Livre'}</div>
+                <div style={EYEBROW}>{t('shr_vscan_mission_identifiee')}</div>
+                <div className="bordero-title" style={{ fontSize: 19, marginTop: 4, lineHeight: 1.2 }}>{foundMission.livre || t('shr_vscan_livre_defaut')}</div>
                 <div className="bordero-copy" style={{ fontSize: 13, fontStyle: 'italic' }}>
-                  {foundMission.ville_destination || 'Destination'} · {foundMission.statut}
+                  {foundMission.ville_destination || t('shr_vscan_destination')} · {foundMission.statut}
                 </div>
               </div>
               <ScanStamp tone={foundMission.justificatif_photo_uri ? 'var(--statut-valide)' : 'var(--statut-attente)'}>
-                {foundMission.justificatif_photo_uri ? 'Photo reçue' : 'Ticket à faire'}
+                {foundMission.justificatif_photo_uri ? t('shr_vscan_photo_recue') : t('shr_vscan_ticket_a_faire')}
               </ScanStamp>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
@@ -171,7 +173,7 @@ export default function PanelScannerVoyageur() {
                 className="bordero-action-primary"
                 style={{ padding: '12px 16px', fontSize: 11 }}
               >
-                Scanner l’achat (ISBN + ticket)
+                {t('shr_vscan_scanner_achat')}
               </button>
               <button
                 type="button"
@@ -179,7 +181,7 @@ export default function PanelScannerVoyageur() {
                 className="bordero-action-secondary"
                 style={{ padding: '11px 16px', fontSize: 11 }}
               >
-                {foundMission.justificatif_photo_uri ? 'Photo reçue · remplacer' : 'Prendre le livre en photo'}
+                {foundMission.justificatif_photo_uri ? t('shr_vscan_photo_remplacer') : t('shr_vscan_prendre_photo')}
               </button>
             </div>
           </section>
@@ -189,12 +191,12 @@ export default function PanelScannerVoyageur() {
           <section style={{ ...PAPER, padding: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
               <div>
-                <div style={EYEBROW}>Colis identifié</div>
+                <div style={EYEBROW}>{t('shr_vscan_colis_identifie')}</div>
                 <div className="bordero-title" style={{ fontSize: 19, marginTop: 4, lineHeight: 1.2 }}>
-                  {foundCommande.livre_titre || 'Livre Bordero'}
+                  {foundCommande.livre_titre || t('shr_vscan_livre_bordero')}
                 </div>
                 <div className="bordero-copy" style={{ fontSize: 13, fontStyle: 'italic' }}>
-                  {foundCommande.livre_auteur || 'Auteur non renseigné'}
+                  {foundCommande.livre_auteur || t('shr_vscan_auteur_non_renseigne')}
                 </div>
               </div>
               <ScanStamp tone={statut.tone}>{statut.label}</ScanStamp>
@@ -203,27 +205,27 @@ export default function PanelScannerVoyageur() {
             {foundCommande.visuel_bordero_url && (
               <img
                 src={foundCommande.visuel_bordero_url}
-                alt={`Visuel Bordero ${foundCommande.visuel_bordero_serie || ''}`}
+                alt={t('shr_vscan_alt_visuel', { serie: foundCommande.visuel_bordero_serie || '' })}
                 style={{ width: '100%', marginTop: 12, border: '1.5px solid var(--encre)' }}
               />
             )}
 
             <div style={{ marginTop: 12 }}>
-              <ScanInfoRow label="Code colis" value={foundCommande.visuel_bordero_code || foundCommande.visuel_bordero_serie} mono strong />
-              <ScanInfoRow label="Format" value={foundCommande.format_livre_bordero} mono />
-              <ScanInfoRow label="ISBN" value={foundCommande.code_barre_isbn} mono />
-              <ScanInfoRow label="Relais" value={foundCommande.point_relais_nom || foundCommande.zone_nom} />
-              <ScanInfoRow label="Validation admin" value={validationLabel(foundCommande.validation_admin)} />
+              <ScanInfoRow label={t('shr_vscan_code_colis')} value={foundCommande.visuel_bordero_code || foundCommande.visuel_bordero_serie} mono strong />
+              <ScanInfoRow label={t('shr_vscan_format')} value={foundCommande.format_livre_bordero} mono />
+              <ScanInfoRow label={t('shr_vscan_isbn')} value={foundCommande.code_barre_isbn} mono />
+              <ScanInfoRow label={t('shr_vscan_relais')} value={foundCommande.point_relais_nom || foundCommande.zone_nom} />
+              <ScanInfoRow label={t('shr_vscan_validation_admin')} value={validationLabel(foundCommande.validation_admin, t)} />
             </div>
 
             {foundCommande.statut === 'payee' && (
               <div className="bordero-note" data-tone="attente" style={{ marginTop: 12 }}>
-                Achat à scanner : ISBN + ticket de caisse. Le visuel officiel sera attribué après validation.
+                {t('shr_vscan_achat_a_scanner')}
               </div>
             )}
             {['en_transit', 'au_relais'].includes(foundCommande.statut) && (
               <div className="bordero-note" data-tone="transit" style={{ marginTop: 12 }}>
-                Colis à présenter au relais. Montrez le QR sécurisé de l’application : le comptoir valide la réception avec le visuel et le code colis.
+                {t('shr_vscan_colis_a_presenter')}
               </div>
             )}
 
@@ -233,15 +235,15 @@ export default function PanelScannerVoyageur() {
               className="bordero-action-primary"
               style={{ width: '100%', padding: '12px 16px', fontSize: 11, marginTop: 12 }}
             >
-              Scanner l’achat (ISBN + ticket)
+              {t('shr_vscan_scanner_achat')}
             </button>
           </section>
         )}
 
         <section style={{ ...PAPER, padding: 16 }}>
-          <ScanRule label="Livres à valider" />
+          <ScanRule label={t('shr_vscan_livres_a_valider')} />
           {aScanner.length === 0 ? (
-            <div className="bordero-note" style={{ textAlign: 'center' }}>Aucun livre à scanner pour le moment.</div>
+            <div className="bordero-note" style={{ textAlign: 'center' }}>{t('shr_vscan_aucun_livre_scanner')}</div>
           ) : (
             aScanner.map((mission) => (
               <div
@@ -256,9 +258,9 @@ export default function PanelScannerVoyageur() {
                 }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div className="bordero-title" style={{ fontSize: 15, lineHeight: 1.25 }}>{mission.livre || 'Livre'}</div>
+                  <div className="bordero-title" style={{ fontSize: 15, lineHeight: 1.25 }}>{mission.livre || t('shr_vscan_livre_defaut')}</div>
                   <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, color: 'var(--encre-douce)', marginTop: 3 }}>
-                    {mission.ville_destination || 'Destination'} · {mission.statut}
+                    {mission.ville_destination || t('shr_vscan_destination')} · {mission.statut}
                   </div>
                 </div>
                 <div style={{ display: 'grid', gap: 8, minWidth: 128 }}>
@@ -268,7 +270,7 @@ export default function PanelScannerVoyageur() {
                     className="bordero-action-primary"
                     style={{ padding: '10px 12px', fontSize: 9 }}
                   >
-                    Scanner
+                    {t('shr_vscan_scanner')}
                   </button>
                   <button
                     type="button"
@@ -276,7 +278,7 @@ export default function PanelScannerVoyageur() {
                     className="bordero-action-secondary"
                     style={{ padding: '9px 12px', fontSize: 9 }}
                   >
-                    {mission.justificatif_photo_uri ? 'Photo reçue' : 'Photo'}
+                    {mission.justificatif_photo_uri ? t('shr_vscan_photo_recue') : t('shr_vscan_photo')}
                   </button>
                 </div>
               </div>
@@ -285,12 +287,12 @@ export default function PanelScannerVoyageur() {
         </section>
 
         <section style={{ ...PAPER, padding: 16 }}>
-          <ScanRule label="Tableau des validations" />
+          <ScanRule label={t('shr_vscan_tableau_validations')} />
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 440 }}>
               <thead>
                 <tr>
-                  {['Livre', 'ISBN', 'Statut', 'Ticket'].map((label) => (
+                  {[t('shr_vscan_col_livre'), t('shr_vscan_col_isbn'), t('shr_vscan_col_statut'), t('shr_vscan_col_ticket')].map((label) => (
                     <th
                       key={label}
                       style={{
@@ -310,27 +312,27 @@ export default function PanelScannerVoyageur() {
                 {commandes.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="bordero-copy" style={{ padding: 16, textAlign: 'center', fontStyle: 'italic' }}>
-                      Aucune validation envoyée.
+                      {t('shr_vscan_aucune_validation')}
                     </td>
                   </tr>
                 ) : (
                   commandes.map((commande) => (
                     <tr key={commande.id} style={{ borderBottom: '1px dashed rgba(110,30,46,0.14)' }}>
-                      <td style={{ padding: '9px 0', fontSize: 12, color: 'var(--encre)' }}>{commande.livre_titre || 'Livre'}</td>
+                      <td style={{ padding: '9px 0', fontSize: 12, color: 'var(--encre)' }}>{commande.livre_titre || t('shr_vscan_livre_defaut')}</td>
                       <td style={{ padding: '9px 0', fontFamily: "'Inter', monospace", fontSize: 10, color: 'var(--encre-douce)' }}>
                         {commande.code_barre_isbn || '—'}
                       </td>
                       <td style={{ padding: '9px 0', fontSize: 11, fontWeight: 700, color: commande.validation_admin === 'rejetee' ? 'var(--statut-alerte)' : commande.validation_admin === 'validee' ? 'var(--statut-valide)' : 'var(--bordeaux)' }}>
-                        {validationLabel(commande.validation_admin)}
+                        {validationLabel(commande.validation_admin, t)}
                       </td>
                       <td style={{ padding: '9px 0' }}>
                         {commande.ticket_caisse_url ? (
                           String(commande.ticket_caisse_url).startsWith('http') ? (
                             <a href={commande.ticket_caisse_url} target="_blank" rel="noreferrer" style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, color: 'var(--bordeaux)', textDecoration: 'underline' }}>
-                              Voir
+                              {t('shr_vscan_voir')}
                             </a>
                           ) : (
-                            <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, color: 'var(--statut-valide)' }}>Privé</span>
+                            <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, color: 'var(--statut-valide)' }}>{t('shr_vscan_prive')}</span>
                           )
                         ) : (
                           <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, color: 'var(--encre-douce)' }}>—</span>
@@ -346,12 +348,12 @@ export default function PanelScannerVoyageur() {
 
         {enRoute.length > 0 && (
           <section style={{ ...PAPER, padding: 16 }}>
-            <ScanRule label="Colis en route" />
+            <ScanRule label={t('shr_vscan_colis_en_route')} />
             {enRoute.map((mission) => (
               <div key={mission.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '8px 0', borderBottom: '1px dashed rgba(110,30,46,0.14)' }}>
-                <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 13, color: 'var(--encre)' }}>{mission.livre || 'Livre'}</span>
+                <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 13, color: 'var(--encre)' }}>{mission.livre || t('shr_vscan_livre_defaut')}</span>
                 <span style={{ ...PILL, borderColor: 'var(--statut-transit)', color: 'var(--statut-transit)' }}>
-                  {mission.ville_destination || 'Relais'}
+                  {mission.ville_destination || t('shr_vscan_relais_defaut')}
                 </span>
               </div>
             ))}

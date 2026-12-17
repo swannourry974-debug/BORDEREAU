@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import { ZONES, POIDS_FORMAT } from '@/lib/tarifsConfig';
+import { useLang } from '@/lib/LangContext';
 
-const FORMATS = ['Poche', 'Broché', 'BD', 'Relié'];
+const FORMATS = [
+  { value: 'Poche', labelKey: 'voy_format_poche' },
+  { value: 'Broché', labelKey: 'voy_format_broche' },
+  { value: 'BD', labelKey: 'voy_format_bd' },
+  { value: 'Relié', labelKey: 'voy_format_relie' },
+];
 
 function getCommission(zone, rang) {
   const base = zone?.express?.part_voyageur ?? 10.00;
@@ -9,6 +15,7 @@ function getCommission(zone, rang) {
 }
 
 export default function CalculatriceRevenus() {
+  const { t } = useLang();
   const [zoneId, setZoneId] = useState('international');
   const [livres, setLivres] = useState([{ format: 'Poche' }]);
 
@@ -38,7 +45,7 @@ export default function CalculatriceRevenus() {
       <div style={{ background: '#6E1E2E', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ fontSize: 16 }} aria-hidden="true">💰</span>
         <span className="bordero-ui" style={{ fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: '#F3E8D2' }}>
-          Calculatrice de revenus
+          {t('voy_calc_titre')}
         </span>
       </div>
 
@@ -47,7 +54,7 @@ export default function CalculatriceRevenus() {
         {/* Sélecteur de zone */}
         <div style={{ marginBottom: 14 }}>
           <div className="bordero-ui" style={{ fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--encre-douce)', marginBottom: 6 }}>
-            Destination
+            {t('voy_calc_destination')}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
             {Object.values(ZONES).map(z => {
@@ -72,7 +79,7 @@ export default function CalculatriceRevenus() {
                       {z.label}
                     </div>
                     <div className="bordero-copy" style={{ fontSize: 10, color: active ? 'rgba(243,232,210,0.78)' : 'var(--encre-douce)', marginTop: 1 }}>
-                      {z.express.part_voyageur.toFixed(2)} € / livre
+                      {t('voy_calc_par_livre', { n: z.express.part_voyageur.toFixed(2) })}
                     </div>
                   </div>
                 </button>
@@ -84,7 +91,7 @@ export default function CalculatriceRevenus() {
         {/* Liste des livres */}
         <div style={{ marginBottom: 12 }}>
           <div className="bordero-ui" style={{ fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--encre-douce)', marginBottom: 6 }}>
-            Livres à transporter ({livres.length} / {quotaLivres})
+            {t('voy_calc_livres', { n: livres.length, max: quotaLivres })}
           </div>
           {livres.map((l, i) => (
             <div key={i} style={{
@@ -102,7 +109,7 @@ export default function CalculatriceRevenus() {
                 }}
               >
                 {FORMATS.map(f => (
-                  <option key={f} value={f}>{f} (~{POIDS_FORMAT[f]}g)</option>
+                  <option key={f.value} value={f.value}>{t(f.labelKey)} (~{POIDS_FORMAT[f.value]}g)</option>
                 ))}
               </select>
               <span className="bordero-title" style={{ fontSize: 13, color: 'var(--bordeaux)', minWidth: 48, textAlign: 'right' }}>
@@ -111,7 +118,7 @@ export default function CalculatriceRevenus() {
               {livres.length > 1 && (
                 <button
                   type="button"
-                  aria-label={`Retirer le livre ${i + 1}`}
+                  aria-label={t('voy_calc_retirer_livre', { n: i + 1 })}
                   onClick={() => removeLivre(i)}
                   style={{
                     background: 'none', border: 'none', cursor: 'pointer', fontSize: 14,
@@ -136,12 +143,12 @@ export default function CalculatriceRevenus() {
                 fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--encre-douce)',
               }}
             >
-              + Ajouter un livre
+              {t('voy_calc_ajouter_livre')}
             </button>
           )}
           {quotaAtteint && (
             <div className="bordero-copy" style={{ fontSize: 12, color: 'var(--bordeaux)', textAlign: 'center', padding: '6px 0' }}>
-              Quota atteint pour cette zone
+              {t('voy_calc_quota_atteint')}
             </div>
           )}
         </div>
@@ -154,11 +161,11 @@ export default function CalculatriceRevenus() {
           borderRadius: 'var(--bordero-radius-sm)',
         }}>
           {[
-            { label: 'Poids total', val: `${poidsKg.toFixed(2)} kg`, sub: `max ${quotaKg} kg`, warn: poidsKg > quotaKg * 0.8 },
-            { label: 'Livres', val: `${livres.length}`, sub: `max ${quotaLivres}`, warn: livres.length >= quotaLivres * 0.8 },
-            { label: 'Gain estimé', val: `${gainTotal.toFixed(2)} €`, sub: '+bonus progressif', warn: false },
-          ].map(({ label, val, sub, warn }, i) => (
-            <div key={label} style={{
+            { labelKey: 'voy_calc_poids_total', val: `${poidsKg.toFixed(2)} kg`, sub: t('voy_calc_max', { n: `${quotaKg} kg` }), warn: poidsKg > quotaKg * 0.8 },
+            { labelKey: 'voy_stats_livraisons', val: `${livres.length}`, sub: t('voy_calc_max', { n: quotaLivres }), warn: livres.length >= quotaLivres * 0.8 },
+            { labelKey: 'voy_calc_gain_estime', val: `${gainTotal.toFixed(2)} €`, sub: t('voy_calc_bonus'), warn: false },
+          ].map(({ labelKey, val, sub, warn }, i) => (
+            <div key={labelKey} style={{
               textAlign: 'center', padding: '0 8px',
               borderRight: i < 2 ? '1px dashed rgba(253,252,240,0.15)' : 'none',
             }}>
@@ -166,7 +173,7 @@ export default function CalculatriceRevenus() {
                 {val}
               </div>
               <div className="bordero-ui" style={{ fontSize: 8, letterSpacing: 1, textTransform: 'uppercase', opacity: 0.55, marginTop: 3 }}>
-                {label}
+                {t(labelKey)}
               </div>
               <div className="bordero-copy" style={{ fontSize: 10, opacity: 0.45, marginTop: 2 }}>
                 {sub}
@@ -176,8 +183,7 @@ export default function CalculatriceRevenus() {
         </div>
 
         <div className="bordero-copy" style={{ fontSize: 11, marginTop: 10, textAlign: 'center' }}>
-          Commission de base {zone.express.part_voyageur.toFixed(2)} € · +10% de bonus par livre supplém
-entaire
+          {t('voy_calc_note', { n: zone.express.part_voyageur.toFixed(2) })}
         </div>
       </div>
     </div>
