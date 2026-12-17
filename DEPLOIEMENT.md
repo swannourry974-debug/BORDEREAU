@@ -118,9 +118,43 @@ exporter les entités en CSV depuis Base44, puis les réimporter.
 Les mots de passe Base44 (dont les connexions Google) ne sont pas transférables :
 chaque personne définit le sien via « Mot de passe oublié » sur `/login`.
 
+## Activer l'envoi réel des e-mails (Resend)
+
+Sans clé, chaque message (alerte d'inscription bêta, réinitialisation de mot de
+passe) reste dans la table `outbox` avec le statut `en_attente`. Rien n'est
+perdu. Dès que la clé existe, les nouveaux messages partent tout de suite ;
+il reste à vider la file existante.
+
+1. Créer un compte Resend sur https://resend.com avec l'adresse
+   `contact.swangroupe@gmail.com` (celle qui reçoit les alertes bêta).
+2. Expéditeur : deux options.
+   - Pour un premier essai, sans domaine : Resend accepte
+     `Bordero <onboarding@resend.dev>`, mais n'envoie qu'à l'adresse du
+     compte Resend (`contact.swangroupe@gmail.com`). Mettre alors
+     `MAIL_FROM` = `Bordero <onboarding@resend.dev>`.
+   - Pour un envoi vers n'importe qui : ajouter le domaine `thebordero.com`
+     dans https://resend.com/domains, poser les enregistrements DNS
+     (SPF/DKIM) chez le registrar, puis garder `MAIL_FROM` =
+     `Bordero <noreply@thebordero.com>`.
+3. Créer une clé dans https://resend.com/api-keys et la copier.
+4. Dans Freebuff : Sites → Bordero → production → Secrets, ajouter :
+   - `RESEND_API_KEY` = la clé Resend ;
+   - `MAIL_FROM` = l'expéditeur choisi à l'étape 2 ;
+   - `BETA_NOTIFY_EMAIL` = `contact.swangroupe@gmail.com` (facultatif, c'est déjà
+     la valeur par défaut) ;
+   - `CRON_SECRET` est déjà en place sur la production ; la même valeur est dans
+     `.env.local` (non versionné) pour le script ci-dessous.
+5. Vider la file d'attente : `node scripts/envoyer-emails.mjs`
+   (ou `curl -X POST https://bordero-g0bqxs.freebuff.site/api/cron/envoyerEmails -H "X-Cron-Secret: …"`).
+   La réponse donne `sent`, `failed` et `pending`. Un message encore en attente
+   après 3 essais échoue définitivement : vérifier la clé et l'expéditeur.
+
+Après chaque modification des secrets, `node scripts/envoyer-emails.mjs`
+permet de revérifier l'état de la file.
+
 ## Ce qui reste à brancher
 
-- Clé d'e-mail (Resend/SendGrid) : sans elle, les messages restent en file.
+- Clé d'e-mail (Resend) : à ajouter dans les secrets (voir ci-dessus).
 - Stripe : clés live + endpoint webhook `/api/functions/stripeWebhook`.
 - Google Analytics : le connecteur Base44 n'est pas repris (`getConnection`
   répond 501).
