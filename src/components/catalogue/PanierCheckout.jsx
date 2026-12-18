@@ -88,7 +88,6 @@ export default function PanierCheckout({ onClose }) {
       };
     }));
     await Promise.all((created || []).map(cmd => base44.functions.invoke('genererQrCommande', { commande_id: cmd.id }).catch(() => null)));
-    await Promise.all((created || []).filter(cmd => cmd.mode_livraison === 'collectif' && cmd.statut === 'payee').map(cmd => base44.functions.invoke('grouperCollectePayee', { commande_id: cmd.id }).catch(() => null)));
   };
 
   const completeSimulatedPurchase = async () => {

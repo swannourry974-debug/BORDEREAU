@@ -55,6 +55,7 @@ function formatMissionRecord(record, t, locale = 'fr-FR') {
     mode_livraison: record.mode_livraison || 'express',
     date_limite: record.date_limite,
     commission: record.commission,
+    commande_id: record.commande_id || '',
   };
 }
 

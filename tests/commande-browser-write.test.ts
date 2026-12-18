@@ -86,8 +86,12 @@ test("l'administration et le serveur gardent la main", () => {
 
 // --- Vérification par l'API ------------------------------------------------
 
-function env(): never {
-  return { DB: memoryD1(), APP_ORIGIN: 'http://localhost' } as never;
+function envWithDb(database: unknown, extra: Record<string, unknown> = {}): never {
+  return { DB: database, APP_ORIGIN: 'http://localhost', ...extra } as never;
+}
+
+function env(extra: Record<string, unknown> = {}): never {
+  return envWithDb(memoryD1(), extra);
 }
 
 async function appel(
@@ -336,7 +340,7 @@ test("l'API accepte le payload de BookValidation sans 403", async () => {
 });
 
 test("l'API accepte les payloads de ScanValidation sans 403", async () => {
-  const environment = env();
+  const environment = env({ ADMIN_EMAILS: 'admin-scan@test.fr' });
   const compteLecteur = await appel(environment, '/api/auth/signup', {
     method: 'POST',
     body: { email: 'lecteur-scan@test.fr', password: 'MotDePasse123!', role: 'lecteur' },
@@ -345,9 +349,28 @@ test("l'API accepte les payloads de ScanValidation sans 403", async () => {
     method: 'POST',
     body: { email: 'voyageur-scan@test.fr', password: 'MotDePasse123!', role: 'voyageur' },
   });
+  const compteAdmin = await appel(environment, '/api/auth/signup', {
+    method: 'POST',
+    body: { email: 'admin-scan@test.fr', password: 'MotDePasse123!', role: 'admin' },
+  });
   assert.equal(compteLecteur.status, 200);
   assert.equal(compteVoyageur.status, 200);
+  assert.equal(compteAdmin.status, 200);
   const cookieVoyageur = `bordero_session=${compteVoyageur.cookie}`;
+
+  const mission = await appel(environment, '/api/entities/MissionVoyageur', {
+    method: 'POST',
+    cookie: `bordero_session=${compteAdmin.cookie}`,
+    body: {
+      livre: 'Livre Test Scanner',
+      ville_destination: 'Lyon, France',
+      mode_livraison: 'express',
+      voyageur_email: 'voyageur-scan@test.fr',
+      statut: 'acceptee',
+    },
+  });
+  assert.equal(mission.status, 201);
+  const missionId = String(mission.data.id);
 
   const voyageurId = String((compteVoyageur.data.user as Record<string, unknown>).id);
   const ticketUrl = `r2://private/${voyageurId}/ticket.png`;
@@ -355,9 +378,7 @@ test("l'API accepte les payloads de ScanValidation sans 403", async () => {
     method: 'POST',
     cookie: cookieVoyageur,
     body: {
-      livre_titre: 'Livre Test Scanner',
-      lecteur_email: 'lecteur-scan@test.fr',
-      zone_nom: 'Lyon, France',
+      mission_id: missionId,
       code_barre_isbn: '9782070368228',
       ticket_caisse_url: ticketUrl,
       ticket_montant: 12.5,
@@ -372,15 +393,22 @@ test("l'API accepte les payloads de ScanValidation sans 403", async () => {
   assert.equal(commande.ticket_caisse_url, ticketUrl);
   assert.equal(commande.scan_valide_par_voyageur, true);
   assert.equal(commande.voyageur_email, 'voyageur-scan@test.fr');
+  assert.equal(commande.livre_titre, 'Livre Test Scanner');
+  assert.equal(commande.zone_nom, 'Lyon, France');
+  assert.equal(commande.mission_id, missionId);
+  const commandeId = String(commande.id);
+
+  const missionRelue = await appel(environment, `/api/entities/MissionVoyageur/${missionId}`, {
+    cookie: `bordero_session=${compteAdmin.cookie}`,
+  });
+  assert.equal(missionRelue.data.commande_id, commandeId);
 
   // Un lecteur ne peut pas créer de commande payée par cette fonction.
   const refus = await appel(environment, '/api/functions/validerAchatVoyageur', {
     method: 'POST',
     cookie: `bordero_session=${compteLecteur.cookie}`,
     body: {
-      livre_titre: 'Livre Test Scanner',
-      lecteur_email: 'lecteur-scan@test.fr',
-      zone_nom: 'Lyon, France',
+      mission_id: missionId,
       code_barre_isbn: '9782070368228',
       ticket_caisse_url: ticketUrl,
       ticket_montant: 12.5,
@@ -388,8 +416,42 @@ test("l'API accepte les payloads de ScanValidation sans 403", async () => {
   });
   assert.equal(refus.status, 403);
 
-  // Mise à jour d'une commande déjà attribuée : le ticket est accepté et la
-  // validation repasse en attente côté serveur.
+  // La mission est déjà liée à la commande : le second scan la met à jour au
+  // lieu de recréer une commande. L'écart est calculé côté serveur.
+  const prixAdmin = await appel(environment, `/api/entities/Commande/${commandeId}`, {
+    method: 'PATCH',
+    cookie: `bordero_session=${compteAdmin.cookie}`,
+    body: { prix_livre_neuf: 10 },
+  });
+  assert.equal(prixAdmin.status, 200);
+
+  const reprise = await appel(environment, '/api/functions/validerAchatVoyageur', {
+    method: 'POST',
+    cookie: cookieVoyageur,
+    body: {
+      mission_id: missionId,
+      code_barre_isbn: '9782070368229',
+      ticket_caisse_url: ticketUrl,
+      ticket_montant: 12.5,
+      ecart_prix_ticket: 99,
+      alerte_prix_livre: 'faux',
+      statut: 'annulee',
+    },
+  });
+  assert.equal(reprise.status, 200);
+  const commandeReprise = reprise.data.commande as Record<string, unknown>;
+  assert.equal(commandeReprise.id, commandeId);
+  assert.equal(commandeReprise.statut, 'payee');
+  assert.equal(commandeReprise.validation_admin, 'en_attente');
+  assert.equal(commandeReprise.ticket_montant, 12.5);
+  assert.equal(commandeReprise.ecart_prix_ticket, 2.5);
+  assert.ok(String(commandeReprise.alerte_prix_livre).includes('2.50'));
+
+  const listeApresReprise = await appel(environment, '/api/entities/Commande?limit=20', { cookie: cookieVoyageur });
+  assert.equal((listeApresReprise.data as unknown as Array<Record<string, unknown>>).length, 1);
+
+  // Mise à jour d'une commande déjà attribuée par commande_id (scan d'un code
+  // colis) : l'écart et le statut restent décidés par le serveur.
   const assignee = await appel(environment, '/api/entities/Commande', {
     method: 'POST',
     cookie: `bordero_session=${compteLecteur.cookie}`,
@@ -403,24 +465,110 @@ test("l'API accepte les payloads de ScanValidation sans 403", async () => {
   });
   assert.equal(assignee.status, 201);
   const id = String(assignee.data.id);
-
-  const miseAJour = await appel(environment, `/api/entities/Commande/${id}`, {
+  const prixAssignee = await appel(environment, `/api/entities/Commande/${id}`, {
     method: 'PATCH',
+    cookie: `bordero_session=${compteAdmin.cookie}`,
+    body: { prix_livre_neuf: 20 },
+  });
+  assert.equal(prixAssignee.status, 200);
+
+  const miseAJour = await appel(environment, '/api/functions/validerAchatVoyageur', {
+    method: 'POST',
     cookie: cookieVoyageur,
     body: {
+      commande_id: id,
       code_barre_isbn: '9782070368228',
-      ticket_caisse_url: 'r2://private/voyageur/ticket-2.png',
-      ticket_montant: 12.5,
+      ticket_caisse_url: `r2://private/${voyageurId}/ticket-2.png`,
+      ticket_montant: 15,
       ecart_prix_ticket: 1.5,
       alerte_prix_livre: '',
-      scan_valide_par_voyageur: true,
-      voyageur_email: 'voyageur-scan@test.fr',
-      statut: 'payee',
+      statut: 'en_preparation',
     },
   });
   assert.equal(miseAJour.status, 200);
-  assert.equal(miseAJour.data.statut, 'payee');
-  assert.equal(miseAJour.data.validation_admin, 'en_attente');
-  assert.equal(miseAJour.data.ticket_montant, 12.5);
-  assert.equal(miseAJour.data.ecart_prix_ticket, 1.5);
+  const commandeAssignee = miseAJour.data.commande as Record<string, unknown>;
+  assert.equal(commandeAssignee.id, id);
+  assert.equal(commandeAssignee.statut, 'payee');
+  assert.equal(commandeAssignee.validation_admin, 'en_attente');
+  assert.equal(commandeAssignee.ticket_montant, 15);
+  assert.equal(commandeAssignee.ecart_prix_ticket, -5);
+  assert.ok(String(commandeAssignee.alerte_prix_livre).includes('-5.00'));
+});
+
+test("l'API signale l'échec de liaison de la mission et supprime la commande créée", async () => {
+  const base = memoryD1();
+  let missionIdToFail = '';
+  const database = {
+    prepare(sql: string) {
+      const stmt = base.prepare(sql);
+      return {
+        bind(...values: unknown[]) {
+          const bound = stmt.bind(...values);
+          if (!sql.startsWith('UPDATE entity_rows') || values[2] !== 'MissionVoyageur' || values[3] !== missionIdToFail) {
+            return bound;
+          }
+          return {
+            async first() {
+              throw new Error('liaison mission interdite');
+            },
+            async all() {
+              throw new Error('liaison mission interdite');
+            },
+            async run() {
+              throw new Error('liaison mission interdite');
+            },
+          };
+        },
+      };
+    },
+  };
+  const environment = envWithDb(database, { ADMIN_EMAILS: 'admin-liaison@test.fr' });
+  const compteAdmin = await appel(environment, '/api/auth/signup', {
+    method: 'POST',
+    body: { email: 'admin-liaison@test.fr', password: 'MotDePasse123!', role: 'admin' },
+  });
+  const compteVoyageur = await appel(environment, '/api/auth/signup', {
+    method: 'POST',
+    body: { email: 'voyageur-liaison@test.fr', password: 'MotDePasse123!', role: 'voyageur' },
+  });
+  assert.equal(compteAdmin.status, 200);
+  assert.equal(compteVoyageur.status, 200);
+  const cookieAdmin = `bordero_session=${compteAdmin.cookie}`;
+
+  const mission = await appel(environment, '/api/entities/MissionVoyageur', {
+    method: 'POST',
+    cookie: cookieAdmin,
+    body: {
+      livre: 'Livre Test Liaison',
+      ville_destination: 'Lyon, France',
+      mode_livraison: 'express',
+      voyageur_email: 'voyageur-liaison@test.fr',
+      statut: 'acceptee',
+    },
+  });
+  assert.equal(mission.status, 201);
+  const missionId = String(mission.data.id);
+  missionIdToFail = missionId;
+  const voyageurId = String((compteVoyageur.data.user as Record<string, unknown>).id);
+
+  const echec = await appel(environment, '/api/functions/validerAchatVoyageur', {
+    method: 'POST',
+    cookie: `bordero_session=${compteVoyageur.cookie}`,
+    body: {
+      mission_id: missionId,
+      code_barre_isbn: '9782070368228',
+      ticket_caisse_url: `r2://private/${voyageurId}/ticket.png`,
+      ticket_montant: 12.5,
+    },
+  });
+  assert.equal(echec.status, 500);
+  const message = String(echec.data.error ?? '');
+  assert.ok(message.includes('La mission n\'a pas pu être liée'));
+  assert.ok(message.includes('liaison mission interdite'));
+  assert.ok(message.includes('supprimée'));
+
+  const commandes = await appel(environment, '/api/entities/Commande?limit=20', { cookie: cookieAdmin });
+  assert.deepEqual(commandes.data, []);
+  const missionRelue = await appel(environment, `/api/entities/MissionVoyageur/${missionId}`, { cookie: cookieAdmin });
+  assert.equal(missionRelue.data.commande_id, undefined);
 });

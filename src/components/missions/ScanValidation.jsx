@@ -43,61 +43,30 @@ export default function ScanValidation({ mission, commandeId = undefined, onVali
     setLoading(true);
     setError('');
 
-    const montantTicket = Number(String(ticketAmount).replace(',', '.')) || 0;
-    if (montantTicket <= 0) { setLoading(false); setError(t('shr_sval_err_montant')); return; }
+    try {
+      const montantTicket = Number(String(ticketAmount).replace(',', '.')) || 0;
+      if (montantTicket <= 0) { setError(t('shr_sval_err_montant')); return; }
 
-    let commande = null;
-    if (targetCommandeId) {
-      commande = await base44.entities.Commande.get(targetCommandeId).catch(() => null);
-      if (!commande) {
-        setLoading(false);
-        setError(t('shr_sval_err_commande'));
-        return;
-      }
-    }
+      // Upload privé du ticket
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: ticketFile });
 
-    // Upload privé du ticket
-    const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: ticketFile });
-
-    const voyageurEmail = (await base44.auth.me())?.email;
-
-    if (commande) {
-      const prixAttendu = Number(commande.prix_livre_neuf || 0);
-      const ecartPrix = prixAttendu > 0 ? Math.round((montantTicket - prixAttendu) * 100) / 100 : 0;
-      const alertePrix = prixAttendu > 0 && Math.abs(ecartPrix) > 2;
-      await base44.entities.Commande.update(commande.id, {
+      await base44.functions.invoke('validerAchatVoyageur', {
+        mission_id: mission?.id,
+        commande_id: targetCommandeId || undefined,
         code_barre_isbn: isbn,
         ticket_caisse_url: file_uri,
         ticket_montant: montantTicket,
-        ecart_prix_ticket: ecartPrix,
-        alerte_prix_livre: alertePrix ? `Écart ticket ${ecartPrix.toFixed(2)} € par rapport au prix Google.` : '',
-        scan_valide_par_voyageur: true,
-        voyageur_email: voyageurEmail,
-        statut: 'payee',
       });
-    } else {
-      try {
-        await base44.functions.invoke('validerAchatVoyageur', {
-          mission_id: mission?.id || mission?._missionId || undefined,
-          livre_titre: mission?.livre || mission?.livre_titre,
-          lecteur_email: mission?.lecteur_email,
-          zone_nom: mission?.ville_destination || mission?.ville || '',
-          code_barre_isbn: isbn,
-          ticket_caisse_url: file_uri,
-          ticket_montant: montantTicket,
-        });
-      } catch (err) {
-        setLoading(false);
-        setError(err?.message || t('shr_sval_err_commande'));
-        return;
-      }
-    }
 
-    setLoading(false);
-    setStep('done');
-    setTimeout(() => {
-      onValidated && onValidated();
-    }, 1800);
+      setStep('done');
+      setTimeout(() => {
+        onValidated && onValidated();
+      }, 1800);
+    } catch (err) {
+      setError(err?.message || t('shr_sval_err_commande'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
