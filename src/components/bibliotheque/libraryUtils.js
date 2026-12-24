@@ -1,12 +1,38 @@
 export const LIBRARY_COLORS = {
-  wine: '#800020',
-  darkWine: '#800020',
+  wine: '#6E1E2E',
+  darkWine: '#4B1220',
   cream: '#F5E6CC',
   gold: '#C8A165',
   lightGold: '#D8B87A',
-  leather: '#800020',
-  wood: '#800020',
+  leather: '#5C3A21',
+  wood: '#3B2A23',
 };
+
+// Palette chaude des dos de livres : chaque livre tire une teinte stable
+// à partir de son titre (bordeaux, cuir, ocre, prune, vert bouteille, bleu nuit…).
+export const BOOK_PALETTE = [
+  { base: '#6E1E2E', light: '#8E3444', dark: '#4B1220' },
+  { base: '#7A3B2E', light: '#9A5A44', dark: '#54241B' },
+  { base: '#8A5A2B', light: '#AB7A42', dark: '#5F3C1A' },
+  { base: '#5C3A21', light: '#7C5636', dark: '#3B2414' },
+  { base: '#5B1F33', light: '#7B344A', dark: '#3C1222' },
+  { base: '#424C33', light: '#5E6A49', dark: '#2A311F' },
+  { base: '#2F3D4F', light: '#4A5C72', dark: '#1C2633' },
+  { base: '#6B3A3A', light: '#8B5656', dark: '#462222' },
+];
+
+export function hashString(value = '') {
+  let hash = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = ((hash << 5) - hash + value.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash);
+}
+
+export function getBookPalette(book, index = 0) {
+  const key = book?.id || book?.title || String(index);
+  return BOOK_PALETTE[hashString(key) % BOOK_PALETTE.length];
+}
 
 export const BADGE_LEVELS = [
   { name: 'Lecteur Curieux', nameKey: 'cat_badge_curious', threshold: 10, icon: '✦' },
@@ -15,7 +41,6 @@ export const BADGE_LEVELS = [
   { name: 'Maître de la Bibliothèque', nameKey: 'cat_badge_master', threshold: 100, icon: '⚜' },
 ];
 
-const BOOK_COLORS = ['#800020', '#800020', '#800020', '#800020', '#800020', '#800020'];
 
 export function getReaderLevel(count) {
   const unlocked = BADGE_LEVELS.filter(level => count >= level.threshold).pop();
@@ -33,6 +58,7 @@ export function getReaderLevel(count) {
 
 export function bookFromCommande(commande, index, t = undefined) {
   const tr = (key, fallback) => (typeof t === 'function' ? t(key) : fallback);
+  const palette = getBookPalette({ id: commande.id, title: commande.livre_titre }, index);
   return {
     id: commande.id,
     title: commande.livre_titre || tr('cat_book_default', 'Livre Bordero'),
@@ -42,7 +68,8 @@ export function bookFromCommande(commande, index, t = undefined) {
     orderNumber: commande.facture_reference || `BORD-${commande.id?.slice?.(0, 6) || index + 1}`,
     paymentMethod: commande.stripe_session_id ? tr('cat_payment_card', 'Carte bancaire') : 'Bordero',
     status: commande.statut,
-    color: BOOK_COLORS[index % BOOK_COLORS.length],
+    color: palette.base,
+    palette,
     raw: commande,
   };
 }

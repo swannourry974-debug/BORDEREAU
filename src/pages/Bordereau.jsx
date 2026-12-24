@@ -359,7 +359,7 @@ export default function Bordero({ initialPanel }) {
                 icon={item.icon}
                 label={item.labelKey ? t(item.labelKey) : item.label}
                 depth={item.depth}
-                active={activePanel === item.view}
+                active={activePanel === item.view || (item.view === 'catalogue' && activePanel === 'recherche-resultats')}
                 onClick={() => switchPanel(item.view)}
               />
             ))}
@@ -384,10 +384,9 @@ export default function Bordero({ initialPanel }) {
 
           {/* Wrapper qui centre le contenu sur grands écrans */}
           <Suspense fallback={<WaitScreen label={t('loading_carnet')} />}>
-            <div className="w-full max-w-[640px] mx-auto overflow-visible">
-              {activePanel === 'catalogue' && (
-                <PanelCatalogue
-                />
+            <div className={`w-full mx-auto overflow-visible ${activePanel === 'missions' ? 'max-w-[640px] md:max-w-none' : 'max-w-[640px]'}`}>
+              {['catalogue', 'recherche-resultats'].includes(activePanel) && (
+                <PanelCatalogue />
               )}
               {['etagere', 'wishlist', 'favoris'].includes(activePanel) && <PanelEtagere initialTab={activePanel === 'wishlist' ? 'wishlist' : activePanel === 'favoris' ? 'favoris' : 'bibliotheque'} />}
               {activePanel === 'accueil-voyageur' && <PanelAccueilVoyageur />}
@@ -425,7 +424,7 @@ export default function Bordero({ initialPanel }) {
       {/* Bottom nav — mobile uniquement */}
       <div className="md:hidden">
         <BottomNav
-          activePanel={activePanel}
+          activePanel={activePanel === 'recherche-resultats' ? 'catalogue' : activePanel}
           items={mobileNavItems}
           onSwitch={switchPanel}
         />

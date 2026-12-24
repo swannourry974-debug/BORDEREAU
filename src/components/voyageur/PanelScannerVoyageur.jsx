@@ -50,7 +50,7 @@ export default function PanelScannerVoyageur() {
   const enRoute = useMemo(() => missions.filter((m) => ['en_transit', 'deposee_relais'].includes(m.statut)), [missions]);
 
   const handleValidated = async () => {
-    const missionId = selectedMission?._missionId;
+    const missionId = selectedMission?._missionId || selectedMission?.id;
     if (missionId) {
       await base44.entities.MissionVoyageur.update(missionId, { statut: 'engagee' }).catch(() => {});
     }
@@ -107,7 +107,7 @@ export default function PanelScannerVoyageur() {
 
   // On mémorise la commande exacte trouvée par le scan : jamais de recherche par titre au moment de valider.
   const openScanValidation = (mission) => {
-    setSelectedMission({ ...mission, _commandeId: mission?.commande_id || '' });
+    setSelectedMission({ ...mission, _missionId: mission?.id || '', _commandeId: mission?.commande_id || '' });
   };
 
   const pseudoMissionFromCommande = (commande) => ({

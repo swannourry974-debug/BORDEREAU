@@ -11,7 +11,7 @@ import {
   listEntity,
   updateEntity,
 } from './entities';
-import { publicUser, saveUserData } from './auth';
+import { publicUser, rateLimit, saveUserData } from './auth';
 import { filterSelfUserPatch, isAdmin } from './policies';
 import { sendMail } from './mail';
 import { detectFileType, safeBaseName } from './uploads';
@@ -185,6 +185,9 @@ export function createClientFromRequest(request: Request) {
     functions: {
       invoke: async (name: string, payload: unknown) => invokeFunction(context, name, payload),
     },
+    // Compteur de débit par clé (compte, action) stocké en base : sert aux
+    // fonctions qui appellent des API externes payantes ou limitées.
+    rateLimit: async (key: string, limit: number, windowMs: number) => rateLimit(context.db, key, limit, windowMs),
   };
 
   return client;

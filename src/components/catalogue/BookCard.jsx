@@ -11,7 +11,7 @@ const COVER_COLORS = [
   'bg-gradient-to-br from-[#7a4a1a] to-[#4a2a08]',
 ];
 
-export default function BookCard({ book, index, onClick, destination = undefined, deliveryPrice = 0, showSavings = false }) {
+export default function BookCard({ book, index, onClick, destination = undefined, deliveryPrice = 0, showSavings = false, selected = false, onToggleSelect = undefined }) {
   const { t } = useLang();
   const coverClass = COVER_COLORS[index % COVER_COLORS.length];
 
@@ -83,6 +83,26 @@ export default function BookCard({ book, index, onClick, destination = undefined
         />
         {showSavings && <BookSavingsBadge destination={destination} price={deliveryPrice} />}
       </div>
+
+      {onToggleSelect && (
+        <button
+          type="button"
+          aria-pressed={selected}
+          aria-label={selected ? t('catalogue_selected_book') : t('catalogue_select_book')}
+          onClick={(e) => { e.stopPropagation(); onToggleSelect(book); }}
+          className="font-ui shrink-0 self-start text-[10px] font-bold uppercase tracking-[1px]"
+          style={{
+            padding: '7px 10px',
+            borderRadius: 999,
+            cursor: 'pointer',
+            border: selected ? '1.5px solid var(--bordeaux)' : '1.5px dashed var(--bordero-line-strong)',
+            background: selected ? 'var(--bordeaux)' : 'transparent',
+            color: selected ? 'var(--creme)' : 'var(--bordeaux)',
+          }}
+        >
+          {selected ? `✓ ${t('catalogue_selected_book')}` : `+ ${t('catalogue_select_book')}`}
+        </button>
+      )}
     </motion.div>
   );
 }

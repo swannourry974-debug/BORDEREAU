@@ -143,6 +143,52 @@
     "merged_at": {
       "type": "string",
       "description": "Date ISO de marquage de fusion"
+    },
+    "format_livre": {
+      "type": "string",
+      "description": "Format détecté par l'API métadonnées ISBN (Poche, Broché, Relié, Ebook...)"
+    },
+    "format_livre_source": {
+      "type": "string",
+      "enum": [
+        "open_library",
+        "google_books",
+        "isbndb",
+        "manuel"
+      ]
+    },
+    "prix_livre": {
+      "type": "number",
+      "description": "Prix TTC en euros actualisé par l'API métadonnées ISBN"
+    },
+    "prix_livre_devise": {
+      "type": "string",
+      "default": "EUR"
+    },
+    "prix_livre_source": {
+      "type": "string",
+      "enum": [
+        "google_books",
+        "isbndb",
+        "manuel"
+      ]
+    },
+    "prix_livre_verifie_le": {
+      "type": "string",
+      "description": "Date ISO de la dernière vérification du prix par ISBN"
+    },
+    "metadata_isbn_statut": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "partiel",
+        "introuvable",
+        "erreur"
+      ]
+    },
+    "metadata_isbn_verifie_le": {
+      "type": "string",
+      "description": "Date ISO de la dernière interrogation de l'API métadonnées ISBN"
     }
   },
   "required": [

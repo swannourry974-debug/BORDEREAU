@@ -27,6 +27,7 @@ export const ADMIN_FUNCTIONS: ReadonlySet<string> = new Set([
   'catalogQuarantineClassify',
   'catalogSuggestionsDebug',
   'testAwinFeed',
+  'synchroniserPrixIsbn',
 ]);
 
 // --- Champs sensibles de l'utilisateur ------------------------------------

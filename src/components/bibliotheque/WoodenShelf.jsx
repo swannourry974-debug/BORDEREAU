@@ -76,7 +76,7 @@ export default function WoodenShelf({ books, selectedId, addedBookId, onSelect }
         <div key={rowIndex} className="relative" style={{ marginBottom: rowIndex === rows.length - 1 ? 2 : 18 }}>
           {/* Fond de niche */}
           <div
-            className="flex min-h-[168px] items-end gap-3 px-3 pt-5"
+            className="flex min-h-[184px] items-end gap-2 px-3 pb-1 pt-5 sm:gap-3"
             style={{
               position: 'relative',
               background: 'linear-gradient(180deg, #241813 0%, #2F211A 62%, #382820 100%)',

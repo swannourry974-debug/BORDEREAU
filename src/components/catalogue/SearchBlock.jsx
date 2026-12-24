@@ -10,10 +10,10 @@ function getSpeechRecognition() {
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
 
-export default function SearchBlock({ onSearch }) {
+export default function SearchBlock({ onSearch, initialQuery = '' }) {
   const { t, lang } = useLang();
   const listId = useId();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery || '');
   const [feedback, setFeedback] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
@@ -24,6 +24,11 @@ export default function SearchBlock({ onSearch }) {
   const debounceRef = useRef(null);
   const recognitionRef = useRef(null);
   const speechSupported = Boolean(getSpeechRecognition());
+
+  // Le texte cherché dans l'URL (`?q=`) reste dans le champ au retour des résultats.
+  useEffect(() => {
+    if (typeof initialQuery === 'string') setQuery(initialQuery);
+  }, [initialQuery]);
 
   // Suggestions automatiques pendant la saisie (titre, auteur, ISBN).
   useEffect(() => {

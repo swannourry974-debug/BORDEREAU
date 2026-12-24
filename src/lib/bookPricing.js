@@ -18,7 +18,7 @@ export function extractGoogleBookPrice(saleInfo = {}, locale = 'fr-FR') {
   };
 }
 
-const COMMERCIAL_PRICE_SOURCES = ['cultura', 'catalog', 'google'];
+const COMMERCIAL_PRICE_SOURCES = ['cultura', 'catalog', 'google', 'isbn'];
 
 export function getBookPriceInfo(book = {}, locale = 'fr-FR') {
   const safeBook = book || {};

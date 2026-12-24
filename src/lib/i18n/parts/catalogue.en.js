@@ -295,6 +295,7 @@ const part = {
   cat_reader_level: 'Reader level',
   cat_badges: 'Badges',
   cat_badges_sub: 'Your collector progress',
+  cat_badge_unlocked: 'Unlocked',
   cat_books_progress: '{n} / {next} books',
   cat_books_owned: '{n} books owned',
   cat_badge_curious: 'Curious Reader',
@@ -431,6 +432,13 @@ const part = {
   cat_availability_preorder: 'Pre-order',
   cat_enrich_error: 'Enriched data unavailable',
   cat_price_refund_receipt: 'Book refunded on receipt',
+  cat_price_book_isbn: 'Book price (ISBN)',
+  cat_price_books_selection: 'Books price ({n})',
+  cat_add_selection_count: 'Selection · {n} books',
+  cat_add_selection_title: 'Add {n} books to cart',
+  cat_toast_added_multi: '{n} books added to cart',
+  cat_toast_added_multi_desc: 'Delivery is chosen once for the whole selection.',
+  cat_delivery_times_count: '{n} × {unit}',
 };
 
 export default part;

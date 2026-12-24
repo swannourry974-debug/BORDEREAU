@@ -12,6 +12,15 @@ export const PAGES = {
     labelKey: 'page_catalogue',
     icon: '🏠',
   },
+  // Page de résultats : route distincte de la page de saisie, sans entrée
+  // dans la navigation. Le contexte de recherche passe par `?q=`.
+  rechercheResultats: {
+    path: '/catalogue/resultats',
+    view: 'recherche-resultats',
+    label: 'Résultats de recherche',
+    labelKey: 'catalogue_results',
+    icon: '🔎',
+  },
   etagere: {
     path: '/etagere',
     aliases: ['/bibliotheque'],
@@ -129,7 +138,7 @@ export const ARBORESCENCE = {
         { page: 'favoris', mobile: false },
       ],
     },
-    { page: 'scanner' },
+    { page: 'scanner', mobile: false },
     { page: 'progressionCollecte' },
     { page: 'wallet', mobile: false },
     { page: 'profil' },

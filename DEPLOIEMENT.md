@@ -35,6 +35,11 @@ Variables utiles (facultatives en local) :
   Par défaut : `contact.swangroupe@gmail.com`.
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` — paiement.
 - `CRON_SECRET` — protège `/api/cron/:nom`.
+- `GOOGLE_BOOKS_API_KEY` — clé Google Books pour le prix TTC par ISBN
+  (facultative : sans clé, le prix reste vide et se saisit à la main).
+- `ISBNDB_API_KEY` — clé ISBNdb facultative (reliure et prix conseillé).
+  En local, ces deux clés peuvent être mises dans `.env.local` ; le serveur
+  local les lit sans les exposer au navigateur.
 - `TRUST_PROXY=true` — n'activez cette variable que si un proxy que vous
   contrôlez écrit `CF-Connecting-IP` ou `X-Forwarded-For` (voir ci-dessous).
 
@@ -159,3 +164,8 @@ permet de revérifier l'état de la file.
 - Google Analytics : le connecteur Base44 n'est pas repris (`getConnection`
   répond 501).
 - Tâches planifiées : appeler `/api/cron/:nom` avec l'en-tête `x-cron-secret`.
+  Pour actualiser le format et le prix des livres par ISBN, appeler
+  `POST /api/cron/synchroniserPrixIsbn` (corps facultatif
+  `{ "limit": 50, "max_age_jours": 7 }`), par exemple une fois par jour.
+  Le bouton « Synchroniser les prix maintenant » de l'onglet Catalogue livres
+  lance la même synchronisation.

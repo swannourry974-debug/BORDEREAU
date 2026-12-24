@@ -295,6 +295,7 @@ const part = {
   cat_reader_level: 'Niveau lecteur',
   cat_badges: 'Badges',
   cat_badges_sub: 'Votre progression de collectionneur',
+  cat_badge_unlocked: 'Débloqué',
   cat_books_progress: '{n} / {next} livres',
   cat_books_owned: '{n} livres possédés',
   cat_badge_curious: 'Lecteur Curieux',
@@ -431,6 +432,13 @@ const part = {
   cat_availability_preorder: 'Précommande',
   cat_enrich_error: 'Données enrichies indisponibles',
   cat_price_refund_receipt: 'Livre remboursé sur justificatif',
+  cat_price_book_isbn: 'Prix du livre (ISBN)',
+  cat_price_books_selection: 'Prix des livres ({n})',
+  cat_add_selection_count: 'Sélection · {n} livres',
+  cat_add_selection_title: 'Ajouter {n} livres au panier',
+  cat_toast_added_multi: '{n} livres ajoutés au panier',
+  cat_toast_added_multi_desc: 'La livraison est choisie une seule fois pour toute la sélection.',
+  cat_delivery_times_count: '{n} × {unit}',
 };
 
 export default part;

@@ -7,6 +7,22 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const root = path.resolve(import.meta.dirname, '..');
+
+// Clés d'API de métadonnées ISBN lues dans `.env.local` (non versionné) pour le
+// serveur local uniquement. Seules ces deux clés sont reprises : les autres
+// variables (VITE_*, CRON_SECRET) ne changent pas le comportement du serveur.
+for (const key of ['GOOGLE_BOOKS_API_KEY', 'ISBNDB_API_KEY']) {
+  if (process.env[key]) continue;
+  try {
+    const line = fs.readFileSync(path.join(root, '.env.local'), 'utf8')
+      .split(/\r?\n/)
+      .find((entry) => entry.trim().startsWith(`${key}=`));
+    if (line) process.env[key] = line.slice(line.indexOf('=') + 1).trim().replace(/^['"]|['"]$/g, '');
+  } catch {
+    /* fichier absent : la clé reste optionnelle */
+  }
+}
+
 const dataDir = path.join(root, '.data');
 fs.mkdirSync(dataDir, { recursive: true });
 
@@ -92,6 +108,8 @@ const env = {
   BETA_NOTIFY_EMAIL: process.env.BETA_NOTIFY_EMAIL || '',
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || '',
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || '',
+  GOOGLE_BOOKS_API_KEY: process.env.GOOGLE_BOOKS_API_KEY || '',
+  ISBNDB_API_KEY: process.env.ISBNDB_API_KEY || '',
 };
 
 const worker = (await import(pathToFileURL(path.join(root, 'server-dist', 'worker.mjs')).href)).default;

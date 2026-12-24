@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { runCatalogPipeline } from '@/lib/catalogPipeline';
+import { isbnMetadataKeys, mergeIsbnMetadata } from '@/lib/isbnMetadata';
 
 /**
  * Recherche de livres via le pipeline unifié du catalogue :
@@ -35,6 +36,18 @@ export function useBookSearch() {
       });
       if (signal.aborted) return;
       setResults(books);
+      // Format et prix par ISBN : la réponse est fusionnée dès qu'elle arrive,
+      // sans bloquer l'affichage de la liste.
+      const isbns = isbnMetadataKeys(books);
+      if (isbns.length) {
+        base44.functions.invoke('enrichBookByIsbn', { isbns })
+          .then((response) => {
+            if (signal.aborted) return;
+            const metadata = response?.data?.results;
+            if (metadata) setResults((prev) => mergeIsbnMetadata(prev, metadata));
+          })
+          .catch(() => {});
+      }
     } catch (e) {
       if (signal.aborted || e?.name === 'AbortError') return;
       if (e?.response?.status === 401) {

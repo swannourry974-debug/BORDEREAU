@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
+import { Search, X } from 'lucide-react';
 import { SectionTitle, BtnCoupon } from './shared';
 import JaugeValise from '../missions/JaugeValise';
 import WalletCard from '../missions/WalletCard';
@@ -7,13 +8,9 @@ import FormulaireVol from '../missions/FormulaireVol';
 import CalendrierVoyageur from '@/components/voyageur/CalendrierVoyageur';
 import CalculatriceRevenus from '@/components/voyageur/CalculatriceRevenus';
 import QuotaJauge from '@/components/voyageur/QuotaJauge';
-import MissionEnCoursCard from '@/components/voyageur/MissionEnCoursCard';
-import MissionAnnouncementList from '@/components/voyageur/MissionAnnouncementList';
 import VoyageurSectionTabs from '@/components/voyageur/VoyageurSectionTabs';
-import CollapsedMissionList from '@/components/voyageur/CollapsedMissionList';
-import VoyageurSecondarySearch from '@/components/voyageur/VoyageurSecondarySearch';
+import CarnetSlideshow, { CarnetAnnonce, CarnetAnnonceAcceptee, useIsTablet } from '@/components/voyageur/CarnetMissions';
 import { missionMatchesDestination } from '@/components/voyageur/VoyageurTripSearch';
-import FiltreVille from '@/components/missions/FiltreVille';
 import { BADGES_CONFIG, getBadgesDebloques } from '@/lib/badges';
 import { base44 } from '@/api/base44Client';
 import { ZONES, getQuotaLivres, getQuotaKg } from '@/lib/tarifsConfig';
@@ -23,6 +20,10 @@ import { useLang } from '@/lib/LangContext';
 
 const loadScanValidation = () => import('../missions/ScanValidation');
 const ScanValidation = lazy(loadScanValidation);
+
+const FONT_DISPLAY = "'Playfair Display', serif";
+const FONT_BODY = "'Cormorant Garamond', serif";
+const FONT_UI = "'Inter', sans-serif";
 
 // Commission Express par zone et rang du livre dans la valise
 function getCommission(zone, rang) {
@@ -49,6 +50,7 @@ function formatMissionRecord(record, t, locale = 'fr-FR') {
     statut: record.statut,
     date: record.date_limite ? t('mission_accepte_jusqu', { date: new Date(record.date_limite).toLocaleDateString(locale) }) : t('mission_disponible'),
     livre: record.livre || t('mission_livre_defaut'),
+    auteur: record.auteur || '',
     type: record.type || 'Poche',
     poids: record.poids || '200g',
     zone_id: record.zone_id || 'international',
@@ -59,123 +61,23 @@ function formatMissionRecord(record, t, locale = 'fr-FR') {
   };
 }
 
-function MissionCard({ mission, rang = undefined, onAccept = undefined, disabled = false, onScan = undefined, onRemove = undefined }) {
-  const { t, locale } = useLang();
-  const [loading, setLoading] = useState(false);
-  const missionZone = Object.values(ZONES).find(z => z.id === mission.zone_id) || ZONES.INTERNATIONAL;
-  const commission = rang ? (mission.commission || getCommission(missionZone, rang)) : null;
-
-  const handleAccept = () => {
-    if (disabled) return;
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      onAccept(mission.id, commission);
-    }, 800);
-  };
-
-  const isEngaged = !!mission.engaged;
-
-  return (
-    <div style={{
-      background: 'linear-gradient(145deg, var(--bordero-surface-strong), var(--bordero-surface))',
-      border: '1px solid var(--bordero-line)',
-      borderRadius: 'var(--bordero-radius-md)',
-      padding: 16,
-      marginBottom: 12,
-      position: 'relative',
-      boxShadow: 'var(--bordero-shadow-paper)',
-      animation: 'fadeSlideIn 0.4s ease both',
-      opacity: isEngaged ? 0.75 : 1,
-    }}>
-      {/* Corner */}
-      <div style={{
-        position: 'absolute', top: 0, right: 0,
-        borderStyle: 'solid', borderWidth: '0 32px 32px 0',
-        borderColor: 'transparent var(--sepia) transparent transparent',
-      }} />
-
-      {isEngaged && onRemove && (
-        <button
-          type="button"
-          aria-label={t('mission_retirer_aria')}
-          title={t('mission_retirer_aria')}
-          onClick={() => onRemove(mission)}
-          style={{
-            position: 'absolute', top: 6, right: 6, zIndex: 3,
-            width: 44, height: 44, border: 'none', borderRadius: '50%',
-            background: 'var(--creme)', color: 'var(--bordeaux)',
-            fontFamily: 'Special Elite, monospace', fontSize: 18, lineHeight: '44px',
-            cursor: 'pointer', boxShadow: '0 1px 4px rgba(26,16,8,0.25)',
-          }}
-        >×</button>
-      )}
-
-      <div className="font-special" style={{ fontSize: 18, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 4 }}>
-        {mission.ville}
-      </div>
-      <div className="bordero-copy" style={{ fontSize: 13, marginBottom: 10 }}>
-        {isEngaged ? (mission.status === 'livree' ? t('mission_livraison_terminee') : mission.status === 'en_transit' ? t('mission_achat_confirme_transit') : t('mission_attente_scan_achat')) : mission.date}
-      </div>
-      <div style={{ fontSize: 13, color: 'var(--encre-douce)', marginBottom: 8 }}>
-        📚 <em>{mission.livre}</em> · {mission.type} · {mission.poids}
-      </div>
-
-      {/* Badge rang si engagé */}
-      {isEngaged && mission.rang && (
-        <div style={{
-          display: 'inline-block',
-          background: mission.status === 'livree' ? 'var(--statut-valide-soft)' : mission.status === 'en_transit' ? 'var(--statut-transit-soft)' : 'var(--statut-attente-soft)',
-          border: `1px solid ${mission.status === 'livree' ? 'var(--statut-valide)' : mission.status === 'en_transit' ? 'var(--statut-transit)' : 'var(--statut-attente)'}`,
-          color: mission.status === 'livree' ? 'var(--statut-valide)' : mission.status === 'en_transit' ? 'var(--statut-transit)' : 'var(--statut-attente)',
-          fontFamily: 'Special Elite, monospace',
-          fontSize: 11, letterSpacing: 2, textTransform: 'uppercase',
-          padding: '2px 8px', marginBottom: 8,
-        }}>
-          {mission.status === 'livree' ? t('mission_livraison_confirmee') : mission.status === 'en_transit' ? t('mission_en_transit_relais') : t('mission_achat_scanner')} · +{mission.commission?.toFixed(2)} €
-        </div>
-      )}
-
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px dashed rgba(26,16,8,0.2)', paddingTop: 10, marginTop: 4 }}>
-        <div>
-          <span className="font-playfair" style={{ fontSize: 22, fontWeight: 700, color: isEngaged ? 'hsl(var(--muted-foreground))' : 'var(--bordeaux)' }}>
-            {commission ? `${commission.toFixed(2)} €` : (mission.commission ? `${mission.commission.toFixed(2)} €` : '—')}
-          </span>
-          <span style={{ fontSize: 11, color: 'var(--encre-douce)', letterSpacing: 1, display: 'block', marginTop: -2 }}>
-            {isEngaged ? t('mission_en_sequestre') : t('mission_commission')}
-          </span>
-        </div>
-
-        {isEngaged ? (
-          mission.status === 'livree' ? (
-            <BtnCoupon disabled secondary style={{ borderColor: 'var(--statut-valide)', color: 'var(--statut-valide)' }}>{t('mission_livree_btn')}</BtnCoupon>
-          ) : mission.status === 'en_transit' ? (
-            <BtnCoupon onClick={() => onScan && onScan(mission, 'livree')} style={{ background: 'var(--statut-valide)' }}>{t('mission_confirmer_livraison')}</BtnCoupon>
-          ) : (
-            <BtnCoupon onClick={() => onScan && onScan(mission, 'scan')} secondary style={{ borderColor: 'var(--statut-transit)', color: 'var(--statut-transit)' }}>{t('mission_scanner_achat')}</BtnCoupon>
-          )
-        ) : (
-          <BtnCoupon onClick={handleAccept} disabled={disabled || loading || mission.statut === 'expiree'}>
-            {loading ? '⟳ ...' : disabled ? t('mission_valise_pleine') : mission.statut === 'expiree' ? t('mission_expiree') : t('mission_accepter')}
-          </BtnCoupon>
-        )}
-      </div>
-
-      {isEngaged && (
-        <div className="font-special animate-stamp" style={{
-          position: 'absolute', right: 14, top: '50%',
-          transform: 'translateY(-50%) rotate(-12deg)',
-          border: '3px solid var(--statut-transit)', color: 'var(--statut-transit)',
-          fontSize: 9, letterSpacing: 2, textTransform: 'uppercase',
-          padding: '4px 8px', opacity: 0.7, pointerEvents: 'none',
-        }}>{t('mission_engagee')}</div>
-      )}
-    </div>
-  );
-}
+const chipBase = {
+  minHeight: 36,
+  padding: '6px 12px',
+  fontFamily: FONT_UI,
+  fontSize: 10,
+  fontWeight: 700,
+  letterSpacing: 1.2,
+  textTransform: 'uppercase',
+  cursor: 'pointer',
+  whiteSpace: 'nowrap',
+};
+const chipActive = { background: '#6E1E2E', border: '1px solid #6E1E2E', color: '#F3E8D2' };
+const chipIdle = { background: 'var(--bordero-surface-strong)', border: '1px solid var(--bordero-line)', color: '#6E1E2E' };
 
 export default function PanelMissions() {
   const { t, locale } = useLang();
+  const isTablet = useIsTablet();
   useEffect(() => { preloadOnIdle([loadScanValidation]); }, []);
   const [engagees, setEngagees] = useState([]);
   const [available, setAvailable] = useState(AVAILABLE_MISSIONS);
@@ -186,8 +88,8 @@ export default function PanelMissions() {
   const [voyageActif, setVoyageActif] = useState(null);
   const [voyageurValidationStatus, setVoyageurValidationStatus] = useState('aucune');
   const [showFormVol, setShowFormVol] = useState(false);
-  const [filtreVille, setFiltreVille] = useState(null);
   const [destination, setDestination] = useState('');
+  const [carnetView, setCarnetView] = useState('toutes');
   const [activeVoyageurTab, setActiveVoyageurTab] = useState('missions');
   const [searchParams, setSearchParams] = useSearchParams();
   const modalParam = searchParams.get('modal');
@@ -270,22 +172,46 @@ export default function PanelMissions() {
     paysVisites: 2,
   };
 
-  // Recherche de trajets : filtrage des missions disponibles par destination.
+  // Carnet de missions : annonces disponibles filtrees par la recherche et le voyage actif.
   const matchesDestination = (mission) => missionMatchesDestination(mission, destination);
   const missionsMode = available.filter(m => m.mode_livraison === 'express' && matchesDestination(m));
+  const matchVoyage = (mission) => voyageActif
+    ? mission.ville.toLowerCase().includes(voyageActif.arrivee_ville.toLowerCase())
+    : true;
+  const missionsToutes = missionsMode.filter(matchVoyage);
+  const hasDestination = Boolean(destination.trim() || voyageActif);
+  const missionsDestination = hasDestination
+    ? missionsMode.filter(m => (destination.trim() ? true : matchVoyage(m)))
+    : [];
   const searchedMissionsActives = missionsActives.filter(matchesDestination);
   const searchedMissionsArchivees = missionsArchivees.filter(matchesDestination);
-  const missionsFiltered = missionsMode.filter(m => {
-    const matchVoyage = voyageActif
-      ? m.ville.toLowerCase().includes(voyageActif.arrivee_ville.toLowerCase())
-      : true;
-    const matchFiltre = filtreVille
-      ? (m.zone_id === filtreVille || m.ville === filtreVille)
-      : true;
-    return matchVoyage && matchFiltre;
-  });
-  const missionEnCours = searchedMissionsActives[0] || missionsFiltered[0] || null;
-  const missionEnCoursCommission = missionEnCours?.engaged ? missionEnCours.commission : (missionEnCours ? getCommission(Object.values(ZONES).find(z => z.id === missionEnCours.zone_id) || zoneVoyage, livresActifs + 1) : null);
+  const mesMissions = [...searchedMissionsActives, ...searchedMissionsArchivees];
+
+  const villesDisponibles = [...new Set(available.map(m => m.ville).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+
+  const commissionFor = (mission) => {
+    if (mission.commission) return mission.commission;
+    const missionZone = Object.values(ZONES).find(z => z.id === mission.zone_id) || zoneVoyage;
+    return getCommission(missionZone, livresActifs + 1);
+  };
+
+  const carnetItems = (carnetView === 'mes-missions'
+    ? mesMissions.map(mission => ({ key: `eng-${mission.id}`, mission, kind: 'engagee' }))
+    : (carnetView === 'destination' ? missionsDestination : missionsToutes)
+      .map(mission => ({ key: mission.id, mission, kind: 'annonce' })));
+
+  const carnetEmptyText = carnetView === 'mes-missions'
+    ? t('voy_aucune_mission')
+    : destination.trim()
+      ? t('voy_trip_empty')
+      : carnetView === 'destination' && !voyageActif
+        ? t('voy_trip_hint')
+        : t('voy_aucune_annonce');
+
+  const carnetTotalLabel = carnetView === 'mes-missions'
+    ? t('carnet_total_missions', { n: carnetItems.length })
+    : t('carnet_total_annonces', { n: carnetItems.length });
 
   const acceptMission = (id, commission) => {
     const mission = available.find(m => m.id === id);
@@ -374,10 +300,159 @@ export default function PanelMissions() {
 
   const handleRefresh = async () => {
     await loadAvailableMissions();
-    setFiltreVille(null);
     setDestination('');
     await new Promise(r => setTimeout(r, 800));
   };
+
+  const renderCarnetItem = (item, index, compact) => {
+    const { mission, kind } = item;
+    if (kind === 'engagee') {
+      return (
+        <CarnetAnnonceAcceptee
+          mission={mission}
+          index={index}
+          compact={compact}
+          onScan={openMissionAction}
+          onRemove={removeMission}
+        />
+      );
+    }
+    return (
+      <CarnetAnnonce
+        mission={mission}
+        index={index}
+        compact={compact}
+        commission={commissionFor(mission)}
+        onAccept={(m) => acceptMission(m.id, commissionFor(m))}
+        disabled={limitAtteinte || validationBloquee || !voyageActif}
+      />
+    );
+  };
+
+  const brandText = (
+    <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 20, color: 'var(--bordeaux)', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>
+      ✦ BORDERO
+    </span>
+  );
+
+  const brandChip = (
+    <span style={{
+      padding: '4px 10px', background: 'rgba(110, 30, 46, 0.08)', border: '1px solid var(--bordeaux)',
+      borderRadius: 999, fontFamily: FONT_UI, fontSize: 10, fontWeight: 700,
+      letterSpacing: 1.5, color: 'var(--bordeaux)', whiteSpace: 'nowrap',
+    }}>
+      {t('carnet_chip_carnet')}
+    </span>
+  );
+
+  const searchField = (
+    <div style={{ position: 'relative', width: isTablet ? 240 : '100%', flexShrink: 0 }}>
+      <Search
+        size={18}
+        aria-hidden="true"
+        style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--bordeaux)' }}
+      />
+      <input
+        type="search"
+        aria-label={t('carnet_search_placeholder')}
+        value={destination}
+        onChange={(e) => setDestination(e.target.value)}
+        placeholder={t('carnet_search_placeholder')}
+        list="carnet-destinations"
+        autoComplete="off"
+        style={{
+          width: '100%', minHeight: 46, padding: '10px 38px', boxSizing: 'border-box',
+          fontFamily: FONT_UI, fontSize: 14,
+        }}
+      />
+      {destination && (
+        <button
+          type="button"
+          onClick={() => setDestination('')}
+          aria-label={t('voy_trip_clear')}
+          title={t('voy_trip_clear')}
+          style={{
+            position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
+            width: 34, height: 34, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            background: 'transparent', border: 'none', color: 'var(--encre-douce)', cursor: 'pointer',
+          }}
+        >
+          <X size={16} aria-hidden="true" />
+        </button>
+      )}
+      <datalist id="carnet-destinations">
+        {villesDisponibles.map((city) => <option key={city} value={city} />)}
+      </datalist>
+    </div>
+  );
+
+  const chips = (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <button
+        type="button"
+        onClick={() => setCarnetView('toutes')}
+        aria-pressed={carnetView === 'toutes'}
+        style={{ ...chipBase, ...(carnetView === 'toutes' ? chipActive : chipIdle) }}
+      >
+        {t('carnet_chip_all', { n: missionsToutes.length })}
+      </button>
+      <button
+        type="button"
+        onClick={() => setCarnetView('destination')}
+        aria-pressed={carnetView === 'destination'}
+        style={{ ...chipBase, ...(carnetView === 'destination' ? chipActive : chipIdle) }}
+      >
+        {t('carnet_chip_destination')}
+      </button>
+      <button
+        type="button"
+        onClick={() => setCarnetView('mes-missions')}
+        aria-pressed={carnetView === 'mes-missions'}
+        style={{ ...chipBase, ...(carnetView === 'mes-missions' ? chipActive : chipIdle) }}
+      >
+        {t('carnet_chip_mes_missions')}
+      </button>
+    </div>
+  );
+
+  const noteValise = (
+    <div style={{
+      position: 'relative', transform: 'rotate(1.2deg)', marginTop: 4,
+      display: 'flex', flexDirection: 'column', gap: 4, padding: '22px 16px 14px',
+      background: '#FBF0D8', border: '1px solid var(--bordero-line)',
+      borderRadius: 'var(--bordero-radius-md)', boxShadow: '0 5px 12px rgba(59, 42, 35, 0.15)',
+    }}>
+      <span
+        aria-hidden="true"
+        style={{
+          position: 'absolute', top: -10, left: '50%', transform: 'translateX(-50%) rotate(-4deg)',
+          width: 76, height: 20, background: 'rgba(215, 187, 120, 0.70)',
+          border: '1px solid rgba(199, 161, 90, 0.60)', pointerEvents: 'none',
+        }}
+      />
+      <div style={{
+        fontFamily: FONT_UI, fontSize: 10, fontWeight: 700, letterSpacing: 1.5,
+        textTransform: 'uppercase', color: 'var(--cta-orange-dark)',
+      }}>
+        {t('carnet_valise_kicker')}
+      </div>
+      <div style={{ fontFamily: FONT_UI, fontSize: 13, color: 'var(--bois-fonce)' }}>
+        {t('carnet_valise_summary', {
+          livres: livresActifs,
+          quota: quotaLivres,
+          commission: totalCommission.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        })}
+      </div>
+      {voyageActif && (
+        <div style={{ fontFamily: FONT_BODY, fontSize: 14, color: 'var(--encre-douce)' }}>
+          {t('carnet_valise_next', {
+            ville: voyageActif.arrivee_ville,
+            date: voyageActif.date_vol ? new Date(voyageActif.date_vol).toLocaleDateString(locale) : '',
+          })}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <PullToRefresh onRefresh={handleRefresh}>
@@ -422,44 +497,69 @@ export default function PanelMissions() {
           </Suspense>
         )}
 
-        <VoyageurSecondarySearch
-          missions={missionsMode}
-          destination={destination}
-          onDestinationChange={setDestination}
-          resultCount={missionsFiltered.length}
-        />
-
-        <MissionEnCoursCard
-          mission={missionEnCours}
-          isEngaged={!!missionEnCours?.engaged}
-          commission={missionEnCoursCommission}
-          disabled={limitAtteinte || validationBloquee || !voyageActif}
-          onAccept={(mission) => acceptMission(mission.id, missionEnCoursCommission)}
-          onDeposit={(mission) => openMissionAction(mission, 'scan')}
-        />
-
-        <MissionAnnouncementList title={t('voy_livres_route_titre')} missions={searchedMissionsActives} grouped emptyText={t('voy_aucune_annonce')} />
-        <CollapsedMissionList
-          title={t('voy_missions_acceptees')}
-          missions={searchedMissionsActives}
-          renderMission={(mission) => (
-            <MissionCard key={mission.id} mission={mission} onAccept={() => {}} disabled={false} onScan={openMissionAction} onRemove={removeMission} />
-          )}
-        />
-        <CollapsedMissionList
-          title={t('voy_missions_passees')}
-          missions={searchedMissionsArchivees}
-          renderMission={(mission) => (
-            <MissionCard key={mission.id} mission={mission} onAccept={() => {}} disabled={false} onScan={openMissionAction} onRemove={removeMission} />
-          )}
-        />
-
         <VoyageurSectionTabs active={activeVoyageurTab} onChange={setActiveVoyageurTab} />
 
         {activeVoyageurTab === 'missions' && (
-          <>
-            <SectionTitle>{t('voy_choix_livres')}</SectionTitle>
-            <FiltreVille filtre={filtreVille} onFiltre={setFiltreVille} missions={missionsMode} />
+          <section aria-label={t('carnet_title')}>
+            <header style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
+              {isTablet ? (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      {brandText}
+                      {brandChip}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      {searchField}
+                      <span style={{
+                        padding: '6px 12px', background: 'var(--bordero-surface-strong)',
+                        border: '1px solid var(--bordero-line)', borderRadius: 999,
+                        fontFamily: FONT_UI, fontSize: 10, fontWeight: 700, letterSpacing: 1,
+                        textTransform: 'uppercase', color: 'var(--encre-douce)', whiteSpace: 'nowrap',
+                      }}>
+                        {t('carnet_user_chip', { name: user?.full_name?.split(' ')[0] || t('voy_default_name') })}
+                      </span>
+                    </div>
+                  </div>
+                  <h1 style={{
+                    margin: 0, fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 36,
+                    lineHeight: 1.05, color: 'var(--bordeaux-dark)',
+                  }}>
+                    {t('carnet_title')}
+                  </h1>
+                  <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+                    <p style={{
+                      margin: 0, maxWidth: 520, fontFamily: FONT_BODY, fontSize: 16,
+                      lineHeight: 1.45, color: 'var(--encre-douce)',
+                    }}>
+                      {t('carnet_lede')}
+                    </p>
+                    {chips}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                    {brandText}
+                    {brandChip}
+                  </div>
+                  <h1 style={{
+                    margin: 0, fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 34,
+                    lineHeight: 1.05, color: 'var(--bordeaux-dark)',
+                  }}>
+                    {t('carnet_title')}
+                  </h1>
+                  <p style={{
+                    margin: 0, fontFamily: FONT_BODY, fontSize: 16,
+                    lineHeight: 1.45, color: 'var(--encre-douce)',
+                  }}>
+                    {t('carnet_lede')}
+                  </p>
+                  {chips}
+                  {searchField}
+                </>
+              )}
+            </header>
 
             {!voyageActif && (
               <div className="bordero-note" data-tone={validationBloquee ? 'alerte' : 'attente'} style={{ marginBottom: 16 }}>
@@ -479,20 +579,24 @@ export default function PanelMissions() {
               </div>
             )}
 
-            {missionsFiltered.length === 0 && !limitAtteinte && (
-              <div className="bordero-copy" style={{ textAlign: 'center', padding: 20, fontSize: 14 }}>
-                {destination.trim() ? t('voy_trip_empty') : t('voy_aucune_annonce')}
+            {!isTablet && (
+              <div style={{
+                fontFamily: FONT_UI, fontSize: 10, fontWeight: 700, letterSpacing: 2,
+                textTransform: 'uppercase', color: 'var(--encre-douce)', padding: '8px 4px 4px',
+              }}>
+                {t('carnet_label_epinglees')}
               </div>
             )}
 
-            <MissionAnnouncementList
-              title={t('voy_annonces_titre')}
-              missions={missionsFiltered}
-              emptyText={destination.trim() ? t('voy_trip_empty') : t('voy_aucune_annonce')}
-              onAccept={(mission) => acceptMission(mission.id, mission.commission || getCommission(Object.values(ZONES).find(z => z.id === mission.zone_id) || zoneVoyage, livresActifs + 1))}
-              disabled={limitAtteinte || validationBloquee || !voyageActif}
+            <CarnetSlideshow
+              items={carnetItems}
+              renderItem={renderCarnetItem}
+              emptyText={carnetEmptyText}
+              totalLabel={carnetTotalLabel}
+              mobileNote={noteValise}
+              resetKey={`${carnetView}|${destination}|${voyageActif?.id || ''}|${voyageActif?.arrivee_ville || ''}`}
             />
-          </>
+          </section>
         )}
 
         {activeVoyageurTab === 'wallet' && (

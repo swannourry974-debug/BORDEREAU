@@ -55,9 +55,14 @@ function buildCountries(relays, t) {
   }));
 }
 
-export default function AddToCartForm({ book, initialTransit = 'express', onItemAdded, onClose }) {
+const forfaitForType = (type) => (type === 'BD' || type === 'Relié' || type === 'Beau Livre' ? 'L' : type === 'Broché' ? 'M' : 'S');
+
+export default function AddToCartForm({ book, books = null, initialTransit = 'express', onItemAdded, onClose }) {
   const { t, locale } = useLang();
   const { addItem, items } = useCart();
+  const bookList = useMemo(() => (Array.isArray(books) && books.length > 0 ? books : (book ? [book] : [])), [books, book]);
+  const primaryBook = bookList[0] || null;
+  const isMulti = bookList.length > 1;
   const [countries, setCountries] = useState([]);
   const [loadingRelays, setLoadingRelays] = useState(false);
   const [countryCode, setCountryCode] = useState('');
@@ -67,9 +72,9 @@ export default function AddToCartForm({ book, initialTransit = 'express', onItem
   const [transit, setTransit] = useState(initialTransit);
 
   useEffect(() => {
-    if (!book) return;
+    if (!primaryBook) return;
     setTransit(initialTransit);
-    setForfait(book?.type === 'BD' || book?.type === 'Relié' ? 'L' : book?.type === 'Broché' ? 'M' : 'S');
+    setForfait(forfaitForType(primaryBook?.format_livre || primaryBook?.type));
     setLoadingRelays(true);
     base44.entities.PointRelais
       .filter({ actif: true, validation_admin: 'valide' }, 'nom', 100)
@@ -84,19 +89,26 @@ export default function AddToCartForm({ book, initialTransit = 'express', onItem
         setRelayName(firstRelay?.name || '');
       })
       .finally(() => setLoadingRelays(false));
-  }, [book?.id, initialTransit]);
+  }, [primaryBook?.id, bookList.length, initialTransit]);
 
   const country = countries.find(c => c.code === countryCode) || countries[0];
   const city = useMemo(() => country?.cities.find(v => v.label === cityLabel) || country?.cities[0], [country, cityLabel]);
   const relay = city?.relays.find(r => r.name === relayName) || city?.relays[0];
   const zone = getZoneById(city?.zone_id || country?.zone_id || 'international');
   const prixLivraison = getPrixClient(zone, transit);
-  const prixLivreInfo = getBookPriceInfo(book, locale);
+  const prixLivreInfo = getBookPriceInfo(primaryBook, locale);
   const prixLivre = prixLivreInfo.value;
   const prixLivreARembourser = !prixLivreInfo.available;
-  const prixVal = prixLivre + prixLivraison;
+  const prixLivresTotal = bookList.reduce((sum, entry) => sum + getBookPriceInfo(entry, locale).value, 0);
+  const multiHasRefund = bookList.some((entry) => !getBookPriceInfo(entry, locale).available);
   const destinationLabel = city ? `${city.label}${relay?.name ? ` · ${relay.name}` : ''}` : t('cat_destination_to_choose');
   const comparative = getComparativeSavings(destinationLabel, prixLivraison);
+  // Chaque livre ajouté au panier porte sa propre livraison : le total du
+  // formulaire compte donc la livraison autant de fois qu'il y a de livres.
+  const deliveryCount = Math.max(1, bookList.length);
+  const prixLivraisonTotal = prixLivraison * deliveryCount;
+  const comparativeTotal = comparative.savings * deliveryCount;
+  const prixVal = (isMulti ? prixLivresTotal : prixLivre) + prixLivraisonTotal;
 
   const changeCountry = (code) => {
     const nextCountry = countries.find(c => c.code === code) || countries[0];
@@ -115,26 +127,48 @@ export default function AddToCartForm({ book, initialTransit = 'express', onItem
   };
 
   const handleAddToCart = async () => {
-    if (!city || !relay) {
+    if (!city || !relay || !bookList.length) {
       toast.error(t('cat_toast_choose_destination_relay'));
       return;
     }
 
     const selectedCity = { ...city, zone_id: city.zone_id || country?.zone_id };
     const selectedRelay = { id: relay.id, name: relay.name, city: city.label };
-    await addItem({ book, forfait, transit, adresse: destinationLabel, selectedCity, selectedRelay, prixLivre, prixLivraison, prixLivreARembourser, prixVal, comparative });
-    toast.success(t('cat_toast_added_to_cart', { title: book.title }), {
-      description: prixLivreARembourser
-        ? `${t('cat_toast_delivery_only')} + ${formatEuro(prixLivraison, locale)}`
-        : t('cat_toast_book_delivery', { book: formatEuro(prixLivre, locale), delivery: formatEuro(prixLivraison, locale) }),
-    });
+    for (const entry of bookList) {
+      const entryInfo = getBookPriceInfo(entry, locale);
+      const entryLivre = entryInfo.value;
+      await addItem({
+        book: entry,
+        forfait,
+        transit,
+        adresse: destinationLabel,
+        selectedCity,
+        selectedRelay,
+        prixLivre: entryLivre,
+        prixLivraison,
+        prixLivreARembourser: !entryInfo.available,
+        prixVal: entryLivre + prixLivraison,
+        comparative,
+      });
+    }
+    if (isMulti) {
+      toast.success(t('cat_toast_added_multi', { n: bookList.length }), {
+        description: t('cat_toast_added_multi_desc'),
+      });
+    } else {
+      toast.success(t('cat_toast_added_to_cart', { title: primaryBook.title }), {
+        description: prixLivreARembourser
+          ? `${t('cat_toast_delivery_only')} + ${formatEuro(prixLivraison, locale)}`
+          : t('cat_toast_book_delivery', { book: formatEuro(prixLivre, locale), delivery: formatEuro(prixLivraison, locale) }),
+      });
+    }
     onClose();
     onItemAdded?.();
   };
 
   return (
     <AnimatePresence>
-      {book && (
+      {primaryBook && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -145,9 +179,11 @@ export default function AddToCartForm({ book, initialTransit = 'express', onItem
           <div className="mb-5 relative p-5" style={{ background: 'var(--bordero-surface-strong)', border: '1px solid var(--bordero-line)', borderRadius: 'var(--bordero-radius-md)', boxShadow: 'var(--bordero-shadow-paper)' }}>
             <div className="flex justify-between items-start gap-4 mb-4">
               <div>
-                <div className="font-ui text-[10px] font-bold tracking-[2px] uppercase" style={{ color: 'var(--encre-douce)' }}>{t('cat_add_choose_delivery')}</div>
-                <div className="font-playfair text-[18px] font-bold leading-tight" style={{ color: 'var(--bordeaux)' }}>{book.title}</div>
-                {book.author && <div className="font-fell italic text-[12px] text-foreground/55">{book.author}</div>}
+                <div className="font-ui text-[10px] font-bold tracking-[2px] uppercase" style={{ color: 'var(--encre-douce)' }}>{isMulti ? t('cat_add_selection_count', { n: bookList.length }) : t('cat_add_choose_delivery')}</div>
+                <div className="font-playfair text-[18px] font-bold leading-tight" style={{ color: 'var(--bordeaux)' }}>{isMulti ? t('cat_add_selection_title', { n: bookList.length }) : primaryBook.title}</div>
+                {isMulti
+                  ? <div className="font-fell italic text-[12px] text-foreground/55 line-clamp-2">{bookList.map((entry) => entry.title).join(' · ')}</div>
+                  : primaryBook.author && <div className="font-fell italic text-[12px] text-foreground/55">{primaryBook.author}</div>}
               </div>
               <button onClick={onClose} className="text-bordeaux text-[18px] leading-none cursor-pointer bg-transparent border-none p-0 hover:opacity-70">✕</button>
             </div>
@@ -223,9 +259,9 @@ export default function AddToCartForm({ book, initialTransit = 'express', onItem
             <div className="border-t-[1.5px] border-dashed border-foreground/30 pt-[14px] mt-[14px]">
               <div className="space-y-2 font-typewriter text-[11px] tracking-[1.2px]">
                 <div className="flex justify-between gap-4"><span>{t('cat_destination')}</span><strong className="text-right">{destinationLabel}</strong></div>
-                <div className="flex justify-between"><span>{book?.prixLivreSource === 'cultura' ? t('cat_price_book_catalog') : book?.prixLivreSource === 'google' ? t('cat_price_book_google') : t('cat_price_book')}</span><strong>{prixLivreARembourser ? t('cat_unavailable') : formatEuro(prixLivre, locale)}</strong></div>
-                <div className="flex justify-between"><span>{t('cat_delivery_bordero')} <span className="text-[#2d6a2d]">{t('cat_estimated_gain_inline', { n: comparative.savings.toFixed(0) })}</span></span><strong>{formatEuro(prixLivraison, locale)}</strong></div>
-                {prixLivreARembourser && <div className="font-fell italic text-[11px] tracking-normal text-foreground/55">{t('cat_price_google_unavailable')}</div>}
+                <div className="flex justify-between"><span>{isMulti ? t('cat_price_books_selection', { n: bookList.length }) : primaryBook?.prixLivreSource === 'isbn' ? t('cat_price_book_isbn') : primaryBook?.prixLivreSource === 'cultura' ? t('cat_price_book_catalog') : primaryBook?.prixLivreSource === 'google' ? t('cat_price_book_google') : t('cat_price_book')}</span><strong>{isMulti ? (multiHasRefund ? `${formatEuro(prixLivresTotal, locale)} + ${t('cat_price_refund_receipt')}` : formatEuro(prixLivresTotal, locale)) : (prixLivreARembourser ? t('cat_unavailable') : formatEuro(prixLivre, locale))}</strong></div>
+                <div className="flex justify-between"><span>{t('cat_delivery_bordero')} <span className="text-[#2d6a2d]">{t('cat_estimated_gain_inline', { n: comparativeTotal.toFixed(0) })}</span></span><strong>{formatEuro(prixLivraisonTotal, locale)}{isMulti && <span className="ml-1 font-fell text-[10px] font-normal italic text-foreground/55">({t('cat_delivery_times_count', { n: deliveryCount, unit: formatEuro(prixLivraison, locale) })})</span>}</strong></div>
+                {(prixLivreARembourser || (isMulti && multiHasRefund)) && <div className="font-fell italic text-[11px] tracking-normal text-foreground/55">{t('cat_price_google_unavailable')}</div>}
               </div>
               <div className="flex justify-between items-center mt-[14px]">
                 <div>
@@ -239,13 +275,13 @@ export default function AddToCartForm({ book, initialTransit = 'express', onItem
             <div className="mt-3 bg-[#fff7ed] border border-[#C2410C]/40 px-3 py-2 text-[11px] text-encre">
               <div className="font-typewriter uppercase tracking-[1.5px] text-[#C2410C] mb-1">{t('cat_comparative_gain')}</div>
               <div className="font-fell italic leading-relaxed">
-                {t('cat_comparative_estimated_before')} <strong>{comparative.savings.toFixed(0)} €</strong> {t('cat_comparative_estimated_after', { destination: comparative.destination })}
+                {t('cat_comparative_estimated_before')} <strong>{comparativeTotal.toFixed(0)} €</strong> {t('cat_comparative_estimated_after', { destination: comparative.destination })}
               </div>
             </div>
 
             <div className="mt-4 flex gap-[10px]">
               <CouponButton onClick={handleAddToCart} disabled={!city || !relay || loadingRelays} className="flex-1 py-3">
-                {t('cat_add_to_cart')} {items.length > 0 && t('cat_articles_count', { n: items.length + 1 })}
+                {t('cat_add_to_cart')} {(items.length > 0 || isMulti) && t('cat_articles_count', { n: items.length + bookList.length })}
               </CouponButton>
               <CouponButton secondary onClick={onClose}>{t('cat_back')}</CouponButton>
             </div>

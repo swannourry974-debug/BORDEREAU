@@ -11,6 +11,7 @@ import WaitScreen from '@/components/shared/WaitScreen';
 import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CartProvider } from '@/lib/CartContext';
+import { CatalogueSelectionProvider } from '@/lib/CatalogueSelectionContext';
 import { LangProvider, useLang } from '@/lib/LangContext';
 // Add page imports here
 import Bordero from './pages/Bordero.jsx';
@@ -202,6 +203,7 @@ function App() {
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <CartProvider>
+          <CatalogueSelectionProvider>
           <LangProvider>
           {!loadingDone && <LoadingScreen mode="loading" onComplete={() => setLoadingDone(true)} />}
           {loadingDone && isIdle && <LoadingScreen mode="idle" onWake={handleWake} />}
@@ -210,6 +212,7 @@ function App() {
           </Router>
           <Toaster />
           </LangProvider>
+          </CatalogueSelectionProvider>
         </CartProvider>
       </QueryClientProvider>
     </AuthProvider>
