@@ -12,7 +12,7 @@ function formatDate(value, locale) {
   return date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-export default function MissionDetailModal({ mission, relay = null, onClose, onAccept, onValidate, onRemove, onRecap, busy = false }) {
+export default function MissionDetailModal({ mission, relay = null, onClose, onAccept, onValidate, onRemove, onRecap, onDepart, departBusy = false, busy = false }) {
   const { t, locale } = useLang();
   if (!mission) return null;
 
@@ -22,6 +22,7 @@ export default function MissionDetailModal({ mission, relay = null, onClose, onA
   const canRemove = statut === 'acceptee' && !pendingValidation;
   const canValidate = statut === 'acceptee' && !pendingValidation;
   const canRecap = ['engagee', 'en_transit', 'deposee_relais'].includes(statut);
+  const canDepart = statut === 'engagee' && Boolean(onDepart);
 
   const relayName = relay?.nom || mission.point_relais_nom || mission.ville || t('cat_relay_point');
   const adresse = [relay?.adresse, relay?.ville || mission.ville, relay?.pays_nom].filter(Boolean).join(', ');
@@ -132,8 +133,13 @@ export default function MissionDetailModal({ mission, relay = null, onClose, onA
               {t('voy_detail_valider')}
             </button>
           )}
+          {canDepart && (
+            <button type="button" onClick={() => onDepart(mission)} disabled={departBusy || busy} className="bordero-action-primary" style={{ width: '100%', minHeight: 46, padding: '12px 16px', fontSize: 11, opacity: departBusy || busy ? 0.6 : 1 }}>
+              🚚 {t('voy_depart_btn')}
+            </button>
+          )}
           {canRecap && onRecap && (
-            <button type="button" onClick={() => onRecap(mission)} className="bordero-action-primary" style={{ width: '100%', minHeight: 46, padding: '12px 16px', fontSize: 11 }}>
+            <button type="button" onClick={() => onRecap(mission)} className={canDepart ? 'bordero-action-secondary' : 'bordero-action-primary'} style={{ width: '100%', minHeight: 46, padding: '12px 16px', fontSize: 11 }}>
               {t('voy_recap_ouvrir')}
             </button>
           )}

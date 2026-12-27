@@ -129,14 +129,23 @@ test('parcours voyageur complet : acceptation, validation, décision admin, emai
     return rows;
   };
 
-  // 1. Acceptation sans vol validé.
+  // 1. Acceptation sans vol validé. Commission et rang falsifiés par le client : ignorés.
   const acceptation = await appel(environment, '/api/functions/accepterMissionAnnonce', {
-    method: 'POST', cookie: voyageur, body: { mission_id: missionId, numero_ordre: 1, commission: 12 },
+    method: 'POST', cookie: voyageur, body: { mission_id: missionId, numero_ordre: 10, commission: 9999 },
   });
   assert.equal(acceptation.status, 200, JSON.stringify(acceptation.data));
   assert.equal(acceptation.data.mission.statut, 'acceptee');
   assert.equal(acceptation.data.mission.voyageur_email, 'voyageur@test.fr');
+  assert.equal(Number(acceptation.data.mission.commission), 12, 'commission calculée par le serveur');
+  assert.equal(acceptation.data.mission.numero_ordre, 1, 'rang calculé par le serveur');
   assert.ok(new Date(acceptation.data.mission.reservation_expire_at).getTime() > Date.now());
+
+  const falsification = await appel(environment, `/api/entities/MissionVoyageur/${missionId}`, {
+    method: 'PATCH', cookie: voyageur, body: { commission: 9999, numero_ordre: 10 },
+  });
+  assert.equal(falsification.status, 403, JSON.stringify(falsification.data));
+  const missionApresFalsification = await appel(environment, `/api/entities/MissionVoyageur/${missionId}`, { cookie: admin });
+  assert.equal(Number(missionApresFalsification.data.commission), 12, 'le voyageur ne peut pas modifier sa commission');
 
   const commandeApresAcceptation = await appel(environment, `/api/entities/Commande/${commandeId}`, { cookie: admin });
   assert.equal(commandeApresAcceptation.data.statut, 'payee', 'la commande ne bouge pas à l’acceptation');
@@ -200,6 +209,18 @@ test('parcours voyageur complet : acceptation, validation, décision admin, emai
   assert.equal(commandeValidee.data.voyageur_email, 'voyageur@test.fr');
   assert.equal(commandeValidee.data.mission_id, missionId);
 
+  // Le scan d'achat (ticket + ISBN) ne doit pas rétrograder la commande prise en charge.
+  const voyageurRow = await database.first<any>('SELECT id FROM users WHERE email = ?', 'voyageur@test.fr');
+  const achat = await appel(environment, '/api/functions/validerAchatVoyageur', {
+    method: 'POST', cookie: voyageur,
+    body: {
+      mission_id: missionId, code_barre_isbn: ISBN,
+      ticket_caisse_url: `r2://private/${voyageurRow.id}/ticket.jpg`, ticket_montant: 10,
+    },
+  });
+  assert.equal(achat.status, 200, JSON.stringify(achat.data));
+  assert.equal(achat.data.commande.statut, 'en_preparation');
+
   const wallet = await database.first<any>('SELECT doc FROM entity_rows WHERE entity = ? AND id = ?', 'VoyageurWallet', (await database.first<any>('SELECT id FROM entity_rows WHERE entity = ?', 'VoyageurWallet')).id);
   const walletDoc = JSON.parse(wallet.doc);
   assert.equal(Number(walletDoc.gains_previsionnels), 12);
@@ -223,12 +244,7 @@ test('parcours voyageur complet : acceptation, validation, décision admin, emai
   assert.equal(suivi.data.skipped, true);
   assert.equal((await outboxCount('lecteur@test.fr')).length, 1, 'pas de second e-mail pour en_preparation');
 
-  // 5. Le colis part vers le relais (statut en_transit), puis le relais scanne le code sécurisé.
-  const enTransit = await appel(environment, `/api/entities/Commande/${commandeId}`, {
-    method: 'PATCH', cookie: admin, body: { statut: 'en_transit' },
-  });
-  assert.equal(enTransit.status, 200, JSON.stringify(enTransit.data));
-
+  // 5. Code sécurisé prêt : le scan relais échoue tant que le voyageur n'a pas déclaré le départ.
   const hash = await hashSecurity(commandeId, 'lecteur@test.fr', 'S', APP_ID);
   const token = makeToken({ ID_Commande: commandeId, ID_Lecteur: 'lecteur@test.fr', Format_Livre: 'S', Hash_Securite: hash });
   const securisation = await appel(environment, `/api/entities/Commande/${commandeId}`, {
@@ -236,6 +252,24 @@ test('parcours voyageur complet : acceptation, validation, décision admin, emai
     body: { hash_securite: hash, qr_code_token: token, visuel_bordero_id: String(visuel.data.id) },
   });
   assert.equal(securisation.status, 200, JSON.stringify(securisation.data));
+
+  const scanAvantDepart = await appel(environment, '/api/functions/validerRetraitBordero', {
+    method: 'POST', cookie: relais, body: { token },
+  });
+  assert.equal(scanAvantDepart.status, 400, JSON.stringify(scanAvantDepart.data));
+  assert.equal(scanAvantDepart.data.valide, false);
+  assert.match(String(scanAvantDepart.data.raison), /Statut de commande non éligible/);
+
+  // Étape de départ : le voyageur déclare son départ, la commande et la mission passent en transit.
+  const depart = await appel(environment, '/api/functions/validerMissionsVoyageur', {
+    method: 'POST', cookie: voyageur, body: { action: 'depart', mission_ids: [missionId] },
+  });
+  assert.equal(depart.status, 200, JSON.stringify(depart.data));
+  assert.equal(depart.data.missions[0].statut, 'en_transit');
+  assert.ok(depart.data.missions[0].depart_at);
+
+  const commandeEnTransit = await appel(environment, `/api/entities/Commande/${commandeId}`, { cookie: admin });
+  assert.equal(commandeEnTransit.data.statut, 'en_transit');
 
   const scanRelais = await appel(environment, '/api/functions/validerRetraitBordero', {
     method: 'POST', cookie: relais, body: { token },

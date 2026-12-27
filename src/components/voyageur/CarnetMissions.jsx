@@ -205,7 +205,7 @@ export function CarnetAnnonce({ mission, commission, index = 0, compact = false,
 }
 
 /** Annonce acceptée : mission engagée sur la valise du voyageur. */
-export function CarnetAnnonceAcceptee({ mission, index = 0, compact = false, onScan, onRemove, onDetail, onValidate, onRecap }) {
+export function CarnetAnnonceAcceptee({ mission, index = 0, compact = false, onScan, onRemove, onDetail, onValidate, onRecap, onDepart }) {
   const { t, locale } = useLang();
   const rotations = compact ? TABLET_ROTATIONS : MOBILE_ROTATIONS;
   const rotation = rotations[index % rotations.length];
@@ -213,14 +213,19 @@ export function CarnetAnnonceAcceptee({ mission, index = 0, compact = false, onS
   const isReserved = mission.statut === 'acceptee' || mission.status === 'a_valider';
   const pendingValidation = isReserved && Boolean(mission.validation_soumise_at);
   const isDelivered = mission.status === 'livree' || ['livree', 'retiree'].includes(mission.statut);
+  const isDeposited = mission.statut === 'deposee_relais';
   const isTransit = mission.status === 'en_transit';
   const isRecapAvailable = ['engagee', 'en_transit', 'deposee_relais'].includes(mission.statut);
-  const stampColor = isDelivered ? 'var(--statut-valide)' : isReserved ? 'var(--statut-attente)' : 'var(--bordeaux)';
+  const stampColor = isDelivered || isDeposited ? 'var(--statut-valide)' : isReserved ? 'var(--statut-attente)' : 'var(--bordeaux)';
   const stampLabel = isDelivered
     ? t('carnet_stamp_livree')
-    : isReserved
-      ? (pendingValidation ? t('mission_en_verification') : t('mission_a_valider'))
-      : t('mission_engagee');
+    : isDeposited
+      ? t('mission_deposee_relais')
+      : isReserved
+        ? (pendingValidation ? t('mission_en_verification') : t('mission_a_valider'))
+        : mission.statut === 'en_transit'
+          ? t('mission_en_transit')
+          : t('mission_engagee');
   const meta = [mission.auteur, mission.type, mission.poids].filter(Boolean).join(' · ');
   const relais = mission.point_relais_nom || mission.ville;
 
@@ -343,14 +348,26 @@ export function CarnetAnnonceAcceptee({ mission, index = 0, compact = false, onS
               {t('mission_confirmer_livraison')}
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => onScan && onScan(mission, 'scan')}
-              className="bordero-action-primary"
-              style={{ minHeight: 44, padding: '10px 14px', fontSize: 11, letterSpacing: '0.08em', whiteSpace: 'nowrap' }}
-            >
-              {t('mission_scanner_achat')}
-            </button>
+            <>
+              {onDepart && (
+                <button
+                  type="button"
+                  onClick={() => onDepart(mission)}
+                  className="bordero-action-primary"
+                  style={{ minHeight: 44, padding: '10px 14px', fontSize: 11, letterSpacing: '0.08em', whiteSpace: 'nowrap' }}
+                >
+                  🚚 {t('voy_depart_btn')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onScan && onScan(mission, 'scan')}
+                className={onDepart ? 'bordero-action-secondary' : 'bordero-action-primary'}
+                style={{ minHeight: 44, padding: '10px 14px', fontSize: 11, letterSpacing: '0.08em', whiteSpace: 'nowrap' }}
+              >
+                {t('mission_scanner_achat')}
+              </button>
+            </>
           )}
         </div>
       </div>

@@ -35,14 +35,17 @@ export default function ValidationMissions({ missions = [], user, initialVoyage 
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const entries = await Promise.all(missions.map(async (mission) => {
-        if (!mission.commande_id) return [mission.id, ''];
-        const commande = await base44.entities.Commande.get(mission.commande_id).catch(() => null);
-        return [mission.id, commande?.code_barre_isbn || ''];
-      }));
-      if (!cancelled) setExpectedIsbns(Object.fromEntries(entries));
-    })();
+    const ids = missions.map((mission) => mission.id).filter(Boolean);
+    if (!ids.length) return undefined;
+    // Les Commandes ne sont pas lisibles par le voyageur : le serveur renvoie
+    // seulement les ISBN attendus de ses propres missions, en lecture seule.
+    base44.functions.invoke('validerMissionsVoyageur', { action: 'isbn_attendus', mission_ids: ids })
+      .then((response) => {
+        if (cancelled) return;
+        const isbns = response?.data?.isbns;
+        if (isbns && typeof isbns === 'object') setExpectedIsbns(isbns);
+      })
+      .catch(() => {});
     return () => { cancelled = true; };
   }, [missions]);
 

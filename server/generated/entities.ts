@@ -1750,6 +1750,10 @@ export const ENTITY_SCHEMAS = {
       "voyage_id": {
         "type": "string",
         "description": "Vol associé à la validation des missions"
+      },
+      "depart_at": {
+        "type": "string",
+        "description": "Date ISO du départ du voyageur vers le point relais"
       }
     },
     "required": [

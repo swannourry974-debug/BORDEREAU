@@ -1,8 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { escapeHtml } from '../../shared/html.ts';
+import { commissionForMission, MAX_MISSIONS_VALISE } from '../../shared/commission.ts';
 
 const ADMIN_ROLES = new Set(['admin', 'admin_secondaire']);
-const MAX_MISSIONS = 10;
+const MAX_MISSIONS = MAX_MISSIONS_VALISE;
 const MAX_ATTEMPTS = 6;
 
 function rows(page) {
@@ -174,7 +175,9 @@ async function handleSoumettre(base44, user, body) {
   if (!Number.isFinite(dateVol.getTime()) || dateVol <= today) {
     return Response.json({ error: 'Choisissez une date de vol à venir.' }, { status: 400 });
   }
-  if (!confirmationUrl || !/^(https?:\/\/|r2:\/\/private\/)/.test(confirmationUrl)) {
+  // En local, l’upload renvoie une URL relative `/api/files/...`.
+  const localFile = /^\/api\/files\/[A-Za-z0-9._\/-]+$/.test(confirmationUrl);
+  if (!confirmationUrl || !(localFile || /^(https?:\/\/|r2:\/\/private\/)/.test(confirmationUrl))) {
     return Response.json({ error: 'Joignez un justificatif de réservation.' }, { status: 400 });
   }
   for (const { mission } of verified) {
@@ -296,8 +299,9 @@ async function handleDecision(base44, user, body) {
     };
 
     let lecteurNotifie = Boolean(mission.lecteur_notifie_at);
+    let commande = null;
     if (mission.commande_id) {
-      const commande = await base44.asServiceRole.entities.Commande.get(mission.commande_id).catch(() => null);
+      commande = await base44.asServiceRole.entities.Commande.get(mission.commande_id).catch(() => null);
       if (commande) {
         if (['payee', 'en_attente_paiement', 'en_preparation'].includes(commande.statut)) {
           await base44.asServiceRole.entities.Commande.update(commande.id, {
@@ -316,12 +320,90 @@ async function handleDecision(base44, user, body) {
       }
     }
 
+    // La commission est toujours recalculée côté serveur (commande payée ou barème zone).
+    const commission = commissionForMission(mission, commande);
+    missionUpdates.commission = commission;
+
     await base44.asServiceRole.entities.MissionVoyageur.update(mission.id, missionUpdates).catch(() => null);
-    await creditTravelerWallet(base44, voyage.voyageur_email, mission.commission).catch(() => null);
+    await creditTravelerWallet(base44, voyage.voyageur_email, commission).catch(() => null);
     engaged += 1;
   }
 
   return Response.json({ success: true, voyage: updatedVoyage, engaged });
+}
+
+// Renvoie uniquement les ISBN attendus des missions du voyageur connecté,
+// pour que l'étape 1/3 signale un mauvais code sans ouvrir la lecture des Commandes.
+async function handleIsbnAttendus(base44, user, body) {
+  if (!['voyageur', 'admin', 'admin_secondaire'].includes(user.role)) {
+    return Response.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  const rawIds = Array.isArray(body.mission_ids) ? body.mission_ids : [body.mission_id];
+  const missionIds = [...new Set(rawIds.map((id) => String(id || '').trim()).filter(Boolean))].slice(0, 20);
+  if (!missionIds.length) return Response.json({ isbns: {} });
+
+  const isAdminUser = ADMIN_ROLES.has(user.role);
+  const isbns: Record<string, string> = {};
+  for (const missionId of missionIds) {
+    const mission = await base44.asServiceRole.entities.MissionVoyageur.get(missionId).catch(() => null);
+    if (!mission) continue;
+    if (!isAdminUser && normalizeEmail(mission.voyageur_email) !== normalizeEmail(user.email)) continue;
+    if (!['acceptee', 'engagee'].includes(mission.statut)) continue;
+    if (!mission.commande_id) continue;
+    const commande = await base44.asServiceRole.entities.Commande.get(mission.commande_id).catch(() => null);
+    isbns[mission.id] = commande?.code_barre_isbn ? String(commande.code_barre_isbn) : '';
+  }
+  return Response.json({ isbns });
+}
+
+async function handleDepart(base44, user, body) {
+  if (!['voyageur', 'admin', 'admin_secondaire'].includes(user.role)) {
+    return Response.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  const rawIds = Array.isArray(body.mission_ids) ? body.mission_ids : [body.mission_id];
+  const missionIds = [...new Set(rawIds.map((id) => String(id || '').trim()).filter(Boolean))];
+  if (!missionIds.length) return Response.json({ error: 'mission_id requis' }, { status: 400 });
+
+  const isAdminUser = ADMIN_ROLES.has(user.role);
+  const nowIso = new Date().toISOString();
+  const updatedMissions = [];
+
+  for (const missionId of missionIds) {
+    const mission = await base44.asServiceRole.entities.MissionVoyageur.get(missionId).catch(() => null);
+    if (!mission) return Response.json({ error: 'Mission introuvable.' }, { status: 404 });
+    if (!isAdminUser && normalizeEmail(mission.voyageur_email) !== normalizeEmail(user.email)) {
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    if (mission.statut === 'deposee_relais') {
+      updatedMissions.push(mission);
+      continue;
+    }
+    if (!['engagee', 'en_transit'].includes(mission.statut)) {
+      return Response.json({ error: 'Seules les missions validées peuvent partir vers le relais.' }, { status: 409 });
+    }
+
+    // La commande doit être en transit pour que le scan du relais soit accepté.
+    if (mission.commande_id) {
+      const commande = await base44.asServiceRole.entities.Commande.get(mission.commande_id).catch(() => null);
+      if (commande && ['payee', 'en_preparation', 'en_transit'].includes(commande.statut)) {
+        await base44.asServiceRole.entities.Commande.update(commande.id, {
+          statut: 'en_transit',
+          voyageur_email: commande.voyageur_email || mission.voyageur_email,
+          mission_id: commande.mission_id || mission.id,
+        });
+      }
+    }
+
+    const updated = mission.statut === 'en_transit'
+      ? mission
+      : await base44.asServiceRole.entities.MissionVoyageur.update(mission.id, {
+          statut: 'en_transit',
+          depart_at: nowIso,
+        });
+    updatedMissions.push(updated);
+  }
+
+  return Response.json({ success: true, missions: updatedMissions });
 }
 
 export default async function(req) {
@@ -333,7 +415,9 @@ export default async function(req) {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || '').trim();
     if (action === 'soumettre') return await handleSoumettre(base44, user, body);
+    if (action === 'isbn_attendus') return await handleIsbnAttendus(base44, user, body);
     if (action === 'decision') return await handleDecision(base44, user, body);
+    if (action === 'depart') return await handleDepart(base44, user, body);
     return Response.json({ error: 'Action invalide.' }, { status: 400 });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

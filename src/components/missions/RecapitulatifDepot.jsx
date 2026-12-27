@@ -13,9 +13,10 @@ function formatDate(value, locale) {
   return date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-export default function RecapitulatifDepot({ missions = [], relaisList = [], onClose }) {
+export default function RecapitulatifDepot({ missions = [], relaisList = [], onClose, onDepart, departBusy = false }) {
   const { t, locale } = useLang();
   const [commandes, setCommandes] = useState({});
+  const departables = missions.filter((mission) => mission.statut === 'engagee');
 
   useEffect(() => {
     let cancelled = false;
@@ -157,7 +158,24 @@ export default function RecapitulatifDepot({ missions = [], relaisList = [], onC
           ))}
         </section>
 
-        <button type="button" onClick={onClose} className="bordero-action-primary" style={{ width: '100%', minHeight: 46, padding: '12px 16px', fontSize: 11 }}>
+        {departables.length > 0 && onDepart && (
+          <>
+            <div className="bordero-note" data-tone="transit" style={{ marginBottom: 10, fontFamily: FONT_BODY, fontSize: 14 }}>
+              🚚 {t('voy_recap_depart_note')}
+            </div>
+            <button
+              type="button"
+              onClick={() => onDepart(departables)}
+              disabled={departBusy}
+              className="bordero-action-primary"
+              style={{ width: '100%', minHeight: 46, padding: '12px 16px', fontSize: 11, marginBottom: 8, opacity: departBusy ? 0.6 : 1 }}
+            >
+              {departBusy ? t('voy_depart_envoi') : `🚚 ${t('voy_recap_depart_btn')}`}
+            </button>
+          </>
+        )}
+
+        <button type="button" onClick={onClose} className={departables.length > 0 && onDepart ? 'bordero-action-secondary' : 'bordero-action-primary'} style={{ width: '100%', minHeight: 46, padding: '12px 16px', fontSize: 11 }}>
           {t('voy_recap_ok')}
         </button>
       </div>

@@ -75,7 +75,8 @@ export default async function(req) {
         alerte_prix_livre: alertePrix ? `Écart ticket ${ecartPrix.toFixed(2)} € par rapport au prix Google.` : '',
         scan_valide_par_voyageur: true,
         voyageur_email: commande.voyageur_email || user.email,
-        statut: 'payee',
+        // Ne rétrograde pas une commande déjà prise en charge ou en route vers le relais.
+        statut: ['en_preparation', 'en_transit', 'au_relais', 'livree'].includes(commande.statut) ? commande.statut : 'payee',
         validation_admin: 'en_attente',
         ...(mission ? { mission_id: commande.mission_id || mission.id } : {}),
       });

@@ -31,11 +31,10 @@ const FONT_UI = "'Inter', sans-serif";
 
 const MAX_MISSIONS = 10;
 
-// Commission Express par zone et rang du livre dans la valise
-function getCommission(zone, rang) {
-  const part = zone?.express?.part_voyageur ?? 10.00;
-  // Bonus progressif : +10% par rang supplémentaire (encourage à remplir la valise)
-  return Math.round(part * (1 + (rang - 1) * 0.1) * 100) / 100;
+// Part voyageur de base affichée à titre indicatif : le serveur recalcule
+// la commission à l'acceptation (commande payée ou barème de la zone).
+function getCommission(zone) {
+  return Number(zone?.express?.part_voyageur ?? 10.00);
 }
 
 function rows(page) {
@@ -123,6 +122,7 @@ export default function PanelMissions() {
   const [validationOpen, setValidationOpen] = useState(false);
   const [recapMissions, setRecapMissions] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [departBusy, setDepartBusy] = useState(false);
 
   const loadAvailableMissions = async () => {
     const missions = await base44.entities.MissionVoyageur.filter({ statut: { $in: ['disponible', 'expiree'] }, mode_livraison: 'express' }, { sort: '-created_date', limit: 80 }).catch(() => []);
@@ -207,9 +207,9 @@ export default function PanelMissions() {
   const acceptBloque = validationBloquee || limitAtteinte || enVerification.length > 0 || livresActifs >= MAX_MISSIONS;
 
   const commissionFor = (mission) => {
-    if (mission.commission) return mission.commission;
+    if (mission.commission !== undefined && mission.commission !== null && mission.commission !== '') return Number(mission.commission);
     const missionZone = Object.values(ZONES).find((z) => z.id === mission.zone_id) || zoneVoyage;
-    return getCommission(missionZone, Math.min(MAX_MISSIONS, livresActifs + 1));
+    return getCommission(missionZone);
   };
   const totalCommission = missionsActives.reduce((total, mission) => total + Number(commissionFor(mission) || 0), 0);
 
@@ -290,8 +290,6 @@ export default function PanelMissions() {
       return false;
     }
     const rang = Math.min(MAX_MISSIONS, livresActifs + 1);
-    const missionZone = Object.values(ZONES).find((z) => z.id === mission.zone_id) || zoneVoyage;
-    const commission = mission.commission || getCommission(missionZone, rang);
 
     const statsBefore = statsActuelles;
     const statsAfter = { ...statsActuelles, missionsAcceptees: statsActuelles.missionsAcceptees + 1, maxLivresParVoyage: Math.max(statsActuelles.maxLivresParVoyage, rang) };
@@ -301,15 +299,12 @@ export default function PanelMissions() {
 
     setBusyId(mission.id);
     try {
-      const response = await base44.functions.invoke('accepterMissionAnnonce', {
-        mission_id: mission.id,
-        numero_ordre: rang,
-        commission,
-      });
+      // La commission n'est pas envoyée : le serveur la calcule lui-même.
+      const response = await base44.functions.invoke('accepterMissionAnnonce', { mission_id: mission.id });
       if (response?.data?.error) throw new Error(response.data.error);
       const saved = response?.data?.mission;
       const accepted = saved
-        ? { ...formatMissionRecord(saved, t, locale), engaged: true, rang, commission }
+        ? { ...formatMissionRecord(saved, t, locale), engaged: true, rang: saved.numero_ordre || rang }
         : {
             ...mission,
             engaged: true,
@@ -317,7 +312,7 @@ export default function PanelMissions() {
             rawStatut: 'acceptee',
             status: 'a_valider',
             rang,
-            commission,
+            commission: commissionFor(mission),
             acceptee_at: new Date().toISOString(),
             reservation_expire_at: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
             validation_soumise_at: '',
@@ -335,6 +330,27 @@ export default function PanelMissions() {
       return false;
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const declareDepart = async (missionIds) => {
+    const ids = (missionIds || []).filter(Boolean);
+    if (!ids.length) return false;
+    setDepartBusy(true);
+    try {
+      const response = await base44.functions.invoke('validerMissionsVoyageur', { action: 'depart', mission_ids: ids });
+      if (response?.data?.error) throw new Error(response.data.error);
+      setRecapMissions((prev) => (prev
+        ? prev.map((m) => (ids.includes(m.id) ? { ...m, statut: 'en_transit', rawStatut: 'en_transit', status: 'en_transit', depart_at: new Date().toISOString() } : m))
+        : prev));
+      toast.success(t('voy_depart_success'));
+      if (user) await loadUserData(user).catch(() => {});
+      return true;
+    } catch (err) {
+      toast.error(err?.response?.data?.error || err?.data?.error || err?.message || t('voy_depart_error'));
+      return false;
+    } finally {
+      setDepartBusy(false);
     }
   };
 
@@ -415,6 +431,7 @@ export default function PanelMissions() {
           onDetail={(m) => setDetailMission(m)}
           onValidate={() => setValidationOpen(true)}
           onRecap={openRecapForMission}
+          onDepart={(mission) => declareDepart([mission.id])}
         />
       );
     }
@@ -593,7 +610,6 @@ export default function PanelMissions() {
               mission={scanMission}
               onClose={() => { setScanMission(null); clearModalParam('scan-validation'); }}
               onValidated={() => {
-                updateMissionStatus(scanMission.id, 'en_transit');
                 setScanMission(null);
                 clearModalParam('scan-validation');
                 if (user) loadUserData(user).catch(() => {});
@@ -612,6 +628,8 @@ export default function PanelMissions() {
             onValidate={() => { setDetailMission(null); setValidationOpen(true); }}
             onRemove={(mission) => removeMission(mission)}
             onRecap={(mission) => { setDetailMission(null); openRecapForMission(mission); }}
+            onDepart={async (mission) => { const ok = await declareDepart([mission.id]); if (ok) setDetailMission(null); }}
+            departBusy={departBusy}
           />
         )}
 
@@ -633,6 +651,8 @@ export default function PanelMissions() {
           <RecapitulatifDepot
             missions={recapMissions}
             relaisList={relaisList}
+            onDepart={(missions) => declareDepart(missions.map((m) => m.id))}
+            departBusy={departBusy}
             onClose={() => setRecapMissions(null)}
           />
         )}
