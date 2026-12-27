@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { requireAdmin } from '../../shared/adminAuth.ts';
 import { escapeHtml } from '../../shared/html.ts';
+import { qrImagePath, qrLibreValue, MAX_QR_TEXT } from '../../shared/qr.ts';
 
 const GENERIC_STATUS_MESSAGES = {
   payee: {
@@ -117,6 +118,11 @@ export default async function(req) {
     const factureReference = escapeHtml(commande.facture_reference || commande.id);
     const collecteDetails = isCollecte ? buildCollecteDetails(commande) : '';
     const pickupDetails = buildPickupDetails(commande, commande.statut);
+    const qrTexte = String(commande.qr_libre_texte || '').trim();
+    const qrPayload = qrTexte ? qrLibreValue(commande.id, qrTexte) : '';
+    const qrUrl = qrPayload && qrPayload.length <= MAX_QR_TEXT
+      ? `${new URL(req.url).origin}${qrImagePath(qrPayload)}`
+      : '';
 
     await base44.asServiceRole.integrations.Core.SendEmail({
       to: commande.lecteur_email,
@@ -131,7 +137,7 @@ ${message.detail}
 📖 Livre : ${escapeHtml(commande.livre_titre || '—')}${commande.livre_auteur ? ` — ${escapeHtml(commande.livre_auteur)}` : ''}
 🌍 Destination : ${escapeHtml(commande.zone_nom || '—')}${pickupDetails ? `\n${pickupDetails}` : ''}
 💶 Total facture : ${Number(commande.montant_paye || 0).toFixed(2)} €
-🧾 Référence facture : ${factureReference}${collecteDetails ? `\n${collecteDetails}` : ''}
+🧾 Référence facture : ${factureReference}${collecteDetails ? `\n${collecteDetails}` : ''}${qrUrl ? `\n\n🎫 QR de retrait : ${qrTexte}\n\n[QR_IMAGE] ${qrUrl}` : ''}
 
 ${isCollecte ? 'Vous recevrez un email à chaque étape clé de la Collecte Bordero.' : 'La facture et le suivi sont activés pour cette commande.'}
 

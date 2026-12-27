@@ -45,6 +45,7 @@ const part = {
   // Escaneo mostrador / relevo
   rel_scan_error_security_fallback: 'Fallo de autenticación de seguridad Bordero: no coincide el visual del pedido con el código de validación.',
   rel_scan_not_found: 'Paquete no encontrado. Escanea el QR seguro Bordero, el código de paquete o el ISBN del libro.',
+  rel_scan_free_qr_ambiguous: 'Varios paquetes comparten este texto. Escanea el QR impreso por la administración o el código del paquete.',
   rel_scan_counter_readonly: 'Búsqueda en mostrador en solo lectura. La recepción y la entrega solo se validan con el QR seguro del viajero o del lector.',
   rel_scan_read_error: 'Error al leer el paquete.',
   rel_scan_chip_stock: 'Stock relevo',
@@ -310,6 +311,7 @@ const part = {
   rel_pass_generating: 'Generando el visual y el QR seguro…',
   rel_pass_image_alt: 'Visual Bordero {serie}',
   rel_pass_show_qr: 'Presenta este QR en el punto de relevo',
+  rel_pass_free_qr: 'QR de recogida',
   rel_pass_badge_desc: 'La insignia {format} corresponde únicamente al formato físico del libro.',
   rel_pass_visual_fallback: 'Visual',
 };

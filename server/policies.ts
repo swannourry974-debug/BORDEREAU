@@ -172,7 +172,7 @@ const BROWSER_LOCKED_COMMANDE = new Set(['voyageur_email', 'mission_id', 'point_
 
 /** Champs strictement réservés à l'administration, par entité. */
 const ADMIN_ONLY_FIELDS: Record<string, string[]> = {
-  Commande: ['validation_admin', 'admin_notes', 'notification_lecteur_envoyee', 'code_secret', 'colis_prix_achat', 'facture_envoi_statut', 'facture_envoyee_le', 'facture_envoi_erreur'],
+  Commande: ['validation_admin', 'admin_notes', 'notification_lecteur_envoyee', 'code_secret', 'colis_prix_achat', 'facture_envoi_statut', 'facture_envoyee_le', 'facture_envoi_erreur', 'qr_libre_texte', 'visuel_bordero_id', 'visuel_bordero_url', 'visuel_bordero_serie', 'visuel_bordero_code', 'format_livre_bordero'],
   MissionVoyageur: ['commission', 'commission_totale', 'voyageur_paye', 'paiement_statut'],
   Voyage: ['validation_admin', 'validation_notes'],
   PointRelais: [

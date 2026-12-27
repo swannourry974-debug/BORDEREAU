@@ -19,8 +19,14 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function toHtml(body: string): string {
+// Une ligne « [QR_IMAGE] https://…/api/qr?d=… » devient une image dans la version
+// HTML de l'e-mail ; la version texte garde seulement le lien cliquable.
+const QR_MARKER = /^\[QR_IMAGE\]\s+(?=https?:\/\/[^\s<]+\/api\/qr\?d=[A-Za-z0-9_-]+)/gm;
+const QR_HTML = /\[QR_IMAGE\]\s+(https?:\/\/[^\s<]+\/api\/qr\?d=[A-Za-z0-9_-]+)/g;
+
+export function renderMailHtml(body: string): string {
   const paragraphs = escapeHtml(body)
+    .replace(QR_HTML, '<img src="$1" alt="QR code" width="200" height="200" style="display:block;border:0;margin:0;" />')
     .split(/\n{2,}/)
     .map((block) => `<p style="margin:0 0 14px;">${block.replace(/\n/g, '<br />')}</p>`)
     .join('');
@@ -45,8 +51,8 @@ async function deliver(env: Env, input: MailInput): Promise<{ ok: true } | { ok:
         from: env.MAIL_FROM || 'Bordero <noreply@thebordero.com>',
         to: [String(input.to).trim()],
         subject: input.subject || 'Bordero',
-        text: input.body,
-        html: toHtml(input.body),
+        text: input.body.replace(QR_MARKER, ''),
+        html: renderMailHtml(input.body),
       }),
     });
     if (response.ok) return { ok: true };

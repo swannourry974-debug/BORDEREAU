@@ -838,6 +838,10 @@ export const ENTITY_SCHEMAS = {
       },
       "part_admin": {
         "type": "number"
+      },
+      "qr_libre_texte": {
+        "type": "string",
+        "description": "Texte libre choisi par l'admin et encodé dans le QR de remise (affiché à côté du QR sécurisé)"
       }
     },
     "required": [

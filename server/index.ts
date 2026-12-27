@@ -43,6 +43,7 @@ import { bindFunctionContext } from './sdk';
 import { flushOutbox, sendMail } from './mail';
 import { handleBeta } from './beta';
 import { FILE_CONTENT_SECURITY_POLICY, detectFileType, inlineDisposition, safeBaseName } from './uploads';
+import { decodeQrQuery, qrPngBytes, MAX_QR_TEXT } from '../base44/shared/qr';
 import { reserveUpload } from './uploadQuota';
 import type { Env, SessionUser } from './types';
 
@@ -424,6 +425,29 @@ async function handle(request: Request, env: Env): Promise<Response> {
 
   if (path === '/api/health') {
     return securityHeaders(json({ ok: true, service: 'bordero', time: nowIso() }));
+  }
+
+  // Image PNG d'un QR code à texte libre (liens des e-mails et étiquettes).
+  // Publique et sans état : le texte est dans l'URL, longueur bornée.
+  if (path === '/api/qr' && (method === 'GET' || method === 'HEAD')) {
+    const text = decodeQrQuery(url.searchParams.get('d') || '');
+    if (!text || text.length > MAX_QR_TEXT) {
+      return securityHeaders(json({ error: 'Texte QR invalide' }, 400));
+    }
+    let png: Uint8Array;
+    try {
+      png = qrPngBytes(text);
+    } catch {
+      return securityHeaders(json({ error: 'Texte QR invalide' }, 400));
+    }
+    return securityHeaders(new Response(method === 'HEAD' ? null : png, {
+      status: 200,
+      headers: {
+        'Content-Type': 'image/png',
+        'Content-Length': String(png.length),
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      },
+    }));
   }
 
   // Télémétrie héritée du SDK : acceptée sans effet, pour ne pas polluer la console.

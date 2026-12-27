@@ -45,6 +45,7 @@ const part = {
   // Relay counter scan
   rel_scan_error_security_fallback: 'Bordero security authentication failed: the order visual and the validation code do not match.',
   rel_scan_not_found: 'Parcel not found. Scan the secure Bordero QR, the parcel code or the book ISBN.',
+  rel_scan_free_qr_ambiguous: 'Several parcels share this text. Scan the QR printed by the admin or the parcel code.',
   rel_scan_counter_readonly: 'Read-only counter search. Reception and handover are validated only with the traveler’s or reader’s secure QR.',
   rel_scan_read_error: 'Error while reading the parcel.',
   rel_scan_chip_stock: 'Relay stock',
@@ -310,6 +311,7 @@ const part = {
   rel_pass_generating: 'Generating the visual and secure QR…',
   rel_pass_image_alt: 'Bordero visual {serie}',
   rel_pass_show_qr: 'Show this QR at the relay point',
+  rel_pass_free_qr: 'Pickup QR',
   rel_pass_badge_desc: 'The badge {format} matches only the physical format of the book.',
   rel_pass_visual_fallback: 'Visual',
 };

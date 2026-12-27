@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { base44 } from '@/api/base44Client';
 import { useLang } from '@/lib/LangContext';
+import { qrLibreValue } from '../../../base44/shared/qr';
 
 export default function BorderoSecurityPass({ commande }) {
   const { t } = useLang();
@@ -44,6 +45,19 @@ export default function BorderoSecurityPass({ commande }) {
             </div>
             <div style={{ fontFamily: 'monospace', fontSize: 10, color: 'rgba(26,16,8,0.45)', marginTop: 8, wordBreak: 'break-all' }}>
               {secureCommande.visuel_bordero_code || secureCommande.visuel_bordero_serie || t('rel_pass_visual_fallback')} · {secureCommande.id}
+            </div>
+          </div>
+        </div>
+      )}
+      {!loading && secureCommande?.qr_libre_texte && (
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', marginTop: 14 }}>
+          <div style={{ background: '#fff', padding: 10, border: '1.5px solid var(--encre)' }}>
+            <QRCodeSVG value={qrLibreValue(secureCommande.id, secureCommande.qr_libre_texte)} size={142} bgColor="#ffffff" fgColor="#1a1008" level="M" />
+          </div>
+          <div style={{ flex: 1, minWidth: 160 }}>
+            <div className="font-playfair" style={{ fontWeight: 700, fontSize: 16 }}>{t('rel_pass_free_qr')}</div>
+            <div className="font-fell" style={{ fontStyle: 'italic', fontSize: 12, color: 'rgba(26,16,8,0.6)', lineHeight: 1.6, marginTop: 4, overflowWrap: 'anywhere' }}>
+              {secureCommande.qr_libre_texte}
             </div>
           </div>
         </div>

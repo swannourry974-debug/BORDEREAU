@@ -15,6 +15,7 @@ const AdminDossierCanvas = lazy(() => import('@/components/admin/dossier/AdminDo
 const AdminCatalogueSync = lazy(() => import('@/components/admin/AdminCatalogueSync'));
 const AdminFacturesAEnvoyer = lazy(() => import('@/components/admin/AdminFacturesAEnvoyer'));
 const AdminScannerColis = lazy(() => import('@/components/admin/AdminScannerColis'));
+const AdminQrLivraisons = lazy(() => import('@/components/admin/AdminQrLivraisons'));
 
 const TAB_PANELS = {
   'activite': AdminActivityApp,
@@ -30,6 +31,7 @@ const TAB_PANELS = {
   'catalogue': AdminCatalogueSync,
   'factures': AdminFacturesAEnvoyer,
   'scanner': AdminScannerColis,
+  'qr-livraisons': AdminQrLivraisons,
 };
 
 export default function AdminContentRouter(props) {

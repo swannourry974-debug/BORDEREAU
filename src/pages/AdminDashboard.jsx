@@ -10,6 +10,7 @@ import { useLang } from '@/lib/LangContext';
 const TABS = [
   { id: 'dashboard', labelKey: 'adm_tab_dashboard' },
   { id: 'scanner', labelKey: 'adm_tab_scanner' },
+  { id: 'qr-livraisons', labelKey: 'adm_tab_qr_livraisons' },
   { id: 'validation-relais', labelKey: 'adm_tab_validation_relais' },
   { id: 'validation-voyageurs', labelKey: 'adm_tab_validation_voyageurs' },
   { id: 'activite', labelKey: 'adm_tab_activite' },

@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import { requireAdmin } from '../../shared/adminAuth.ts';
 import { escapeHtml } from '../../shared/html.ts';
+import { qrImagePath, qrLibreValue, MAX_QR_TEXT } from '../../shared/qr.ts';
 
 /**
  * Fonction appelée dès qu'un livre passe au statut "au_relais".
@@ -37,6 +38,12 @@ Deno.serve(async (req) => {
     const dateLimite = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
       .toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
+    const qrTexte = String(commande.qr_libre_texte || '').trim();
+    const qrPayload = qrTexte ? qrLibreValue(commande.id, qrTexte) : '';
+    const qrUrl = qrPayload && qrPayload.length <= MAX_QR_TEXT
+      ? `${new URL(req.url).origin}${qrImagePath(qrPayload)}`
+      : '';
+
     await base44.asServiceRole.integrations.Core.SendEmail({
       to: commande.lecteur_email,
       from_name: 'Bordero — Alerte Arrivée',
@@ -52,7 +59,11 @@ Deno.serve(async (req) => {
 📅 Date limite sans pénalité : ${dateLimite}
 💸 Passé ce délai de 7 jours : 0,50 € de pénalité par jour supplémentaire, reversée directement au commerçant.
 
-Présentez simplement votre email ou le bordero imprimé au commerçant.
+Présentez simplement votre email ou le bordero imprimé au commerçant.${qrUrl ? `
+
+🎫 QR de retrait : ${qrTexte}
+
+[QR_IMAGE] ${qrUrl}` : ''}
 
 — L'équipe Bordero`.trim(),
     });

@@ -34,7 +34,7 @@ function resolve(value: unknown, user: SessionUser | null): unknown {
       else if (path === 'email') resolved = user?.email;
       else if (path === 'role') resolved = user?.role;
       else if (path === 'full_name') resolved = user?.full_name;
-      else resolved = getPath({ data: user?.data ?? {} }, path);
+      else resolved = getPath(user?.data ?? {}, path);
       return resolved === undefined || resolved === null || resolved === '' ? UNRESOLVED : resolved;
     }
   }

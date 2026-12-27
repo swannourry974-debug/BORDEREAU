@@ -25,6 +25,14 @@ test("la règle RLS du relais ne s'ouvre pas quand l'identifiant du compte est v
   assert.equal(matches(regle, commandeLibre, lecteur), false);
 });
 
+test('le relais lié lit les commandes de son point relais, pas celles des autres', () => {
+  const regle = (ENTITY_SCHEMAS as Record<string, { rls: { read: unknown } }>).Commande.rls.read;
+  const relais = { id: 'r1', email: 'relais@test.fr', full_name: 'Relais', role: 'relais', data: { point_relais_id: 'relais-1' } };
+  assert.equal(matches(regle, { ...commandeLibre, point_relais_id: 'relais-1' }, relais), true);
+  assert.equal(matches(regle, { ...commandeLibre, point_relais_id: 'relais-2' }, relais), false);
+  assert.equal(matches(regle, commandeLibre, voyageur), false);
+});
+
 test('la règle RLS laisse le voyageur affecté lire et modifier sa commande', () => {
   const regle = (ENTITY_SCHEMAS as Record<string, { rls: { update: unknown } }>).Commande.rls.update;
   assert.equal(matches(regle, { ...commandeLibre, voyageur_email: 'voyageur@test.fr' }, voyageur), true);

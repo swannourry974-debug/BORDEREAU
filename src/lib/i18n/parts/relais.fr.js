@@ -45,6 +45,7 @@ const part = {
   // Scan comptoir / relais
   rel_scan_error_security_fallback: 'Échec d’authentification de sécurité Bordero : incohérence entre le visuel de commande et le code de validation.',
   rel_scan_not_found: 'Colis introuvable. Scannez le QR sécurisé Bordero, le code colis ou l’ISBN du livre.',
+  rel_scan_free_qr_ambiguous: 'Plusieurs colis partagent ce texte. Scannez le QR imprimé par l’administration ou le code colis.',
   rel_scan_counter_readonly: 'Recherche comptoir en lecture seule. La réception et la remise se valident uniquement par le QR sécurisé du voyageur ou du lecteur.',
   rel_scan_read_error: 'Erreur lors de la lecture du colis.',
   rel_scan_chip_stock: 'Stock relais',
@@ -310,6 +311,7 @@ const part = {
   rel_pass_generating: 'Génération du visuel et du QR sécurisé…',
   rel_pass_image_alt: 'Visuel Bordero {serie}',
   rel_pass_show_qr: 'Présentez ce QR au point relais',
+  rel_pass_free_qr: 'QR de remise',
   rel_pass_badge_desc: 'Le badge {format} correspond uniquement au format physique du livre.',
   rel_pass_visual_fallback: 'Visuel',
 };
