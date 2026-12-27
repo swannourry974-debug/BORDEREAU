@@ -82,7 +82,7 @@ function formatPrice(value, locale) {
 }
 
 /** Annonce scotchée : une mission disponible à accepter. */
-export function CarnetAnnonce({ mission, commission, index = 0, compact = false, onAccept, disabled = false }) {
+export function CarnetAnnonce({ mission, commission, index = 0, compact = false, onAccept, onDetail, disabled = false }) {
   const { t, locale } = useLang();
   const rotations = compact ? TABLET_ROTATIONS : MOBILE_ROTATIONS;
   const rotation = rotations[index % rotations.length];
@@ -189,18 +189,38 @@ export function CarnetAnnonce({ mission, commission, index = 0, compact = false,
           </button>
         )}
       </div>
+
+      {onDetail && (
+        <button
+          type="button"
+          onClick={() => onDetail(mission)}
+          className="bordero-action-secondary"
+          style={{ minHeight: 38, padding: '8px 12px', fontSize: 10, letterSpacing: '0.08em', alignSelf: 'flex-start' }}
+        >
+          {t('voy_detail_voir')}
+        </button>
+      )}
     </AnnonceFrame>
   );
 }
 
 /** Annonce acceptée : mission engagée sur la valise du voyageur. */
-export function CarnetAnnonceAcceptee({ mission, index = 0, compact = false, onScan, onRemove }) {
+export function CarnetAnnonceAcceptee({ mission, index = 0, compact = false, onScan, onRemove, onDetail, onValidate, onRecap }) {
   const { t, locale } = useLang();
   const rotations = compact ? TABLET_ROTATIONS : MOBILE_ROTATIONS;
   const rotation = rotations[index % rotations.length];
   const tapeRotation = TAPE_ROTATIONS[index % TAPE_ROTATIONS.length];
-  const isDelivered = mission.status === 'livree';
+  const isReserved = mission.statut === 'acceptee' || mission.status === 'a_valider';
+  const pendingValidation = isReserved && Boolean(mission.validation_soumise_at);
+  const isDelivered = mission.status === 'livree' || ['livree', 'retiree'].includes(mission.statut);
   const isTransit = mission.status === 'en_transit';
+  const isRecapAvailable = ['engagee', 'en_transit', 'deposee_relais'].includes(mission.statut);
+  const stampColor = isDelivered ? 'var(--statut-valide)' : isReserved ? 'var(--statut-attente)' : 'var(--bordeaux)';
+  const stampLabel = isDelivered
+    ? t('carnet_stamp_livree')
+    : isReserved
+      ? (pendingValidation ? t('mission_en_verification') : t('mission_a_valider'))
+      : t('mission_engagee');
   const meta = [mission.auteur, mission.type, mission.poids].filter(Boolean).join(' · ');
   const relais = mission.point_relais_nom || mission.ville;
 
@@ -224,13 +244,13 @@ export function CarnetAnnonceAcceptee({ mission, index = 0, compact = false, onS
         </div>
         <span style={{
           flexShrink: 0, padding: compact ? '3px 8px' : '4px 10px',
-          border: `2px solid ${isDelivered ? 'var(--statut-valide)' : 'var(--bordeaux)'}`,
+          border: `2px solid ${stampColor}`,
           borderRadius: 4, transform: 'rotate(-6deg)',
           fontFamily: FONT_UI, fontSize: compact ? 9 : 11, fontWeight: 800,
           letterSpacing: 1.5, textTransform: 'uppercase',
-          color: isDelivered ? 'var(--statut-valide)' : 'var(--bordeaux)', whiteSpace: 'nowrap',
+          color: stampColor, whiteSpace: 'nowrap',
         }}>
-          {isDelivered ? t('carnet_stamp_livree') : t('mission_engagee')}
+          {stampLabel}
         </span>
       </div>
 
@@ -274,7 +294,7 @@ export function CarnetAnnonceAcceptee({ mission, index = 0, compact = false, onS
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {onRemove && !isDelivered && (
+          {onRemove && !isDelivered && isReserved && !pendingValidation && (
             <button
               type="button"
               onClick={() => onRemove(mission)}
@@ -284,7 +304,27 @@ export function CarnetAnnonceAcceptee({ mission, index = 0, compact = false, onS
               {t('carnet_retirer')}
             </button>
           )}
-          {isDelivered ? (
+          {isReserved ? (
+            pendingValidation ? (
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '10px 14px',
+                border: '1px solid var(--statut-attente)', color: 'var(--statut-attente)',
+                fontFamily: FONT_UI, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em',
+                textTransform: 'uppercase', whiteSpace: 'nowrap',
+              }}>
+                {t('mission_en_verification')}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onValidate && onValidate(mission)}
+                className="bordero-action-primary"
+                style={{ minHeight: 44, padding: '10px 14px', fontSize: 11, letterSpacing: '0.08em', whiteSpace: 'nowrap' }}
+              >
+                {t('voy_detail_valider')}
+              </button>
+            )
+          ) : isDelivered ? (
             <span style={{
               display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '10px 14px',
               border: '1px solid var(--statut-valide)', color: 'var(--statut-valide)',
@@ -315,6 +355,28 @@ export function CarnetAnnonceAcceptee({ mission, index = 0, compact = false, onS
         </div>
       </div>
 
+      {isRecapAvailable && onRecap && (
+        <button
+          type="button"
+          onClick={() => onRecap(mission)}
+          className="bordero-action-secondary"
+          style={{ minHeight: 40, padding: '9px 12px', fontSize: 10, letterSpacing: '0.08em' }}
+        >
+          📋 {t('voy_recap_bouton')}
+        </button>
+      )}
+
+      {onDetail && (
+        <button
+          type="button"
+          onClick={() => onDetail(mission)}
+          className="bordero-action-secondary"
+          style={{ minHeight: 38, padding: '8px 12px', fontSize: 10, letterSpacing: '0.08em', alignSelf: 'flex-start' }}
+        >
+          {t('voy_detail_voir')}
+        </button>
+      )}
+
       {!isDelivered && (
         <div style={{
           display: 'flex', flexDirection: 'column', gap: 8,
@@ -327,20 +389,31 @@ export function CarnetAnnonceAcceptee({ mission, index = 0, compact = false, onS
           }}>
             {t('carnet_etapes')}
           </div>
-          {!isTransit && (
+          {isReserved ? (
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-              <ShoppingCart size={18} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--bordeaux)' }} />
+              <MapPin size={18} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--bordeaux)' }} />
               <span style={{ fontFamily: FONT_BODY, fontSize: compact ? 14 : 15, lineHeight: 1.35, color: 'var(--encre)' }}>
-                {t('carnet_etape_acheter')}
+                {pendingValidation ? t('carnet_etape_verification') : t('carnet_etape_valider')}
               </span>
             </div>
+          ) : (
+            <>
+              {!isTransit && (
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                  <ShoppingCart size={18} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--bordeaux)' }} />
+                  <span style={{ fontFamily: FONT_BODY, fontSize: compact ? 14 : 15, lineHeight: 1.35, color: 'var(--encre)' }}>
+                    {t('carnet_etape_acheter')}
+                  </span>
+                </div>
+              )}
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                <MapPin size={18} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--bordeaux)' }} />
+                <span style={{ fontFamily: FONT_BODY, fontSize: compact ? 14 : 15, lineHeight: 1.35, color: 'var(--encre)' }}>
+                  {t('carnet_etape_deposer', { relais })}
+                </span>
+              </div>
+            </>
           )}
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-            <MapPin size={18} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--bordeaux)' }} />
-            <span style={{ fontFamily: FONT_BODY, fontSize: compact ? 14 : 15, lineHeight: 1.35, color: 'var(--encre)' }}>
-              {t('carnet_etape_deposer', { relais })}
-            </span>
-          </div>
         </div>
       )}
     </AnnonceFrame>

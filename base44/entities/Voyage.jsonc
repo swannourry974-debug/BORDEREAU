@@ -60,6 +60,14 @@
       "type": "boolean",
       "default": false,
       "description": "Indique si le vol est valid\u00e9 et utilisable pour accepter des missions"
+    },
+    "numero_vol": {
+      "type": "string",
+      "description": "Num\u00e9ro de vol (optionnel)"
+    },
+    "passager": {
+      "type": "string",
+      "description": "Nom du passager (optionnel)"
     }
   },
   "required": [

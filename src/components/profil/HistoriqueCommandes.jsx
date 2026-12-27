@@ -6,6 +6,7 @@ import { useLang } from '@/lib/LangContext';
 const STATUT_CONFIG = {
   en_attente_paiement: { labelKey: 'lec_hc_statut_attente', color: '#8B6914', bg: 'rgba(139,105,20,0.08)', emoji: '⏳' },
   payee:               { labelKey: 'lec_hc_statut_paye',    color: '#1a3a5c', bg: 'rgba(26,58,92,0.08)',   emoji: '✅' },
+  en_preparation:      { labelKey: 'statut_en_preparation', color: '#2a5ca8', bg: 'rgba(42,92,168,0.08)',  emoji: '✈️' },
   en_transit:          { labelKey: 'lec_hc_statut_transit', color: '#1a3a5c', bg: 'rgba(26,58,92,0.1)',    emoji: '✈️' },
   au_relais:           { labelKey: 'lec_hc_statut_relais',  color: '#8B6914', bg: 'rgba(139,105,20,0.12)', emoji: '📦' },
   livree:              { labelKey: 'lec_hc_statut_livre',   color: '#2d6a2d', bg: 'rgba(45,106,45,0.1)',   emoji: '🎉' },
@@ -39,7 +40,8 @@ function StatutBadge({ statut }) {
 
 function TimelineBar({ statut }) {
   const { t } = useLang();
-  const currentIdx = TIMELINE_STEPS.findIndex(s => s.key === statut);
+  // « en_preparation » (livre pris en charge) s'affiche sur l'étape Payé.
+  const currentIdx = statut === 'en_preparation' ? TIMELINE_STEPS.findIndex(s => s.key === 'payee') : TIMELINE_STEPS.findIndex(s => s.key === statut);
   if (statut === 'litige') return null;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginTop: 10, marginBottom: 4 }}>

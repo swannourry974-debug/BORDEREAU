@@ -1726,6 +1726,30 @@ export const ENTITY_SCHEMAS = {
       "justificatif_photo_date": {
         "type": "string",
         "description": "Date ISO d'envoi du justificatif photo"
+      },
+      "isbn_verifie": {
+        "type": "string",
+        "description": "ISBN scanné lors de la validation de la mission"
+      },
+      "isbn_verifie_at": {
+        "type": "string",
+        "description": "Date ISO de vérification de l'ISBN"
+      },
+      "reservation_expire_at": {
+        "type": "string",
+        "description": "Date ISO limite pour fournir les preuves de validation (24 h)"
+      },
+      "validation_soumise_at": {
+        "type": "string",
+        "description": "Date ISO d'envoi des preuves de validation"
+      },
+      "lecteur_notifie_at": {
+        "type": "string",
+        "description": "Date ISO d'envoi de l'e-mail de confirmation au lecteur"
+      },
+      "voyage_id": {
+        "type": "string",
+        "description": "Vol associé à la validation des missions"
       }
     },
     "required": [
@@ -2425,6 +2449,14 @@ export const ENTITY_SCHEMAS = {
         "type": "boolean",
         "default": false,
         "description": "Indique si le vol est validé et utilisable pour accepter des missions"
+      },
+      "numero_vol": {
+        "type": "string",
+        "description": "Numéro de vol (optionnel)"
+      },
+      "passager": {
+        "type": "string",
+        "description": "Nom du passager (optionnel)"
       }
     },
     "required": [

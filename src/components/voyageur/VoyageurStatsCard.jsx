@@ -17,7 +17,8 @@ export default function VoyageurStatsCard({ missions }) {
   const { t } = useLang();
   const livrees = missions.filter(m => ['livree', 'retiree'].includes(m.statut));
   const gainsTotal = livrees.reduce((s, m) => s + (m.commission || 0), 0);
-  const enCours = missions.filter(m => m.statut === 'engagee' || m.statut === 'acceptee').length;
+  const enCours = missions.filter(m => ['acceptee', 'engagee', 'en_transit', 'deposee_relais'].includes(m.statut)).length;
+  const depotsDansLesDelais = missions.filter((m) => m.deposee_relais_at && m.date_limite && new Date(m.deposee_relais_at) <= new Date(m.date_limite)).length;
   const level = getLevel(livrees.length);
 
   // Progress vers le prochain niveau
@@ -93,6 +94,19 @@ export default function VoyageurStatsCard({ missions }) {
             {t('voy_stats_niveau_max')}
           </div>
         )}
+
+        {/* Indicateur relais */}
+        <div style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8,
+          marginTop: 10, paddingTop: 8, borderTop: '1px dashed rgba(26,16,8,0.15)',
+          fontFamily: "'Inter', sans-serif", fontSize: 8, letterSpacing: 1, textTransform: 'uppercase',
+          color: 'rgba(26,16,8,0.45)',
+        }}>
+          <span>🏪 {t('voy_stats_depots_delais')}</span>
+          <span style={{ fontFamily: 'Playfair Display, serif', fontSize: 12, fontWeight: 700, color: 'var(--statut-valide)' }}>
+            {depotsDansLesDelais}
+          </span>
+        </div>
 
         {/* Message motivant */}
         <div style={{

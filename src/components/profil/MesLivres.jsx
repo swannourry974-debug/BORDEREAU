@@ -6,6 +6,7 @@ import { useLang } from '@/lib/LangContext';
 const STATUT_META = {
   en_attente_paiement: { key: 'statut_en_attente_paiement', color: '#8B6914', bg: 'rgba(139,105,20,0.1)', emoji: '⏳', dot: '#8B6914' },
   payee:               { key: 'statut_payee',               color: '#1a3a5c', bg: 'rgba(26,58,92,0.08)',   emoji: '✅', dot: '#1a3a5c' },
+  en_preparation:      { key: 'statut_en_preparation',      color: '#2a5ca8', bg: 'rgba(42,92,168,0.08)',  emoji: '✈️', dot: '#2a5ca8' },
   en_transit:          { key: 'statut_en_transit',           color: '#2a5ca8', bg: 'rgba(42,92,168,0.1)',  emoji: '✈️', dot: '#2a5ca8' },
   au_relais:           { key: 'statut_au_relais',            color: '#8B6914', bg: 'rgba(139,105,20,0.14)', emoji: '📦', dot: '#c47f00' },
   livree:              { key: 'statut_livree',               color: '#2d6a2d', bg: 'rgba(45,106,45,0.1)',  emoji: '🎉', dot: '#2d6a2d' },
@@ -33,7 +34,8 @@ function StatutPill({ statut }) {
 
 function TimelineDots({ statut }) {
   const { t } = useLang();
-  const idx = TIMELINE.indexOf(statut);
+  // « en_preparation » (livre pris en charge) s'affiche sur l'étape Paiement.
+  const idx = statut === 'en_preparation' ? TIMELINE.indexOf('payee') : TIMELINE.indexOf(statut);
   if (idx === -1) return null;
   const TIMELINE_LABELS = [
     t('timeline_commande'), t('timeline_paye'), t('timeline_transit'), t('timeline_relais'), t('timeline_recu'),
@@ -98,7 +100,7 @@ function CommandeCard({ commande }) {
         <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--creme)' }}>
           {t(cfg.key)}
         </span>
-        {commande.statut === 'en_transit' && (
+        {(commande.statut === 'en_transit' || commande.statut === 'en_preparation') && (
           <span style={{ marginLeft: 'auto', fontFamily: 'Special Elite, monospace', fontSize: 8, color: 'rgba(253,252,240,0.7)', letterSpacing: 1 }}>
             {t('livre_en_route')}
           </span>

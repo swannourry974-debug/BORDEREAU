@@ -8,10 +8,13 @@ import CatalogueStepDots from '@/components/catalogue/CatalogueStepDots';
 import BookCard from '@/components/catalogue/BookCard';
 import AddToCartForm from '@/components/catalogue/AddToCartForm';
 import PanierCheckout from '@/components/catalogue/PanierCheckout';
+import ConfirmationCommande from '@/components/catalogue/ConfirmationCommande';
 import { useBookSearch } from '@/hooks/useBookSearch';
 import { useCart } from '@/lib/CartContext';
 import { useCatalogueSelection } from '@/lib/CatalogueSelectionContext';
+import { buildCartItemFromDestination, readLastDestination } from '@/lib/deliveryDestination';
 import { useLang } from '@/lib/LangContext';
+import { toast } from 'sonner';
 
 // Deux pages distinctes :
 //  - /catalogue            : saisie uniquement (titre, auteur, ISBN, voix).
@@ -21,7 +24,7 @@ import { useLang } from '@/lib/LangContext';
 const RESULTS_PATH = '/catalogue/resultats';
 
 export default function PanelCatalogue() {
-  const { t } = useLang();
+  const { t, locale } = useLang();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -29,10 +32,11 @@ export default function PanelCatalogue() {
   const query = (searchParams.get('q') || '').trim();
   const modalParam = searchParams.get('modal');
   const { results, loading, error, search, reset } = useBookSearch();
-  const { items } = useCart();
+  const { items, addItem } = useCart();
   const { selectedBooks, isSelected, toggleSelection, clearSelection, lastSearchQuery, setLastSearchQuery } = useCatalogueSelection();
   const [orderingBook, setOrderingBook] = useState(null);
   const [orderingSelection, setOrderingSelection] = useState(false);
+  const [confirmation, setConfirmation] = useState(null);
 
   const panierOpen = modalParam === 'panier';
 
@@ -58,6 +62,7 @@ export default function PanelCatalogue() {
   };
 
   const openPanier = () => {
+    setConfirmation(null);
     const next = new URLSearchParams(searchParams);
     next.set('modal', 'panier');
     setSearchParams(next);
@@ -80,16 +85,51 @@ export default function PanelCatalogue() {
     closeOrder();
   };
 
+  const handleConfirmed = (payload) => {
+    setConfirmation(payload);
+    closePanier();
+  };
+
+  // Ajout en un geste : réutilise la dernière destination mémorisée.
+  // Sans destination connue, la feuille « Où livrer ? » s'ouvre.
+  const handleQuickAdd = async (book) => {
+    const destination = readLastDestination();
+    const item = destination ? buildCartItemFromDestination(book, destination, locale) : null;
+    if (!item) {
+      setOrderingBook(book);
+      return;
+    }
+    try {
+      await addItem(item);
+      toast.success(t('cat_toast_added_to_cart', { title: book.title }), {
+        description: t('cat_quick_added_desc', { destination: item.adresse }),
+        action: { label: t('cat_view_cart'), onClick: openPanier },
+      });
+    } catch {
+      toast.error(t('cat_purchase_error'));
+    }
+  };
+
   const selectionCount = selectedBooks.length;
   const selectionLabel = t(selectionCount > 1 ? 'catalogue_selection_count_plural' : 'catalogue_selection_count', { n: selectionCount });
   const cartLabel = t(items.length > 1 ? 'catalogue_cart_view_plural' : 'catalogue_cart_view', { n: items.length });
 
   return (
     <>
-      {panierOpen && <PanierCheckout onClose={closePanier} />}
+      {confirmation ? (
+        <ConfirmationCommande
+          commandes={confirmation.commandes}
+          total={confirmation.total}
+          suiviMode={confirmation.suiviMode}
+          onClose={() => setConfirmation(null)}
+          onTrack={() => { setConfirmation(null); navigate('/profil'); }}
+        />
+      ) : panierOpen && (
+        <PanierCheckout onClose={closePanier} onConfirmed={handleConfirmed} />
+      )}
 
       <div>
-        <CatalogueStepDots step={panierOpen ? 3 : (orderingBook || orderingSelection) ? 2 : 1} />
+        <CatalogueStepDots step={confirmation || panierOpen ? 3 : (orderingBook || orderingSelection) ? 2 : 1} />
 
         {items.length > 0 && !panierOpen && (
           <button
@@ -211,7 +251,7 @@ export default function PanelCatalogue() {
                   <>
                     {results.length > 0 && (
                       <div className="mb-3 font-ui text-[11px]" style={{ color: 'var(--encre-douce)' }}>
-                        {t('catalogue_selection_hint')}
+                        {t('catalogue_selection_hint_v2')}
                       </div>
                     )}
                     <div className="pl-0 sm:pl-7">
@@ -224,6 +264,7 @@ export default function PanelCatalogue() {
                           showSavings={false}
                           selected={isSelected(book)}
                           onToggleSelect={toggleSelection}
+                          onQuickAdd={handleQuickAdd}
                           onClick={() => setOrderingBook(book)}
                         />
                       ))}

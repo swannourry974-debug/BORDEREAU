@@ -4,7 +4,6 @@ import { useCart } from '@/lib/CartContext';
 import CouponButton from '@/components/shared/CouponButton';
 import SuiviFacturationChoice from '@/components/catalogue/SuiviFacturationChoice';
 import { base44 } from '@/api/base44Client';
-import { getComparativeSavings } from '@/lib/comparativeRates';
 import { formatEuro } from '@/lib/bookPricing';
 import { toast } from 'sonner';
 import { useLang } from '@/lib/LangContext';
@@ -12,7 +11,7 @@ import { useLang } from '@/lib/LangContext';
 const FORFAITS_STRIPE = { S: 'poche', M: 'broche', L: 'bd' };
 const TRANSIT_STRIPE = { express: 'express', collecte: 'collecte' };
 
-export default function PanierCheckout({ onClose }) {
+export default function PanierCheckout({ onClose, onConfirmed }) {
   const { t, locale } = useLang();
   const { items, removeItem, clearCart, total } = useCart();
   const [coupon, setCoupon] = useState('');
@@ -20,6 +19,7 @@ export default function PanierCheckout({ onClose }) {
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponCampaign, setCouponCampaign] = useState(null);
   const [availablePromos, setAvailablePromos] = useState([]);
+  const [promoOpen, setPromoOpen] = useState(false);
   const [suiviMode, setSuiviMode] = useState('application');
   const [loading, setLoading] = useState(false);
   const isTestPreview = window.self !== window.top;
@@ -57,11 +57,14 @@ export default function PanierCheckout({ onClose }) {
     }
   };
 
+  const removeCoupon = () => {
+    setCouponApplied(false);
+    setCouponDiscount(0);
+    setCouponCampaign(null);
+    setCoupon('');
+  };
+
   const totalFinal = Math.max(0, total - couponDiscount);
-  const economieTotale = items.reduce((sum, item) => {
-    const comparative = item.comparative || getComparativeSavings(item.adresse, item.prixVal);
-    return sum + comparative.savings;
-  }, 0);
 
   const createCommandes = async () => {
     const user = await base44.auth.me().catch(() => null);
@@ -88,13 +91,20 @@ export default function PanierCheckout({ onClose }) {
       };
     }));
     await Promise.all((created || []).map(cmd => base44.functions.invoke('genererQrCommande', { commande_id: cmd.id }).catch(() => null)));
+    return created || [];
+  };
+
+  const finishPurchase = async (created) => {
+    await clearCart();
+    const payload = { commandes: created, total: totalFinal, suiviMode };
+    if (onConfirmed) onConfirmed(payload);
+    else onClose?.();
   };
 
   const completeSimulatedPurchase = async () => {
-    await createCommandes();
-    await clearCart();
+    const created = await createCommandes();
     toast.success(t('cat_test_purchase_done'));
-    onClose?.();
+    await finishPurchase(created);
   };
 
   const handlePay = async () => {
@@ -157,9 +167,11 @@ export default function PanierCheckout({ onClose }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(26,16,8,0.6)', zIndex: 200, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('cat_cart_title')}
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
-        exit={{ y: '100%' }}
         transition={{ type: 'spring', damping: 28, stiffness: 300 }}
         style={{ background: 'var(--creme)', width: '100%', maxWidth: 560, maxHeight: '92vh', overflowY: 'auto', padding: 24, paddingBottom: 'calc(80px + env(safe-area-inset-bottom, 0px))' }}
       >
@@ -171,7 +183,7 @@ export default function PanierCheckout({ onClose }) {
               {t(items.length !== 1 ? 'cat_cart_books_plural' : 'cat_cart_books', { n: items.length })}
             </div>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: 'var(--bordeaux)' }}>✕</button>
+          <button type="button" onClick={onClose} aria-label={t('cat_close')} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: 'var(--bordeaux)' }}>✕</button>
         </div>
 
         {/* Liste des articles */}
@@ -187,42 +199,30 @@ export default function PanierCheckout({ onClose }) {
                 padding: '12px 14px', marginBottom: 10,
                 display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10,
               }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontFamily: 'Playfair Display, serif', fontWeight: 700, fontSize: 13 }}>{item.book.title}</div>
-                  <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.5)', marginTop: 2 }}>
-                    {item.book.author}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontFamily: 'Playfair Display, serif', fontWeight: 700, fontSize: 14, color: 'var(--encre)' }}>{item.book.title}</div>
+                  {item.book.author && (
+                    <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.5)', marginTop: 2 }}>
+                      {item.book.author}
+                    </div>
+                  )}
+                  <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 11, color: 'var(--encre-douce)', marginTop: 6, lineHeight: 1.5 }}>
+                    {[item.adresse || t('cat_destination_to_choose'), item.transit === 'express' ? t('cat_transit_express_word') : t('cat_transit_collectif_word')].filter(Boolean).join(' · ')}
                   </div>
-                  <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, color: 'rgba(26,16,8,0.55)', marginTop: 5, lineHeight: 1.5 }}>
-                    {t('cat_item_book_delivery', { book: formatEuro(item.prixLivre || 0, locale), delivery: formatEuro(item.prixLivraison ?? item.prixVal ?? 0, locale) })}
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, border: '1px solid rgba(26,16,8,0.3)', padding: '1px 6px' }}>
-                      {t('cat_forfait_value', { forfait: item.forfait })}
-                    </span>
-                    <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, border: '1px solid rgba(26,16,8,0.3)', padding: '1px 6px' }}>
-                      {item.transit === 'express' ? t('cat_transit_express') : t('cat_transit_collectif')}
-                    </span>
-                    {item.adresse && (
-                      <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, color: 'rgba(26,16,8,0.5)', padding: '1px 6px' }}>
-                        📍 {item.adresse}
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ marginTop: 8, background: 'rgba(194,65,12,0.08)', border: '1px solid rgba(194,65,12,0.28)', padding: '6px 8px', fontSize: 11, color: 'var(--encre)' }}>
-                    <strong style={{ color: 'var(--cta-orange)' }}>{t('cat_comparative_saved', { n: (item.comparative || getComparativeSavings(item.adresse, item.prixVal)).savings.toFixed(0), destination: (item.comparative || getComparativeSavings(item.adresse, item.prixVal)).destination, alt: (item.comparative || getComparativeSavings(item.adresse, item.prixVal)).bestAlternative.toFixed(2) })}</strong>
-                  </div>
+                  {item.prixLivreARembourser && (
+                    <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 10, color: '#C2410C', marginTop: 4 }}>
+                      {t('cat_to_regularize')}
+                    </div>
+                  )}
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, color: 'rgba(26,16,8,0.45)', lineHeight: 1.7 }}>
-                    {t('cat_ventilation_confirmed')}
-                  </div>
-                  {item.prixLivreARembourser && <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 10, color: '#C2410C', marginTop: 3 }}>{t('cat_to_regularize')}</div>}
-                  <div style={{ fontFamily: 'Playfair Display, serif', fontWeight: 700, fontSize: 16, color: 'var(--bordeaux)', marginTop: 4 }}>
+                  <div style={{ fontFamily: 'Playfair Display, serif', fontWeight: 700, fontSize: 17, color: 'var(--bordeaux)' }}>
                     {formatEuro(item.prixVal ?? ((item.prixLivre || 0) + (item.prixLivraison || 0)), locale)}
                   </div>
                   <button
+                    type="button"
                     onClick={() => removeItem(item.cartId)}
-                    style={{ marginTop: 4, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, color: '#b41414', textDecoration: 'underline' }}
+                    style={{ marginTop: 6, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 1, color: '#b41414', textDecoration: 'underline' }}
                   >
                     {t('cat_remove')}
                   </button>
@@ -230,71 +230,72 @@ export default function PanierCheckout({ onClose }) {
               </div>
             ))}
 
-            {/* Séparateur */}
             <div style={{ height: 1, background: 'repeating-linear-gradient(90deg, rgba(26,16,8,0.15) 0, rgba(26,16,8,0.15) 4px, transparent 4px, transparent 8px)', margin: '16px 0' }} />
-
-            <div style={{ background: 'rgba(45,106,45,0.08)', border: '1.5px solid rgba(45,106,45,0.35)', padding: '12px 14px', marginBottom: 16 }}>
-              <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: '#2d6a2d', marginBottom: 4 }}>
-                {t('cat_total_comparative_gain')}
-              </div>
-              <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 22, fontWeight: 700, color: '#2d6a2d' }}>
-                {t('cat_total_saved', { n: economieTotale.toFixed(0) })}
-              </div>
-              <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.55)', marginTop: 3 }}>
-                {t('cat_comparative_basis')}
-              </div>
-            </div>
 
             <SuiviFacturationChoice value={suiviMode} onChange={setSuiviMode} />
 
-            {availablePromos.length > 0 && !couponApplied && (
-              <div style={{ background: '#fff7ed', border: '1px solid rgba(194,65,12,0.35)', padding: '10px 12px', marginBottom: 14, color: 'var(--encre)' }}>
-                <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--cta-orange)', marginBottom: 4 }}>{t('cat_promo_available')}</div>
-                <div style={{ fontFamily: 'Playfair Display, serif', fontWeight: 700, color: 'var(--bordeaux)', fontSize: 18 }}>{availablePromos[0].code}</div>
-                <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.58)', marginTop: 2 }}>{t('cat_promo_share', { relais: availablePromos[0].point_relais_nom || t('cat_relay_point') })}</div>
-              </div>
-            )}
-
-            {/* Code de parrainage */}
+            {/* Code promo repliable */}
             <div style={{ marginBottom: 16 }}>
-              <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'rgba(26,16,8,0.55)', marginBottom: 6 }}>
-                {t('cat_coupon_label')}
-              </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input
-                  type="text"
-                  value={coupon}
-                  onChange={e => setCoupon(e.target.value)}
-                  placeholder="BIENVENUE…"
-                  disabled={couponApplied}
-                  onKeyDown={e => e.key === 'Enter' && !couponApplied && applyCoupon()}
-                  style={{
-                    flex: 1, background: 'var(--creme)', border: couponApplied ? '1.5px solid #2d6a2d' : '1.5px solid rgba(26,16,8,0.3)',
-                    padding: '8px 12px', fontFamily: 'Special Elite, monospace', fontSize: 12, textTransform: 'uppercase', letterSpacing: 1,
-                    outline: 'none', color: couponApplied ? '#2d6a2d' : 'var(--encre)',
-                  }}
-                />
-                {!couponApplied ? (
+              {couponApplied ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 12px', border: '1px solid rgba(45,106,45,0.4)', background: 'rgba(45,106,45,0.06)' }}>
+                  <span style={{ fontFamily: 'Special Elite, monospace', fontSize: 11, color: '#2d6a2d' }}>
+                    ✓ {coupon.trim().toUpperCase()} · −{formatEuro(couponDiscount, locale)}
+                  </span>
+                  <button type="button" onClick={removeCoupon} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 10, fontFamily: 'Special Elite, monospace', letterSpacing: 1, color: 'rgba(26,16,8,0.5)', textDecoration: 'underline' }}>
+                    {t('cat_remove_code')}
+                  </button>
+                </div>
+              ) : (
+                <>
                   <button
-                    onClick={applyCoupon}
+                    type="button"
+                    onClick={() => setPromoOpen(o => !o)}
+                    aria-expanded={promoOpen}
                     style={{
-                      background: 'var(--encre)', color: 'var(--creme)', border: 'none', padding: '8px 14px',
-                      fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', cursor: 'pointer',
+                      background: 'transparent', border: 'none', padding: 0, cursor: 'pointer',
+                      fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 1.5,
+                      textTransform: 'uppercase', color: 'var(--bordeaux)', textDecoration: 'underline',
                     }}
                   >
-                    {t('cat_apply')}
+                    {promoOpen ? '− ' : '+ '}{t('cat_cart_promo_toggle')}
                   </button>
-                ) : (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#2d6a2d', fontFamily: 'Special Elite, monospace', fontSize: 11 }}>
-                    ✓ −{couponDiscount} €
-                  </div>
-                )}
-              </div>
-              {couponApplied && (
-                <button onClick={() => { setCouponApplied(false); setCouponDiscount(0); setCouponCampaign(null); setCoupon(''); }}
-                  style={{ marginTop: 4, background: 'none', border: 'none', cursor: 'pointer', fontSize: 9, fontFamily: 'Special Elite, monospace', letterSpacing: 1, color: 'rgba(26,16,8,0.45)', textDecoration: 'underline' }}>
-                  {t('cat_remove_code')}
-                </button>
+                  {promoOpen && (
+                    <div style={{ marginTop: 10 }}>
+                      {availablePromos.length > 0 && (
+                        <div style={{ background: '#fff7ed', border: '1px solid rgba(194,65,12,0.35)', padding: '8px 10px', marginBottom: 10, color: 'var(--encre)' }}>
+                          <div style={{ fontFamily: 'Special Elite, monospace', fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--cta-orange)', marginBottom: 2 }}>{t('cat_promo_available')}</div>
+                          <div style={{ fontFamily: 'Playfair Display, serif', fontWeight: 700, color: 'var(--bordeaux)', fontSize: 16 }}>{availablePromos[0].code}</div>
+                          <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, color: 'rgba(26,16,8,0.58)', marginTop: 2 }}>{t('cat_promo_share', { relais: availablePromos[0].point_relais_nom || t('cat_relay_point') })}</div>
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <input
+                          type="text"
+                          value={coupon}
+                          onChange={e => setCoupon(e.target.value)}
+                          placeholder="BIENVENUE…"
+                          aria-label={t('cat_coupon_label')}
+                          onKeyDown={e => e.key === 'Enter' && applyCoupon()}
+                          style={{
+                            flex: 1, background: 'var(--creme)', border: '1.5px solid rgba(26,16,8,0.3)',
+                            padding: '8px 12px', fontFamily: 'Special Elite, monospace', fontSize: 12, textTransform: 'uppercase', letterSpacing: 1,
+                            outline: 'none', color: 'var(--encre)',
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={applyCoupon}
+                          style={{
+                            background: 'var(--encre)', color: 'var(--creme)', border: 'none', padding: '8px 14px',
+                            fontFamily: 'Special Elite, monospace', fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', cursor: 'pointer',
+                          }}
+                        >
+                          {t('cat_apply')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
@@ -315,13 +316,13 @@ export default function PanierCheckout({ onClose }) {
                   {formatEuro(totalFinal, locale)}
                 </div>
               </div>
-              <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 10, opacity: 0.45, marginTop: 4 }}>
-                {t('cat_escrow_released')}
+              <div style={{ fontFamily: 'IM Fell English, serif', fontStyle: 'italic', fontSize: 11, opacity: 0.65, marginTop: 6, lineHeight: 1.4 }}>
+                {t('cat_cart_total_note')}
               </div>
             </div>
 
             <CouponButton onClick={handlePay} disabled={loading} className="w-full py-4 text-center">
-              {loading ? t('cat_loading') : isTestPreview ? t('cat_simulate_test_purchase', { amount: formatEuro(totalFinal) }) : t('cat_pay_card_or_paypal', { amount: formatEuro(totalFinal) }) }
+              {loading ? t('cat_loading') : isTestPreview ? t('cat_simulate_test_purchase', { amount: formatEuro(totalFinal) }) : t('cat_pay_card_or_paypal', { amount: formatEuro(totalFinal) })}
             </CouponButton>
           </>
         )}

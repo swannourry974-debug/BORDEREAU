@@ -8,6 +8,11 @@ const GENERIC_STATUS_MESSAGES = {
     title: 'Votre commande est en préparation',
     detail: 'La facture est générée et le suivi de votre livre est maintenant actif.',
   },
+  en_preparation: {
+    subject: 'Votre livre est pris en charge',
+    title: 'Votre livre est pris en charge par un voyageur',
+    detail: 'Un voyageur Bordero a pris en charge votre livre. Vous serez prévenu quand il partira vers le point relais.',
+  },
   en_transit: {
     subject: 'Votre livre est en cours d’acheminement',
     title: 'Expédié / En cours d’acheminement',
@@ -62,6 +67,21 @@ function buildCollecteDetails(commande) {
   ].filter(Boolean).join('\n');
 }
 
+// Statuts déjà couverts par une notification dédiée (arrivée au relais, livraison).
+const DEDICATED_STATUSES = new Set(['au_relais', 'livree']);
+
+function buildPickupDetails(commande, statut) {
+  const lines = [];
+  if (commande.point_relais_nom) lines.push(`🏪 Point relais : ${escapeHtml(commande.point_relais_nom)}`);
+  if (statut === 'au_relais' && commande.date_limite_collecte) {
+    const limite = new Date(commande.date_limite_collecte);
+    if (!Number.isNaN(limite.getTime())) {
+      lines.push(`📅 À retirer avant le : ${limite.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`);
+    }
+  }
+  return lines.join('\n');
+}
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -80,6 +100,11 @@ export default async function(req) {
     if (oldCommande?.statut === commande.statut) {
       return Response.json({ skipped: true, raison: 'Statut inchangé' });
     }
+    // Évite les doublons : au_relais et livree ont leurs propres e-mails dédiés.
+    // Pour l'Express, la prise en charge (en_preparation) est envoyée par la validation de mission.
+    if (DEDICATED_STATUSES.has(commande.statut) || (!isCollecte && commande.statut === 'en_preparation')) {
+      return Response.json({ skipped: true, raison: 'Notification dédiée' });
+    }
 
     if (!isCollecte && commande.suivi_facturation_mode !== 'email') {
       return Response.json({ success: true, canal: 'application', statut: commande.statut });
@@ -91,6 +116,7 @@ export default async function(req) {
     const message = messages[commande.statut];
     const factureReference = escapeHtml(commande.facture_reference || commande.id);
     const collecteDetails = isCollecte ? buildCollecteDetails(commande) : '';
+    const pickupDetails = buildPickupDetails(commande, commande.statut);
 
     await base44.asServiceRole.integrations.Core.SendEmail({
       to: commande.lecteur_email,
@@ -103,7 +129,7 @@ ${message.title}
 ${message.detail}
 
 📖 Livre : ${escapeHtml(commande.livre_titre || '—')}${commande.livre_auteur ? ` — ${escapeHtml(commande.livre_auteur)}` : ''}
-🌍 Destination : ${escapeHtml(commande.zone_nom || '—')}
+🌍 Destination : ${escapeHtml(commande.zone_nom || '—')}${pickupDetails ? `\n${pickupDetails}` : ''}
 💶 Total facture : ${Number(commande.montant_paye || 0).toFixed(2)} €
 🧾 Référence facture : ${factureReference}${collecteDetails ? `\n${collecteDetails}` : ''}
 

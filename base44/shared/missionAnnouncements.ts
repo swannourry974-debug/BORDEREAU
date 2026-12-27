@@ -137,5 +137,23 @@ export async function expireOpenMissionAnnouncements(base44) {
       await notifyReader(base44, commande, 'Annonce Bordero expirée', `Votre annonce pour « ${mission.livre || commande.livre_titre || 'votre livre'} » n’a pas encore été prise après 7 jours.\n\nVous pouvez attendre qu’un voyageur se propose ou demander l’annulation depuis votre suivi Bordero.`);
     }
   }
-  return { expired };
+
+  // Libère les réservations dont le délai de validation (24 h) est dépassé.
+  // Une mission en cours de vérification (preuves envoyées) reste réservée.
+  const reservations = rows(await base44.asServiceRole.entities.MissionVoyageur.filter({ statut: 'acceptee', reservation_expire_at: { $lte: now } }, { sort: 'reservation_expire_at', limit: 100 }).catch(() => []));
+  let released = 0;
+  for (const mission of reservations) {
+    if (mission.validation_soumise_at) continue;
+    await base44.asServiceRole.entities.MissionVoyageur.update(mission.id, {
+      statut: 'disponible',
+      voyageur_email: '',
+      numero_ordre: null,
+      reservation_expire_at: '',
+      isbn_verifie: '',
+      isbn_verifie_at: '',
+      voyage_id: '',
+    });
+    released += 1;
+  }
+  return { expired, released };
 }

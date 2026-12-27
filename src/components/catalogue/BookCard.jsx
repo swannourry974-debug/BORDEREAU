@@ -1,7 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import BookSavingsBadge from '@/components/catalogue/BookSavingsBadge';
-import PriceBreakdownLine from '@/components/catalogue/PriceBreakdownLine';
 import { useLang } from '@/lib/LangContext';
 
 const COVER_COLORS = [
@@ -11,7 +10,17 @@ const COVER_COLORS = [
   'bg-gradient-to-br from-[#7a4a1a] to-[#4a2a08]',
 ];
 
-export default function BookCard({ book, index, onClick, destination = undefined, deliveryPrice = 0, showSavings = false, selected = false, onToggleSelect = undefined }) {
+export default function BookCard({
+  book,
+  index,
+  onClick,
+  destination = undefined,
+  deliveryPrice = 0,
+  showSavings = false,
+  selected = false,
+  onToggleSelect = undefined,
+  onQuickAdd = undefined,
+}) {
   const { t } = useLang();
   const coverClass = COVER_COLORS[index % COVER_COLORS.length];
 
@@ -55,14 +64,6 @@ export default function BookCard({ book, index, onClick, destination = undefined
           </div>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          {book.type && (
-            <span
-              className="font-ui text-[9px] uppercase tracking-[1.2px]"
-              style={{ padding: '3px 8px', borderRadius: 999, border: '1px solid var(--bordero-line)', color: 'var(--encre-douce)' }}
-            >
-              {book.type}
-            </span>
-          )}
           <span
             className="font-ui text-[11px] font-bold uppercase tracking-[1.2px]"
             style={{ padding: '3px 9px', borderRadius: 999, border: '1px solid var(--bordero-line-strong)', color: 'var(--bordeaux)' }}
@@ -75,33 +76,43 @@ export default function BookCard({ book, index, onClick, destination = undefined
             </span>
           )}
         </div>
-        <PriceBreakdownLine
-          book={book}
-          deliveryPrice={deliveryPrice}
-          destination={destination}
-          className="font-ui mt-2 text-[10px] uppercase tracking-[0.8px]"
-        />
         {showSavings && <BookSavingsBadge destination={destination} price={deliveryPrice} />}
       </div>
 
-      {onToggleSelect && (
-        <button
-          type="button"
-          aria-pressed={selected}
-          aria-label={selected ? t('catalogue_selected_book') : t('catalogue_select_book')}
-          onClick={(e) => { e.stopPropagation(); onToggleSelect(book); }}
-          className="font-ui shrink-0 self-start text-[10px] font-bold uppercase tracking-[1px]"
-          style={{
-            padding: '7px 10px',
-            borderRadius: 999,
-            cursor: 'pointer',
-            border: selected ? '1.5px solid var(--bordeaux)' : '1.5px dashed var(--bordero-line-strong)',
-            background: selected ? 'var(--bordeaux)' : 'transparent',
-            color: selected ? 'var(--creme)' : 'var(--bordeaux)',
-          }}
-        >
-          {selected ? `✓ ${t('catalogue_selected_book')}` : `+ ${t('catalogue_select_book')}`}
-        </button>
+      {(onQuickAdd || onToggleSelect) && (
+        <div className="flex shrink-0 flex-col items-end gap-2 self-start">
+          {onQuickAdd && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onQuickAdd(book); }}
+              aria-label={`${t('cat_quick_add')} ${book.title}`}
+              className="font-ui text-[10px] font-bold uppercase tracking-[1px]"
+              style={{
+                padding: '8px 12px', borderRadius: 999, cursor: 'pointer', whiteSpace: 'nowrap',
+                border: '1.5px solid var(--bordeaux)', background: 'var(--bordeaux)', color: 'var(--creme)',
+              }}
+            >
+              + {t('cat_quick_add')}
+            </button>
+          )}
+          {onToggleSelect && (
+            <button
+              type="button"
+              aria-pressed={selected}
+              aria-label={selected ? t('catalogue_selected_book') : t('catalogue_select_book')}
+              onClick={(e) => { e.stopPropagation(); onToggleSelect(book); }}
+              className="font-ui text-[10px] font-bold uppercase tracking-[1px]"
+              style={{
+                padding: '7px 10px', borderRadius: 999, cursor: 'pointer', whiteSpace: 'nowrap',
+                border: selected ? '1.5px solid var(--bordeaux)' : '1.5px dashed var(--bordero-line-strong)',
+                background: selected ? 'var(--bordeaux)' : 'transparent',
+                color: selected ? 'var(--creme)' : 'var(--bordeaux)',
+              }}
+            >
+              {selected ? `✓ ${t('catalogue_selected_book')}` : `+ ${t('catalogue_select_book')}`}
+            </button>
+          )}
+        </div>
       )}
     </motion.div>
   );

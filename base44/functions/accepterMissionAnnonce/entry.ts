@@ -1,14 +1,23 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
+const MAX_MISSIONS = 10;
+const RESERVATION_HOURS = 24;
+const ACTIVE_STATUSES = ['acceptee', 'engagee', 'en_transit', 'deposee_relais'];
+
 function rows(page) {
   return page?.items || page || [];
 }
 
+// Accepter une mission crée une réservation (statut « acceptee »).
+// Le vol et le scan ISBN sont demandés à l'étape de validation, pas ici.
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.voyageur_bloque || user.voyageur_validation_status === 'bloque') {
+      return Response.json({ error: 'Profil voyageur bloqué.' }, { status: 403 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const missionId = String(body.mission_id || body.missionId || '').trim();
@@ -20,44 +29,43 @@ export default async function(req) {
       return Response.json({ error: 'Annonce indisponible', statut: mission.statut }, { status: 409 });
     }
 
-    const voyages = rows(await base44.asServiceRole.entities.Voyage.filter({ voyageur_email: user.email }, '-updated_date', 20).catch(() => []));
-    const voyageActif = voyages.find(voyage => voyage.actif && voyage.validation_admin === 'valide');
-    if (!voyageActif && user.role !== 'admin') {
-      return Response.json({ error: 'Vol voyageur validé requis' }, { status: 403 });
+    const mine = rows(await base44.asServiceRole.entities.MissionVoyageur.filter({ voyageur_email: user.email }, '-updated_date', 100).catch(() => []));
+    const active = mine.filter((item) => ACTIVE_STATUSES.includes(item.statut));
+
+    if (active.some((item) => item.statut === 'acceptee' && item.validation_soumise_at)) {
+      return Response.json({ error: 'Validation en cours : attendez la réponse avant d’accepter une autre mission.' }, { status: 409 });
+    }
+    if (active.length >= MAX_MISSIONS) {
+      return Response.json({ error: `Valise complète : ${MAX_MISSIONS} missions maximum.` }, { status: 409 });
+    }
+    if (mission.commande_id && active.some((item) => item.commande_id === mission.commande_id)) {
+      return Response.json({ error: 'Ce livre est déjà dans votre valise.' }, { status: 409 });
     }
 
-    const now = new Date().toISOString();
-    const rang = Number(body.numero_ordre || mission.numero_ordre || 1);
+    const now = new Date();
+    const reservation = new Date(now.getTime() + RESERVATION_HOURS * 60 * 60 * 1000);
+    if (mission.date_limite) {
+      const limite = new Date(mission.date_limite);
+      if (Number.isFinite(limite.getTime()) && limite < reservation) reservation.setTime(limite.getTime());
+    }
+
+    const rang = Number(body.numero_ordre || mission.numero_ordre || active.length + 1);
     const commission = Number(body.commission || mission.commission || 0);
+
     const updatedMission = await base44.asServiceRole.entities.MissionVoyageur.update(mission.id, {
       voyageur_email: user.email,
-      statut: 'engagee',
+      statut: 'acceptee',
       numero_ordre: rang,
       commission,
-      acceptee_at: now,
-      trajet_label: voyageActif ? `${voyageActif.depart_ville || 'Départ'} → ${voyageActif.arrivee_ville || mission.ville_destination || 'Destination'}` : mission.ville_destination || 'Destination',
-      depart_ville: voyageActif?.depart_ville || '',
+      acceptee_at: now.toISOString(),
+      reservation_expire_at: reservation.toISOString(),
+      validation_soumise_at: '',
+      isbn_verifie: '',
+      isbn_verifie_at: '',
+      voyage_id: '',
+      trajet_label: mission.ville_destination || 'Destination',
+      depart_ville: '',
     });
-
-    if (mission.commande_id) {
-      const commande = await base44.asServiceRole.entities.Commande.get(mission.commande_id).catch(() => null);
-      if (commande) {
-        await base44.asServiceRole.entities.Commande.update(commande.id, {
-          statut: 'en_preparation',
-          voyageur_email: user.email,
-          mission_id: mission.id,
-        });
-        if (commande.lecteur_email) {
-          await base44.asServiceRole.integrations.Core.SendEmail({
-            to: commande.lecteur_email,
-            from_name: 'Bordero — Missions',
-            subject: `Mission prise — ${commande.livre_titre || mission.livre || 'Votre livre'}`,
-            body: `Bonne nouvelle, votre annonce anonyme a été prise par un voyageur validé.\n\n📖 Livre : ${mission.livre || commande.livre_titre || '—'}\n🌍 Destination : ${mission.ville_destination || commande.zone_nom || '—'}\n🏷️ Relais : ${mission.point_relais_nom || commande.point_relais_nom || '—'}\n\nAucune donnée personnelle n’a été publiée dans l’annonce.`,
-            category: 'transactional',
-          }).catch(() => null);
-        }
-      }
-    }
 
     return Response.json({ success: true, mission: updatedMission });
   } catch (error) {

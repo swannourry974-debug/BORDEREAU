@@ -195,10 +195,16 @@ export async function fetchIsbnMetadata(
 
   const results = [openLibrary, google, isbndb];
   const anyFound = results.some((result) => result.found === true);
+  const anyNotFound = results.some((result) => result.found === false);
   const anyError = results.some((result) => Boolean(result.error));
   let status: IsbnMetadataStatus = 'introuvable';
   if (price && format) status = 'ok';
   else if (anyFound) status = 'partiel';
+  // Une source qui répond « ISBN inconnu » prime sur la panne d'une autre
+  // source : sans aucune fiche trouvée, le statut est « introuvable ».
+  else if (anyNotFound) status = 'introuvable';
+  // Toutes les sources disponibles sont en panne : on ne conclut pas que
+  // l'ISBN est inconnu.
   else if (anyError) status = 'erreur';
 
   return {

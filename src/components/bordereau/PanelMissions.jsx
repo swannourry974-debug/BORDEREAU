@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { Search, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { SectionTitle, BtnCoupon } from './shared';
 import JaugeValise from '../missions/JaugeValise';
 import WalletCard from '../missions/WalletCard';
@@ -11,6 +12,9 @@ import QuotaJauge from '@/components/voyageur/QuotaJauge';
 import VoyageurSectionTabs from '@/components/voyageur/VoyageurSectionTabs';
 import CarnetSlideshow, { CarnetAnnonce, CarnetAnnonceAcceptee, useIsTablet } from '@/components/voyageur/CarnetMissions';
 import { missionMatchesDestination } from '@/components/voyageur/VoyageurTripSearch';
+import MissionDetailModal from '@/components/missions/MissionDetailModal';
+import ValidationMissions from '@/components/missions/ValidationMissions';
+import RecapitulatifDepot from '@/components/missions/RecapitulatifDepot';
 import { BADGES_CONFIG, getBadgesDebloques } from '@/lib/badges';
 import { base44 } from '@/api/base44Client';
 import { ZONES, getQuotaLivres, getQuotaKg } from '@/lib/tarifsConfig';
@@ -25,6 +29,8 @@ const FONT_DISPLAY = "'Playfair Display', serif";
 const FONT_BODY = "'Cormorant Garamond', serif";
 const FONT_UI = "'Inter', sans-serif";
 
+const MAX_MISSIONS = 10;
+
 // Commission Express par zone et rang du livre dans la valise
 function getCommission(zone, rang) {
   const part = zone?.express?.part_voyageur ?? 10.00;
@@ -32,13 +38,20 @@ function getCommission(zone, rang) {
   return Math.round(part * (1 + (rang - 1) * 0.1) * 100) / 100;
 }
 
-function getTotalCommission(missions, zone) {
-  return missions.reduce((t, m, i) => t + getCommission(zone, i + 1), 0);
+function rows(page) {
+  return page?.items || page || [];
 }
 
-const AVAILABLE_MISSIONS = [];
+function mapStatut(statut) {
+  if (statut === 'acceptee') return 'a_valider';
+  if (['en_transit', 'deposee_relais'].includes(statut)) return 'en_transit';
+  if (['livree', 'retiree'].includes(statut)) return 'livree';
+  if (statut === 'engagee') return 'engagee';
+  return undefined;
+}
 
 function formatMissionRecord(record, t, locale = 'fr-FR') {
+  const statut = record.statut || 'disponible';
   return {
     id: record.id,
     source: 'db',
@@ -47,7 +60,10 @@ function formatMissionRecord(record, t, locale = 'fr-FR') {
     depart_ville: record.depart_ville || '',
     trajet_label: record.trajet_label || '',
     point_relais_nom: record.point_relais_nom || '',
-    statut: record.statut,
+    point_relais_id: record.point_relais_id || '',
+    statut,
+    rawStatut: statut,
+    status: mapStatut(statut),
     date: record.date_limite ? t('mission_accepte_jusqu', { date: new Date(record.date_limite).toLocaleDateString(locale) }) : t('mission_disponible'),
     livre: record.livre || t('mission_livre_defaut'),
     auteur: record.auteur || '',
@@ -55,9 +71,17 @@ function formatMissionRecord(record, t, locale = 'fr-FR') {
     poids: record.poids || '200g',
     zone_id: record.zone_id || 'international',
     mode_livraison: record.mode_livraison || 'express',
-    date_limite: record.date_limite,
+    date_limite: record.date_limite || '',
     commission: record.commission,
     commande_id: record.commande_id || '',
+    acceptee_at: record.acceptee_at || '',
+    reservation_expire_at: record.reservation_expire_at || '',
+    validation_soumise_at: record.validation_soumise_at || '',
+    isbn_verifie: record.isbn_verifie || '',
+    isbn_verifie_at: record.isbn_verifie_at || '',
+    lecteur_notifie_at: record.lecteur_notifie_at || '',
+    deposee_relais_at: record.deposee_relais_at || '',
+    voyage_id: record.voyage_id || '',
   };
 }
 
@@ -80,7 +104,7 @@ export default function PanelMissions() {
   const isTablet = useIsTablet();
   useEffect(() => { preloadOnIdle([loadScanValidation]); }, []);
   const [engagees, setEngagees] = useState([]);
-  const [available, setAvailable] = useState(AVAILABLE_MISSIONS);
+  const [available, setAvailable] = useState([]);
   const [scanMission, setScanMission] = useState(null);
   const [newBadge, setNewBadge] = useState(null);
   const [user, setUser] = useState(null);
@@ -93,31 +117,48 @@ export default function PanelMissions() {
   const [activeVoyageurTab, setActiveVoyageurTab] = useState('missions');
   const [searchParams, setSearchParams] = useSearchParams();
   const modalParam = searchParams.get('modal');
-
-  // Wallet (simulé)
-  const [wallet] = useState({ soldeDisponible: 12.50, gainsPrevisionnels: 5.00, virementSuspendu: false });
+  const [wallet, setWallet] = useState({ soldeDisponible: 0, gainsPrevisionnels: 0, virementSuspendu: false });
+  const [relaisList, setRelaisList] = useState([]);
+  const [detailMission, setDetailMission] = useState(null);
+  const [validationOpen, setValidationOpen] = useState(false);
+  const [recapMissions, setRecapMissions] = useState(null);
+  const [busyId, setBusyId] = useState(null);
 
   const loadAvailableMissions = async () => {
-    const missions = await base44.entities.MissionVoyageur.filter({ statut: { $in: ['disponible', 'expiree'] }, mode_livraison: 'express' }, { sort: '-created_date', limit: 80 });
-    const rows = missions?.items || missions || [];
-    setAvailable(rows.length ? rows.map((r) => formatMissionRecord(r, t, locale)) : []);
+    const missions = await base44.entities.MissionVoyageur.filter({ statut: { $in: ['disponible', 'expiree'] }, mode_livraison: 'express' }, { sort: '-created_date', limit: 80 }).catch(() => []);
+    const list = rows(missions);
+    setAvailable(list.map((r) => formatMissionRecord(r, t, locale)));
+  };
+
+  const loadUserData = async (u) => {
+    const [voyageRows, missionRows, walletRows, relaisRows] = await Promise.all([
+      base44.entities.Voyage.filter({ voyageur_email: u.email }, { sort: '-updated_date', limit: 50 }).catch(() => []),
+      base44.entities.MissionVoyageur.filter({ voyageur_email: u.email }, { sort: '-updated_date', limit: 80 }).catch(() => []),
+      base44.entities.VoyageurWallet.filter({ user_email: u.email }, { sort: '-updated_date', limit: 1 }).catch(() => []),
+      base44.entities.PointRelais.list('-updated_date', 200).catch(() => []),
+    ]);
+    const voyageList = rows(voyageRows);
+    const missionList = rows(missionRows);
+    const walletRow = rows(walletRows)[0];
+    setVoyages(voyageList);
+    setRelaisList(rows(relaisRows));
+    setWallet(walletRow
+      ? { soldeDisponible: Number(walletRow.solde_disponible || 0), gainsPrevisionnels: Number(walletRow.gains_previsionnels || 0), virementSuspendu: Boolean(walletRow.virement_suspendu) }
+      : { soldeDisponible: 0, gainsPrevisionnels: 0, virementSuspendu: false });
+    setEngagees(missionList
+      .filter((m) => ['acceptee', 'engagee', 'en_transit', 'deposee_relais', 'livree', 'retiree'].includes(m.statut))
+      .map((m, index) => ({ ...formatMissionRecord(m, t, locale), engaged: true, rang: m.numero_ordre || index + 1 })));
+    const dernierVoyage = voyageList[0];
+    setVoyageurValidationStatus(u.voyageur_validation_status || dernierVoyage?.validation_admin || 'aucune');
+    const voyageValide = voyageList.find((v) => v.actif && v.validation_admin === 'valide');
+    setVoyageActif(voyageValide || null);
   };
 
   useEffect(() => {
     base44.auth.me().then(async (u) => {
       setUser(u);
       if (!u) return;
-      const [voyages, missionsVoyageur] = await Promise.all([
-        base44.entities.Voyage.filter({ voyageur_email: u.email }),
-        base44.entities.MissionVoyageur.filter({ voyageur_email: u.email }, { sort: '-updated_date', limit: 80 }),
-      ]);
-      setVoyages(voyages || []);
-      setEngagees((missionsVoyageur?.items || missionsVoyageur || []).filter(m => ['acceptee', 'engagee', 'en_transit', 'deposee_relais', 'livree', 'retiree'].includes(m.statut)).map((m, index) => ({ ...formatMissionRecord(m, t, locale), engaged: true, status: ['livree', 'retiree'].includes(m.statut) ? 'livree' : ['en_transit', 'deposee_relais'].includes(m.statut) ? 'en_transit' : 'engagee', rang: m.numero_ordre || index + 1 })));
-      const dernierVoyage = voyages[0];
-      setVoyageurValidationStatus(u.voyageur_validation_status || dernierVoyage?.validation_admin || 'aucune');
-      const voyageValide = voyages.find(v => v.actif && v.validation_admin === 'valide');
-      if (voyageValide) setVoyageActif(voyageValide);
-      await loadAvailableMissions();
+      await Promise.all([loadUserData(u), loadAvailableMissions()]);
     }).catch(() => {});
   }, []);
 
@@ -146,66 +187,72 @@ export default function PanelMissions() {
 
   const quotaLivres = getQuotaLivres(zoneVoyage);
   const quotaKg = getQuotaKg(zoneVoyage);
+  const maxLivres = Math.min(MAX_MISSIONS, quotaLivres);
 
-  const missionsActives = engagees.filter(m => m.status !== 'livree');
-  const missionsArchivees = engagees.filter(m => m.status === 'livree' || m.statut === 'retiree');
+  const missionsActives = engagees.filter((m) => m.status !== 'livree' && m.statut !== 'retiree');
+  const missionsArchivees = engagees.filter((m) => m.status === 'livree' || m.statut === 'retiree');
+  const aValider = missionsActives.filter((m) => m.statut === 'acceptee' && !m.validation_soumise_at);
+  const enVerification = missionsActives.filter((m) => m.statut === 'acceptee' && m.validation_soumise_at);
   const validationBloquee = user?.voyageur_bloque || voyageurValidationStatus === 'bloque';
   const validationEnAttente = ['en_attente', 'suspendu'].includes(voyageurValidationStatus);
 
   // Calcul poids total engagé (en grammes)
   const poidsEngageG = missionsActives.reduce((sum, m) => {
     const poidsStr = m.poids || '200g';
-    return sum + parseInt(poidsStr.replace('g', '')) || 200;
+    return sum + (parseInt(poidsStr.replace('g', ''), 10) || 200);
   }, 0);
 
   const livresActifs = missionsActives.length;
-  const totalCommission = getTotalCommission(missionsActives, zoneVoyage);
-  const limitAtteinte = livresActifs >= quotaLivres || poidsEngageG / 1000 >= quotaKg;
-
-  // Stats pour les badges (simulées — missionsAcceptees = nb total engagées)
-  const statsActuelles = {
-    livresLivres: 12,
-    livraisonsRapides: 4,
-    livraisonsUltraRapides: 1,
-    maxLivresParVoyage: livresActifs,
-    missionsAcceptees: 7 + engagees.filter(e => e.engaged).length,
-    paysVisites: 2,
-  };
-
-  // Carnet de missions : annonces disponibles filtrees par la recherche et le voyage actif.
-  const matchesDestination = (mission) => missionMatchesDestination(mission, destination);
-  const missionsMode = available.filter(m => m.mode_livraison === 'express' && matchesDestination(m));
-  const matchVoyage = (mission) => voyageActif
-    ? mission.ville.toLowerCase().includes(voyageActif.arrivee_ville.toLowerCase())
-    : true;
-  const missionsToutes = missionsMode.filter(matchVoyage);
-  const hasDestination = Boolean(destination.trim() || voyageActif);
-  const missionsDestination = hasDestination
-    ? missionsMode.filter(m => (destination.trim() ? true : matchVoyage(m)))
-    : [];
-  const searchedMissionsActives = missionsActives.filter(matchesDestination);
-  const searchedMissionsArchivees = missionsArchivees.filter(matchesDestination);
-  const mesMissions = [...searchedMissionsActives, ...searchedMissionsArchivees];
-
-  const villesDisponibles = [...new Set(available.map(m => m.ville).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b));
+  const limitAtteinte = livresActifs >= maxLivres || poidsEngageG / 1000 >= quotaKg;
+  const acceptBloque = validationBloquee || limitAtteinte || enVerification.length > 0 || livresActifs >= MAX_MISSIONS;
 
   const commissionFor = (mission) => {
     if (mission.commission) return mission.commission;
-    const missionZone = Object.values(ZONES).find(z => z.id === mission.zone_id) || zoneVoyage;
-    return getCommission(missionZone, livresActifs + 1);
+    const missionZone = Object.values(ZONES).find((z) => z.id === mission.zone_id) || zoneVoyage;
+    return getCommission(missionZone, Math.min(MAX_MISSIONS, livresActifs + 1));
+  };
+  const totalCommission = missionsActives.reduce((total, mission) => total + Number(commissionFor(mission) || 0), 0);
+
+  // Stats badges (calculées sur les missions réelles)
+  const missionsLivrees = engagees.filter((m) => ['livree', 'retiree'].includes(m.statut));
+  const dureeHeures = (m) => {
+    if (!m.deposee_relais_at || !m.acceptee_at) return null;
+    const start = new Date(m.acceptee_at).getTime();
+    const end = new Date(m.deposee_relais_at).getTime();
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+    return (end - start) / 3600000;
+  };
+  const statsActuelles = {
+    livresLivres: missionsLivrees.length,
+    livraisonsRapides: engagees.filter((m) => { const h = dureeHeures(m); return h !== null && h <= 72; }).length,
+    livraisonsUltraRapides: engagees.filter((m) => { const h = dureeHeures(m); return h !== null && h <= 24; }).length,
+    maxLivresParVoyage: Math.max(livresActifs, ...engagees.map((m) => m.rang || 0), 0),
+    missionsAcceptees: engagees.length,
+    paysVisites: new Set(engagees.map((m) => m.ville).filter(Boolean)).size,
   };
 
+  // Carnet de missions : annonces disponibles filtrées par la recherche.
+  const matchesDestination = (mission) => missionMatchesDestination(mission, destination);
+  const missionsToutes = available.filter((m) => m.mode_livraison === 'express' && matchesDestination(m));
+  const missionsDestination = destination.trim() ? missionsToutes : [];
+  const searchedMissionsActives = missionsActives.filter(matchesDestination);
+  const searchedMissionsArchivees = missionsArchivees.filter(matchesDestination);
+  const mesMissions = [...searchedMissionsActives, ...searchedMissionsArchivees];
+  const recapDisponibles = missionsActives.filter((m) => ['engagee', 'en_transit', 'deposee_relais'].includes(m.statut));
+
+  const villesDisponibles = [...new Set(available.map((m) => m.ville).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+
   const carnetItems = (carnetView === 'mes-missions'
-    ? mesMissions.map(mission => ({ key: `eng-${mission.id}`, mission, kind: 'engagee' }))
+    ? mesMissions.map((mission) => ({ key: `eng-${mission.id}`, mission, kind: 'engagee' }))
     : (carnetView === 'destination' ? missionsDestination : missionsToutes)
-      .map(mission => ({ key: mission.id, mission, kind: 'annonce' })));
+      .map((mission) => ({ key: mission.id, mission, kind: 'annonce' })));
 
   const carnetEmptyText = carnetView === 'mes-missions'
     ? t('voy_aucune_mission')
     : destination.trim()
       ? t('voy_trip_empty')
-      : carnetView === 'destination' && !voyageActif
+      : carnetView === 'destination'
         ? t('voy_trip_hint')
         : t('voy_aucune_annonce');
 
@@ -213,80 +260,119 @@ export default function PanelMissions() {
     ? t('carnet_total_missions', { n: carnetItems.length })
     : t('carnet_total_annonces', { n: carnetItems.length });
 
-  const acceptMission = (id, commission) => {
-    const mission = available.find(m => m.id === id);
-    if (!mission || limitAtteinte) return;
-    // Verrou critique : ne jamais autoriser l'acceptation sans vol validé
-    if (!voyageActif || user?.voyageur_bloque) {
-      alert(t('voy_erreur_vol_requis'));
-      return;
+  // Récapitulatif de dépôt automatique après validation (e-mail lecteur envoyé)
+  useEffect(() => {
+    if (!user || recapMissions || validationOpen || detailMission) return;
+    const key = `bordero_recap_depot_vu_${user.email}`;
+    try {
+      if (localStorage.getItem(key)) return;
+    } catch { /* stockage indisponible */ }
+    const notified = engagees.filter((m) => m.lecteur_notifie_at && ['engagee', 'en_transit', 'deposee_relais'].includes(m.statut));
+    if (notified.length) {
+      setRecapMissions(notified);
+      try { localStorage.setItem(key, '1'); } catch { /* stockage indisponible */ }
     }
-    const rang = livresActifs + 1;
-    // Recalcul commission selon zone de la mission
-    const missionZone = Object.values(ZONES).find(z => z.id === mission.zone_id) || zoneVoyage;
-    commission = getCommission(missionZone, rang);
+  }, [engagees, user, recapMissions, validationOpen, detailMission]);
 
-    const statsBefore = { ...statsActuelles };
-    const statsAfter = { ...statsActuelles, missionsAcceptees: statsActuelles.missionsAcceptees + 1, maxLivresParVoyage: rang };
+  const acceptMission = async (id) => {
+    const mission = available.find((m) => m.id === id);
+    if (!mission) return false;
+    if (validationBloquee) {
+      toast.error(t('voy_profil_bloque_msg'));
+      return false;
+    }
+    if (limitAtteinte || livresActifs >= MAX_MISSIONS) {
+      toast.error(t('voy_valise_pleine_toast', { max: maxLivres }));
+      return false;
+    }
+    if (enVerification.length > 0) {
+      toast.error(t('voy_val_en_cours_note'));
+      return false;
+    }
+    const rang = Math.min(MAX_MISSIONS, livresActifs + 1);
+    const missionZone = Object.values(ZONES).find((z) => z.id === mission.zone_id) || zoneVoyage;
+    const commission = mission.commission || getCommission(missionZone, rang);
 
+    const statsBefore = statsActuelles;
+    const statsAfter = { ...statsActuelles, missionsAcceptees: statsActuelles.missionsAcceptees + 1, maxLivresParVoyage: Math.max(statsActuelles.maxLivresParVoyage, rang) };
     const before = getBadgesDebloques(statsBefore);
     const after = getBadgesDebloques(statsAfter);
-    const nouveaux = after.filter(id => !before.includes(id));
+    const nouveaux = after.filter((badgeId) => !before.includes(badgeId));
 
-    const engagedMission = { ...mission, engaged: true, status: 'engagee', rang, commission };
-    setEngagees(prev => [...prev, engagedMission]);
-    setAvailable(prev => prev.filter(m => m.id !== id));
-
-    const persist = mission.source === 'db'
-      ? base44.functions.invoke('accepterMissionAnnonce', {
-          mission_id: mission.id,
-          numero_ordre: rang,
-          commission,
-        })
-      : Promise.resolve();
-
-    persist.then((response) => {
-      const savedMission = response?.data?.mission;
-      if (savedMission) {
-        setEngagees(prev => prev.map(m => m.id === mission.id ? { ...formatMissionRecord(savedMission, t, locale), engaged: true, status: 'engagee', rang, commission } : m));
-      }
+    setBusyId(mission.id);
+    try {
+      const response = await base44.functions.invoke('accepterMissionAnnonce', {
+        mission_id: mission.id,
+        numero_ordre: rang,
+        commission,
+      });
+      if (response?.data?.error) throw new Error(response.data.error);
+      const saved = response?.data?.mission;
+      const accepted = saved
+        ? { ...formatMissionRecord(saved, t, locale), engaged: true, rang, commission }
+        : {
+            ...mission,
+            engaged: true,
+            statut: 'acceptee',
+            rawStatut: 'acceptee',
+            status: 'a_valider',
+            rang,
+            commission,
+            acceptee_at: new Date().toISOString(),
+            reservation_expire_at: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+            validation_soumise_at: '',
+          };
+      setEngagees((prev) => [...prev, accepted]);
+      setAvailable((prev) => prev.filter((m) => m.id !== mission.id));
+      toast.success(t('voy_accept_success'));
       if (nouveaux.length > 0) {
-        const badge = BADGES_CONFIG.find(b => b.id === nouveaux[0]);
+        const badge = BADGES_CONFIG.find((b) => b.id === nouveaux[0]);
         if (badge) setTimeout(() => setNewBadge(badge), 500);
       }
-    }).catch(() => {
-      setEngagees(prev => prev.filter(m => m.id !== mission.id));
-      setAvailable(prev => prev.some(m => m.id === mission.id) ? prev : [mission, ...prev]);
-    });
+      return true;
+    } catch (err) {
+      toast.error(err?.response?.data?.error || err?.data?.error || err?.message || t('voy_accept_error'));
+      return false;
+    } finally {
+      setBusyId(null);
+    }
   };
 
-  const removeMission = (mission) => {
+  const removeMission = async (mission) => {
+    if (mission.statut !== 'acceptee' || mission.validation_soumise_at) return;
     const previousEngagees = engagees;
     const previousAvailable = available;
-    setEngagees(prev => prev
-      .filter(m => m.id !== mission.id)
-      .map((m, index) => ({ ...m, rang: index + 1 }))
-    );
-    setAvailable(prev => prev.some(m => m.id === mission.id)
+    setEngagees((prev) => prev.filter((m) => m.id !== mission.id).map((m, index) => ({ ...m, rang: index + 1 })));
+    setAvailable((prev) => (prev.some((m) => m.id === mission.id)
       ? prev
-      : [{ ...mission, engaged: false, status: undefined, rang: undefined, commission: undefined }, ...prev]
-    );
+      : [{ ...mission, engaged: false, status: undefined, rang: undefined, commission: undefined, statut: 'disponible', rawStatut: 'disponible', reservation_expire_at: '', validation_soumise_at: '' }, ...prev]));
 
     if (mission.source === 'db') {
-      base44.entities.MissionVoyageur.update(mission.id, {
-        voyageur_email: '',
-        statut: 'disponible',
-        numero_ordre: null,
-        commission: null,
-      }).catch(() => {
+      try {
+        await base44.entities.MissionVoyageur.update(mission.id, {
+          voyageur_email: '',
+          statut: 'disponible',
+          numero_ordre: null,
+          commission: null,
+          acceptee_at: '',
+          reservation_expire_at: '',
+          validation_soumise_at: '',
+          isbn_verifie: '',
+          isbn_verifie_at: '',
+          voyage_id: '',
+        });
+        toast.success(t('voy_remove_success'));
+      } catch {
         setEngagees(previousEngagees);
         setAvailable(previousAvailable);
-      });
+        toast.error(t('voy_remove_error'));
+      }
     }
+    setDetailMission(null);
   };
 
   const updateMissionStatus = (missionId, status) => {
-    setEngagees(prev => prev.map(m => m.id === missionId ? { ...m, status } : m));
+    setEngagees((prev) => prev.map((m) => (m.id === missionId ? { ...m, status } : m)));
   };
 
   const openMissionAction = (mission, action) => {
@@ -298,10 +384,22 @@ export default function PanelMissions() {
     setModalParam('scan-validation');
   };
 
+  const openRecapForMission = (mission) => {
+    const group = missionsActives.filter((m) => m.id === mission.id
+      || (m.point_relais_id && m.point_relais_id === mission.point_relais_id)
+      || (!m.point_relais_id && m.point_relais_nom === mission.point_relais_nom));
+    setRecapMissions(group.length ? group : [mission]);
+  };
+
+  const relayForMission = (mission) => relaisList.find((r) => r.id === mission.point_relais_id)
+    || relaisList.find((r) => r.nom && r.nom === mission.point_relais_nom)
+    || null;
+
   const handleRefresh = async () => {
-    await loadAvailableMissions();
+    if (user) await Promise.all([loadAvailableMissions(), loadUserData(user)]);
+    else await loadAvailableMissions();
     setDestination('');
-    await new Promise(r => setTimeout(r, 800));
+    await new Promise((r) => setTimeout(r, 800));
   };
 
   const renderCarnetItem = (item, index, compact) => {
@@ -314,6 +412,9 @@ export default function PanelMissions() {
           compact={compact}
           onScan={openMissionAction}
           onRemove={removeMission}
+          onDetail={(m) => setDetailMission(m)}
+          onValidate={() => setValidationOpen(true)}
+          onRecap={openRecapForMission}
         />
       );
     }
@@ -323,8 +424,9 @@ export default function PanelMissions() {
         index={index}
         compact={compact}
         commission={commissionFor(mission)}
-        onAccept={(m) => acceptMission(m.id, commissionFor(m))}
-        disabled={limitAtteinte || validationBloquee || !voyageActif}
+        onAccept={(m) => acceptMission(m.id)}
+        onDetail={(m) => setDetailMission(m)}
+        disabled={acceptBloque || busyId === mission.id}
       />
     );
   };
@@ -439,7 +541,7 @@ export default function PanelMissions() {
       <div style={{ fontFamily: FONT_UI, fontSize: 13, color: 'var(--bois-fonce)' }}>
         {t('carnet_valise_summary', {
           livres: livresActifs,
-          quota: quotaLivres,
+          quota: maxLivres,
           commission: totalCommission.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
         })}
       </div>
@@ -453,6 +555,8 @@ export default function PanelMissions() {
       )}
     </div>
   );
+
+  const validationList = aValider.filter((m) => m.source === 'db');
 
   return (
     <PullToRefresh onRefresh={handleRefresh}>
@@ -492,9 +596,45 @@ export default function PanelMissions() {
                 updateMissionStatus(scanMission.id, 'en_transit');
                 setScanMission(null);
                 clearModalParam('scan-validation');
+                if (user) loadUserData(user).catch(() => {});
               }}
             />
           </Suspense>
+        )}
+
+        {detailMission && (
+          <MissionDetailModal
+            mission={detailMission}
+            relay={relayForMission(detailMission)}
+            busy={busyId === detailMission.id}
+            onClose={() => setDetailMission(null)}
+            onAccept={async (mission) => { const ok = await acceptMission(mission.id); if (ok) setDetailMission(null); }}
+            onValidate={() => { setDetailMission(null); setValidationOpen(true); }}
+            onRemove={(mission) => removeMission(mission)}
+            onRecap={(mission) => { setDetailMission(null); openRecapForMission(mission); }}
+          />
+        )}
+
+        {validationOpen && validationList.length > 0 && (
+          <ValidationMissions
+            missions={validationList}
+            user={user}
+            initialVoyage={voyages[0] || null}
+            onClose={() => setValidationOpen(false)}
+            onSubmitted={() => {
+              setValidationOpen(false);
+              if (user) loadUserData(user).catch(() => {});
+              toast.success(t('voy_val_envoye_toast'));
+            }}
+          />
+        )}
+
+        {recapMissions && (
+          <RecapitulatifDepot
+            missions={recapMissions}
+            relaisList={relaisList}
+            onClose={() => setRecapMissions(null)}
+          />
         )}
 
         <VoyageurSectionTabs active={activeVoyageurTab} onChange={setActiveVoyageurTab} />
@@ -561,21 +701,54 @@ export default function PanelMissions() {
               )}
             </header>
 
-            {!voyageActif && (
-              <div className="bordero-note" data-tone={validationBloquee ? 'alerte' : 'attente'} style={{ marginBottom: 16 }}>
-                {validationBloquee ? t('voy_profil_bloque_msg') : validationEnAttente ? t('voy_vol_attente_msg') : t('voy_vol_aucun_msg')}
+            {validationBloquee ? (
+              <div className="bordero-note" data-tone="alerte" style={{ marginBottom: 16 }}>
+                {t('voy_profil_bloque_msg')}
+              </div>
+            ) : (
+              <div className="bordero-note" data-tone="attente" style={{ marginBottom: 16 }}>
+                {t('voy_reservation_info', { max: maxLivres })}
+              </div>
+            )}
+
+            {enVerification.length > 0 && (
+              <div className="bordero-note" data-tone="attente" style={{ marginBottom: 16 }}>
+                ⏳ {t('voy_val_en_cours_note')}
+              </div>
+            )}
+
+            {!enVerification.length && aValider.length > 0 && (
+              <div className="bordero-note" data-tone="attente" style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <span>{t('voy_val_barre_note', { n: aValider.length })}</span>
+                <button type="button" onClick={() => setValidationOpen(true)} className="bordero-action-primary" style={{ minHeight: 42, padding: '10px 14px', fontSize: 11 }}>
+                  {t('voy_val_barre_btn', { n: aValider.length })}
+                </button>
               </div>
             )}
 
             {limitAtteinte && (
               <div className="bordero-note" data-tone="attente" style={{ marginBottom: 16 }}>
-                {t('voy_quota_atteint_msg', { livres: quotaLivres, kg: quotaKg, zone: zoneVoyage.label })}
+                {t('voy_quota_atteint_msg', { livres: maxLivres, kg: quotaKg, zone: zoneVoyage.label })}
+              </div>
+            )}
+
+            {validationEnAttente && !validationBloquee && (
+              <div className="bordero-note" data-tone="attente" style={{ marginBottom: 16 }}>
+                {t('voy_vol_attente_msg')}
               </div>
             )}
 
             {voyageActif && (
               <div className="bordero-note" data-tone="valide" style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
                 ✈️ <span>{t('voy_filtre_sur', { ville: voyageActif.arrivee_ville, date: voyageActif.date_vol })}</span>
+              </div>
+            )}
+
+            {recapDisponibles.length > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
+                <button type="button" onClick={() => setRecapMissions(recapDisponibles)} className="bordero-action-secondary" style={{ minHeight: 40, padding: '9px 14px', fontSize: 10 }}>
+                  📋 {t('voy_recap_ouvrir')}
+                </button>
               </div>
             )}
 
@@ -594,7 +767,7 @@ export default function PanelMissions() {
               emptyText={carnetEmptyText}
               totalLabel={carnetTotalLabel}
               mobileNote={noteValise}
-              resetKey={`${carnetView}|${destination}|${voyageActif?.id || ''}|${voyageActif?.arrivee_ville || ''}`}
+              resetKey={`${carnetView}|${destination}`}
             />
           </section>
         )}
@@ -633,6 +806,7 @@ export default function PanelMissions() {
                 onVolDeclare={(voyage) => {
                   setVoyageurValidationStatus(voyage.validation_admin || 'en_attente');
                   setShowFormVol(false);
+                  if (user) loadUserData(user).catch(() => {});
                 }}
               />
             )}
@@ -642,3 +816,4 @@ export default function PanelMissions() {
     </PullToRefresh>
   );
 }
+

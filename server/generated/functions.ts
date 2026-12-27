@@ -48,7 +48,8 @@ import fn43 from '../../base44/functions/updateRelayInventory/entry.ts';
 import fn44 from '../../base44/functions/validateCatalogCart/entry.ts';
 import fn45 from '../../base44/functions/validerAchatVoyageur/entry.ts';
 import fn46 from '../../base44/functions/validerLivraison/entry.ts';
-import fn47 from '../../base44/functions/validerRetraitBordero/entry.ts';
+import fn47 from '../../base44/functions/validerMissionsVoyageur/entry.ts';
+import fn48 from '../../base44/functions/validerRetraitBordero/entry.ts';
 
 const __served = ((globalThis as any).__denoServeHandlers ?? []) as FunctionHandler[];
 
@@ -100,5 +101,6 @@ export const FUNCTIONS: Record<string, FunctionHandler> = {
   "validateCatalogCart": fn44 as FunctionHandler,
   "validerAchatVoyageur": fn45 as FunctionHandler,
   "validerLivraison": fn46 as FunctionHandler,
-  "validerRetraitBordero": fn47 as FunctionHandler,
+  "validerMissionsVoyageur": fn47 as FunctionHandler,
+  "validerRetraitBordero": fn48 as FunctionHandler,
 };
