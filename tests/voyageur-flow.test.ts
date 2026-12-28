@@ -18,7 +18,9 @@ const ISBN = isbn13('978207036002');
 const WRONG_ISBN = isbn13('978014044913');
 
 function demain(): string {
-  return new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 function dans7Jours(): string {

@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import EtiquetteBorderoModal from '@/components/etagere/EtiquetteBorderoModal';
 import ScanConsole, { PAPER, EYEBROW, ScanStamp, ScanInfoRow, statutCommande, matchCommande } from '@/components/scan/ScanKit';
 import { useLang } from '@/lib/LangContext';
-import { parseQrLibre } from '../../../base44/shared/qr';
+import { resoudreScanRelais } from '../../../base44/shared/relaisScan';
 
 export default function PanelScanner() {
   const { t, locale } = useLang();
@@ -52,45 +52,19 @@ export default function PanelScanner() {
         return;
       }
 
-      const libre = parseQrLibre(value);
-      if (libre) {
-        const found = await base44.entities.Commande.get(libre.commandeId).catch(() => null);
-        if (!found || String(found.qr_libre_texte || '').trim() !== libre.texte) {
-          setError(t('rel_scan_not_found'));
-        } else {
-          setCommande(found);
-          setNotice(t('rel_scan_counter_readonly'));
-        }
+      const resultat = await resoudreScanRelais(value, {
+        getCommande: (id) => base44.entities.Commande.get(id),
+        listCommandes: () => base44.entities.Commande.list('-created_date', 300),
+        relaisId: relais?.id ? String(relais.id) : '',
+        matchCommande: (item, scan) => matchCommande(item, scan, { fields: ['stripe_session_id', 'code_secret'] }),
+      });
+      if (resultat.errorKey) {
+        setError(t(resultat.errorKey));
         setLoading(false);
         return;
       }
-
-      const rows = await base44.entities.Commande.list('-created_date', 300);
-      let found = (rows || []).find((item) => matchCommande(item, value, { fields: ['stripe_session_id', 'code_secret'] }));
-
-      // Ancien QR libre (texte seul) : accepté seulement s'il désigne une seule commande.
-      if (!found) {
-        const sameText = (rows || []).filter((item) => String(item.qr_libre_texte || '').trim() === value);
-        if (sameText.length === 1) {
-          found = sameText[0];
-        } else if (sameText.length > 1) {
-          const relayId = relais?.id ? String(relais.id) : '';
-          const own = relayId ? sameText.filter((item) => String(item.point_relais_id || '') === relayId) : [];
-          if (own.length === 1) found = own[0];
-          else {
-            setError(t('rel_scan_free_qr_ambiguous'));
-            setLoading(false);
-            return;
-          }
-        }
-      }
-
-      if (!found) {
-        setError(t('rel_scan_not_found'));
-      } else {
-        setCommande(found);
-        setNotice(t('rel_scan_counter_readonly'));
-      }
+      setCommande(resultat.commande);
+      setNotice(t('rel_scan_counter_readonly'));
     } catch {
       setError(t('rel_scan_read_error'));
     }
