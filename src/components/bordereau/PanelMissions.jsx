@@ -339,11 +339,9 @@ export default function PanelMissions() {
     );
 
     if (mission.source === 'db') {
-      base44.entities.MissionVoyageur.update(mission.id, {
-        voyageur_email: '',
-        statut: 'disponible',
-        numero_ordre: null,
-        commission: null,
+      base44.functions.invoke('mettreAJourMissionVoyageur', {
+        mission_id: mission.id,
+        action: 'liberer',
       }).catch(() => {
         setEngagees(previousEngagees);
         setAvailable(previousAvailable);

@@ -34,7 +34,10 @@ export default function PanelScannerVoyageur() {
 
   const handleValidated = async () => {
     if (selectedMission?.id) {
-      await base44.entities.MissionVoyageur.update(selectedMission.id, { statut: 'engagee' });
+      await base44.functions.invoke('mettreAJourMissionVoyageur', {
+        mission_id: selectedMission.id,
+        action: 'engager',
+      });
     }
     setSelectedMission(null);
     await load();

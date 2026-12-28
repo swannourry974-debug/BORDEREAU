@@ -26,13 +26,15 @@ export default function JustificatifPhotoModal({ mission, onClose, onSaved }) {
     setError('');
     try {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-      const updated = await base44.entities.MissionVoyageur.update(mission.id, {
+      const res = await base44.functions.invoke('mettreAJourMissionVoyageur', {
+        mission_id: mission.id,
+        action: 'photo',
         justificatif_photo_uri: file_uri,
         justificatif_photo_nom: file.name,
-        justificatif_photo_date: new Date().toISOString(),
       });
+      const updated = res?.data?.mission;
       setDone(true);
-      onSaved?.(updated);
+      if (updated) onSaved?.(updated);
     } catch (e) {
       setError('Impossible d’enregistrer la photo. Vous pouvez recommencer.');
     }

@@ -41,45 +41,12 @@ export default function ScanValidation({ mission, onValidated, onClose }) {
     // Upload privé du ticket
     const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: ticketFile });
 
-    // Cherche la commande liée à cette mission ou crée un enregistrement temporaire
-    // On crée une commande de validation si elle n'existe pas encore
-    const commandes = await base44.entities.Commande.filter({ livre_titre: mission.livre });
-    const commande = commandes[0];
-
-    if (commande) {
-      const prixAttendu = Number(commande.prix_livre_neuf || 0);
-      const ecartPrix = prixAttendu > 0 ? Math.round((montantTicket - prixAttendu) * 100) / 100 : 0;
-      const alertePrix = prixAttendu > 0 && Math.abs(ecartPrix) > 2;
-      await base44.entities.Commande.update(commande.id, {
-        code_barre_isbn: isbn,
-        ticket_caisse_url: file_uri,
-        ticket_montant: montantTicket,
-        ecart_prix_ticket: ecartPrix,
-        alerte_prix_livre: alertePrix ? `Écart ticket ${ecartPrix.toFixed(2)} € par rapport au prix Google.` : '',
-        scan_valide_par_voyageur: true,
-        voyageur_email: (await base44.auth.me())?.email,
-        validation_admin: alertePrix ? 'en_attente' : 'validee',
-        statut: 'payee',
-      });
-    } else {
-      await base44.entities.Commande.create({
-        livre_titre: mission.livre || mission.livre_titre,
-        lecteur_email: mission.lecteur_email || 'inconnu@bordero.com',
-        zone_nom: mission.ville_destination || mission.ville || '',
-        mode_livraison: 'express',
-        code_barre_isbn: isbn,
-        ticket_caisse_url: file_uri,
-        ticket_montant: montantTicket,
-        prix_livre_neuf: 0,
-        prix_livre_a_rembourser: true,
-        ecart_prix_ticket: 0,
-        alerte_prix_livre: 'Prix Google indisponible : remboursement achat à régulariser sur justificatif.',
-        scan_valide_par_voyageur: true,
-        voyageur_email: (await base44.auth.me())?.email,
-        validation_admin: 'en_attente',
-        statut: 'en_transit',
-      });
-    }
+    await base44.functions.invoke('soumettreValidationAchat', {
+      mission_id: mission.id,
+      isbn,
+      ticket_file_uri: file_uri,
+      ticket_montant: montantTicket,
+    });
 
     setLoading(false);
     setStep('done');

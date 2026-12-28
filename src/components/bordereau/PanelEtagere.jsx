@@ -88,7 +88,7 @@ export default function PanelEtagere({ initialTab = 'bibliotheque' }) {
       zone_nom: 'Bibliothèque Vivante',
       mode_livraison: 'express',
       montant_paye: item.price || 0,
-      statut: 'payee',
+      statut: 'en_attente_paiement',
       suivi_facturation_mode: 'application',
       suivi_active: true,
       facture_reference: `BORD-${Date.now()}-${item.id.slice(0, 4)}`,
