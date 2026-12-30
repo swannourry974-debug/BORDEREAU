@@ -1,6 +1,6 @@
 {
-  "name": "PointRelais",
   "type": "object",
+  "name": "PointRelais",
   "properties": {
     "nom": {
       "type": "string",
@@ -26,12 +26,12 @@
     },
     "type_commerce": {
       "type": "string",
+      "description": "Type de commerce candidat Point Relais",
       "enum": [
         "Boulangerie",
         "Caf\u00e9",
         "Restaurant"
-      ],
-      "description": "Type de commerce candidat Point Relais"
+      ]
     },
     "zone_id": {
       "type": "string",
@@ -43,13 +43,13 @@
     },
     "validation_admin": {
       "type": "string",
+      "description": "Validation administrateur obligatoire avant acc\u00e8s relais",
       "enum": [
         "en_attente",
         "valide",
         "rejete"
       ],
-      "default": "en_attente",
-      "description": "Validation administrateur obligatoire avant acc\u00e8s relais"
+      "default": "en_attente"
     },
     "telephone": {
       "type": "string"
@@ -60,8 +60,8 @@
     },
     "stock_actuel": {
       "type": "number",
-      "default": 0,
-      "description": "Nombre de colis actuellement en stock"
+      "description": "Nombre de colis actuellement en stock",
+      "default": 0
     },
     "actif": {
       "type": "boolean",
@@ -86,7 +86,49 @@
     "create": {
       "$or": [
         {
-          "data.gerant_email": "{{user.email}}"
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "data.gerant_email": "{{user.email}}"
+            },
+            {
+              "data.gerant_email": {
+                "$ne": ""
+              }
+            },
+            {
+              "data.validation_admin": "en_attente"
+            },
+            {
+              "data.actif": false
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {
@@ -104,11 +146,99 @@
             },
             {
               "data.validation_admin": "valide"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
             }
           ]
         },
         {
-          "data.gerant_email": "{{user.email}}"
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.gerant_email": "{{user.email}}"
+            },
+            {
+              "data.gerant_email": {
+                "$ne": ""
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {
@@ -127,7 +257,7 @@
         {
           "$and": [
             {
-              "data.gerant_email": "{{user.email}}"
+              "created_by_id": "{{user.id}}"
             },
             {
               "data.validation_admin": {
@@ -136,6 +266,30 @@
                   "rejete"
                 ]
               }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
             }
           ]
         },
@@ -147,9 +301,44 @@
       ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     }
   }
 }
