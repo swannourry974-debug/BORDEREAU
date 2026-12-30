@@ -1,6 +1,6 @@
 {
-  "name": "MissionVoyageur",
   "type": "object",
+  "name": "MissionVoyageur",
   "properties": {
     "voyageur_email": {
       "type": "string",
@@ -16,12 +16,12 @@
     },
     "mode_livraison": {
       "type": "string",
+      "description": "Les voyageurs ne voient et n'acceptent que les missions express",
       "enum": [
         "express",
         "collectif"
       ],
-      "default": "express",
-      "description": "Les voyageurs ne voient et n'acceptent que les missions express"
+      "default": "express"
     },
     "livre": {
       "type": "string",
@@ -155,7 +155,71 @@
     "read": {
       "$or": [
         {
-          "data.voyageur_email": "{{user.email}}"
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$and": [
+            {
+              "data.voyageur_email": "{{user.email}}"
+            },
+            {
+              "data.voyageur_email": {
+                "$ne": ""
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "$and": [
@@ -205,9 +269,6 @@
     },
     "update": {
       "$or": [
-        {
-          "data.voyageur_email": "{{user.email}}"
-        },
         {
           "user_condition": {
             "role": "admin"
