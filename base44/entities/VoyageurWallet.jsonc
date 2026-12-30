@@ -1,6 +1,6 @@
 {
-  "name": "VoyageurWallet",
   "type": "object",
+  "name": "VoyageurWallet",
   "properties": {
     "user_email": {
       "type": "string",
@@ -8,23 +8,23 @@
     },
     "solde_disponible": {
       "type": "number",
-      "default": 0,
-      "description": "Gains confirm\u00e9s disponibles pour virement"
+      "description": "Gains confirm\u00e9s disponibles pour virement",
+      "default": 0
     },
     "gains_previsionnels": {
       "type": "number",
-      "default": 0,
-      "description": "Gains en attente de confirmation relais"
+      "description": "Gains en attente de confirmation relais",
+      "default": 0
     },
     "livres_actifs": {
       "type": "number",
-      "default": 0,
-      "description": "Nombre de livres en cours de transport (max 10)"
+      "description": "Nombre de livres en cours de transport (max 10)",
+      "default": 0
     },
     "virement_suspendu": {
       "type": "boolean",
-      "default": false,
-      "description": "Suspendu suite \u00e0 un signalement relais"
+      "description": "Suspendu suite \u00e0 un signalement relais",
+      "default": false
     },
     "trajet_actif": {
       "type": "string",
@@ -32,22 +32,22 @@
     },
     "demande_virement_methode": {
       "type": "string",
+      "description": "M\u00e9thode demand\u00e9e pour r\u00e9clamer les gains",
       "enum": [
         "paypal",
         "stripe"
-      ],
-      "description": "M\u00e9thode demand\u00e9e pour r\u00e9clamer les gains"
+      ]
     },
     "demande_virement_statut": {
       "type": "string",
+      "description": "Statut de la demande de paiement voyageur",
       "enum": [
         "aucune",
         "en_attente",
         "traitee",
         "rejetee"
       ],
-      "default": "aucune",
-      "description": "Statut de la demande de paiement voyageur"
+      "default": "aucune"
     },
     "demande_virement_montant": {
       "type": "number",
@@ -70,7 +70,40 @@
     "read": {
       "$or": [
         {
-          "data.user_email": "{{user.email}}"
+          "$and": [
+            {
+              "data.user_email": "{{user.email}}"
+            },
+            {
+              "data.user_email": {
+                "$ne": ""
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {
