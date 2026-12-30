@@ -1,6 +1,6 @@
 {
-  "name": "NotationVoyageur",
   "type": "object",
+  "name": "NotationVoyageur",
   "properties": {
     "mission_id": {
       "type": "string",
@@ -43,7 +43,43 @@
     "create": {
       "$or": [
         {
-          "data.lecteur_email": "{{user.email}}"
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "data.lecteur_email": "{{user.email}}"
+            },
+            {
+              "data.lecteur_email": {
+                "$ne": ""
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {
@@ -55,10 +91,71 @@
     "read": {
       "$or": [
         {
-          "data.lecteur_email": "{{user.email}}"
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
-          "data.voyageur_email": "{{user.email}}"
+          "$and": [
+            {
+              "data.voyageur_email": "{{user.email}}"
+            },
+            {
+              "data.voyageur_email": {
+                "$ne": ""
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {
