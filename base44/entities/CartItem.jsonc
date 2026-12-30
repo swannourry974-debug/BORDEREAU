@@ -1,6 +1,6 @@
 {
-  "name": "CartItem",
   "type": "object",
+  "name": "CartItem",
   "properties": {
     "user_email": {
       "type": "string",
@@ -44,7 +44,43 @@
     "create": {
       "$or": [
         {
-          "data.user_email": "{{user.email}}"
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "data.user_email": "{{user.email}}"
+            },
+            {
+              "data.user_email": {
+                "$ne": ""
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {
@@ -56,7 +92,35 @@
     "read": {
       "$or": [
         {
-          "data.user_email": "{{user.email}}"
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {
@@ -68,7 +132,35 @@
     "update": {
       "$or": [
         {
-          "data.user_email": "{{user.email}}"
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {
@@ -80,7 +172,35 @@
     "delete": {
       "$or": [
         {
-          "data.user_email": "{{user.email}}"
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {

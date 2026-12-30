@@ -1,6 +1,6 @@
 {
-  "name": "VoyageurBadge",
   "type": "object",
+  "name": "VoyageurBadge",
   "properties": {
     "user_email": {
       "type": "string",
@@ -37,7 +37,40 @@
     "read": {
       "$or": [
         {
-          "data.user_email": "{{user.email}}"
+          "$and": [
+            {
+              "data.user_email": "{{user.email}}"
+            },
+            {
+              "data.user_email": {
+                "$ne": ""
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {

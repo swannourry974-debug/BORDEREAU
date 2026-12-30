@@ -1,6 +1,6 @@
 {
-  "name": "Commande",
   "type": "object",
+  "name": "Commande",
   "properties": {
     "lecteur_email": {
       "type": "string",
@@ -48,12 +48,12 @@
     },
     "collecte_batch_statut": {
       "type": "string",
+      "description": "Progression de regroupement Collecte par carton de 40 livres",
       "enum": [
         "en_attente_40",
         "malle_creee"
       ],
-      "default": "en_attente_40",
-      "description": "Progression de regroupement Collecte par carton de 40 livres"
+      "default": "en_attente_40"
     },
     "collecte_regroupee_le": {
       "type": "string",
@@ -73,8 +73,8 @@
     },
     "montant_reduction_collecte": {
       "type": "number",
-      "default": 0,
-      "description": "R\u00e9duction Collecte valid\u00e9e c\u00f4t\u00e9 serveur"
+      "description": "R\u00e9duction Collecte valid\u00e9e c\u00f4t\u00e9 serveur",
+      "default": 0
     },
     "transporteur_assigne": {
       "type": "string",
@@ -100,17 +100,17 @@
     },
     "suivi_facturation_mode": {
       "type": "string",
+      "description": "Choix utilisateur pour recevoir le suivi et la facture",
       "enum": [
         "email",
         "application"
       ],
-      "default": "application",
-      "description": "Choix utilisateur pour recevoir le suivi et la facture"
+      "default": "application"
     },
     "suivi_active": {
       "type": "boolean",
-      "default": true,
-      "description": "Indique si le suivi de commande est activ\u00e9"
+      "description": "Indique si le suivi de commande est activ\u00e9",
+      "default": true
     },
     "facture_reference": {
       "type": "string",
@@ -126,13 +126,13 @@
     },
     "facture_envoi_statut": {
       "type": "string",
+      "description": "Etat d'envoi de la facture par e-mail au lecteur",
       "enum": [
         "a_envoyer",
         "envoyee",
         "echec"
       ],
-      "default": "a_envoyer",
-      "description": "Etat d'envoi de la facture par e-mail au lecteur"
+      "default": "a_envoyer"
     },
     "facture_envoyee_le": {
       "type": "string",
@@ -186,12 +186,12 @@
     },
     "format_livre_bordero": {
       "type": "string",
+      "description": "Format physique strict du livre pour le protocole Bordero",
       "enum": [
         "S",
         "M",
         "L"
-      ],
-      "description": "Format physique strict du livre pour le protocole Bordero"
+      ]
     },
     "qr_code_token": {
       "type": "string",
@@ -227,13 +227,13 @@
     },
     "penalite_retard": {
       "type": "number",
-      "default": 0,
-      "description": "P\u00e9nalit\u00e9 cumul\u00e9e en \u20ac (0,50\u20ac/jour apr\u00e8s 7j) revers\u00e9e au relais"
+      "description": "P\u00e9nalit\u00e9 cumul\u00e9e en \u20ac (0,50\u20ac/jour apr\u00e8s 7j) revers\u00e9e au relais",
+      "default": 0
     },
     "jours_retard": {
       "type": "number",
-      "default": 0,
-      "description": "Nombre de jours de retard au-del\u00e0 du d\u00e9lai de gr\u00e2ce de 7 jours"
+      "description": "Nombre de jours de retard au-del\u00e0 du d\u00e9lai de gr\u00e2ce de 7 jours",
+      "default": 0
     },
     "notes": {
       "type": "string"
@@ -278,18 +278,18 @@
     },
     "prix_livre_neuf": {
       "type": "number",
-      "default": 0,
-      "description": "Prix du livre neuf factur\u00e9 au lecteur depuis Google Books, hors livraison"
+      "description": "Prix du livre neuf factur\u00e9 au lecteur depuis Google Books, hors livraison",
+      "default": 0
     },
     "prix_livre_a_rembourser": {
       "type": "boolean",
-      "default": false,
-      "description": "Prix Google absent : achat du livre \u00e0 r\u00e9gulariser sur justificatif"
+      "description": "Prix Google absent : achat du livre \u00e0 r\u00e9gulariser sur justificatif",
+      "default": false
     },
     "remboursement_livre_libere": {
       "type": "boolean",
-      "default": false,
-      "description": "Indique si le prix du livre en s\u00e9questre a \u00e9t\u00e9 lib\u00e9r\u00e9 au voyageur"
+      "description": "Indique si le prix du livre en s\u00e9questre a \u00e9t\u00e9 lib\u00e9r\u00e9 au voyageur",
+      "default": false
     },
     "remboursement_livre_libere_le": {
       "type": "string",
@@ -297,8 +297,8 @@
     },
     "montant_rembourse_voyageur": {
       "type": "number",
-      "default": 0,
-      "description": "Montant cr\u00e9dit\u00e9 au wallet voyageur lors du d\u00e9p\u00f4t relais"
+      "description": "Montant cr\u00e9dit\u00e9 au wallet voyageur lors du d\u00e9p\u00f4t relais",
+      "default": 0
     },
     "frais_port_ref": {
       "type": "number",
@@ -334,10 +334,46 @@
     "create": {
       "$or": [
         {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "data.lecteur_email": "{{user.email}}"
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "data.lecteur_email": "{{user.email}}"
+            },
+            {
+              "data.lecteur_email": {
+                "$ne": ""
+              }
+            },
+            {
+              "data.statut": "en_attente_paiement"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {
@@ -349,13 +385,71 @@
     "read": {
       "$or": [
         {
-          "created_by_id": "{{user.id}}"
+          "$and": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
-          "created_by": "{{user.email}}"
-        },
-        {
-          "data.lecteur_email": "{{user.email}}"
+          "$and": [
+            {
+              "data.lecteur_email": "{{user.email}}"
+            },
+            {
+              "data.lecteur_email": {
+                "$ne": ""
+              }
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "$and": [
@@ -363,7 +457,36 @@
               "data.voyageur_email": "{{user.email}}"
             },
             {
+              "data.voyageur_email": {
+                "$ne": ""
+              }
+            },
+            {
               "data.mode_livraison": "express"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
             }
           ]
         },
@@ -374,12 +497,12 @@
             },
             {
               "data.point_relais_id": {
-                "$exists": true
+                "$ne": ""
               }
             },
             {
-              "data.point_relais_id": {
-                "$ne": ""
+              "user_condition": {
+                "role": "relais"
               }
             }
           ]
@@ -405,28 +528,30 @@
             },
             {
               "data.statut": "en_attente_paiement"
-            }
-          ]
-        },
-        {
-          "$and": [
-            {
-              "data.voyageur_email": "{{user.email}}"
             },
             {
-              "data.mode_livraison": "express"
-            }
-          ]
-        },
-        {
-          "$and": [
-            {
-              "data.point_relais_id": "{{user.data.point_relais_id}}"
-            },
-            {
-              "data.point_relais_id": {
-                "$ne": ""
-              }
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
             }
           ]
         },
@@ -446,6 +571,30 @@
             },
             {
               "data.statut": "en_attente_paiement"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "role": "lecteur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "voyageur"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "relais"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                }
+              ]
             }
           ]
         },

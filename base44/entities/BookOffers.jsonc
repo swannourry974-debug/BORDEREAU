@@ -1,6 +1,6 @@
 {
-  "name": "BookOffers",
   "type": "object",
+  "name": "BookOffers",
   "properties": {
     "book_id": {
       "type": "string",
@@ -56,8 +56,8 @@
     },
     "merged": {
       "type": "boolean",
-      "default": false,
-      "description": "Offre fusionn\u00e9e vers une offre canonique sans suppression"
+      "description": "Offre fusionn\u00e9e vers une offre canonique sans suppression",
+      "default": false
     },
     "merged_into": {
       "type": "string",
@@ -75,8 +75,33 @@
     "currency"
   ],
   "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
     "read": {
       "$or": [
+        {
+          "user_condition": {
+            "role": "lecteur"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "voyageur"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "relais"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
         {
           "user_condition": {
             "role": "admin"
@@ -88,11 +113,6 @@
           }
         }
       ]
-    },
-    "create": {
-      "user_condition": {
-        "role": "admin"
-      }
     },
     "update": {
       "user_condition": {
