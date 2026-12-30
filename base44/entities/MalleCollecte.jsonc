@@ -1,6 +1,6 @@
 {
-  "name": "MalleCollecte",
   "type": "object",
+  "name": "MalleCollecte",
   "properties": {
     "point_relais_id": {
       "type": "string",
@@ -20,13 +20,13 @@
     },
     "statut": {
       "type": "string",
+      "description": "Statut logistique de la malle Collecte g\u00e9r\u00e9e par Bordero",
       "enum": [
         "en_preparation",
         "en_transit",
         "arrivee_relais"
       ],
-      "default": "en_preparation",
-      "description": "Statut logistique de la malle Collecte g\u00e9r\u00e9e par Bordero"
+      "default": "en_preparation"
     },
     "transporteur_assigne": {
       "type": "string",
@@ -38,18 +38,18 @@
     },
     "poids_actuel_kg": {
       "type": "number",
-      "default": 0,
-      "description": "Poids cumul\u00e9 de la malle Collecte"
+      "description": "Poids cumul\u00e9 de la malle Collecte",
+      "default": 0
     },
     "nombre_commandes": {
       "type": "number",
-      "default": 0,
-      "description": "Nombre de commandes Collecte rattach\u00e9es \u00e0 cette malle"
+      "description": "Nombre de commandes Collecte rattach\u00e9es \u00e0 cette malle",
+      "default": 0
     },
     "capacite_commandes": {
       "type": "number",
-      "default": 40,
-      "description": "Capacit\u00e9 stricte du carton Collecte"
+      "description": "Capacit\u00e9 stricte du carton Collecte",
+      "default": 40
     },
     "numero_carton": {
       "type": "string",
@@ -105,6 +105,11 @@
             {
               "data.point_relais_id": {
                 "$ne": ""
+              }
+            },
+            {
+              "user_condition": {
+                "role": "relais"
               }
             }
           ]
