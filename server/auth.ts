@@ -347,16 +347,39 @@ export function clientIp(request: Request): string {
 
 // --- Contrôles de requête -------------------------------------------------
 
-export function sameOrigin(request: Request, env: Env): boolean {
-  const origin = request.headers.get('Origin');
-  if (!origin) {
-    // Requêtes sans Origin (curl, cron) : accepté seulement hors navigateur authentifié.
-    return request.headers.get('Sec-Fetch-Site') === null;
-  }
+function getAllowedOrigins(request: Request, env: Env): Set<string> {
   const requestUrl = new URL(request.url);
   const allowed = new Set<string>([requestUrl.origin]);
-  if (env.APP_ORIGIN) allowed.add(env.APP_ORIGIN.replace(/\/$/, ''));
-  return allowed.has(origin);
+  if (env.APP_ORIGIN) allowed.add(env.APP_ORIGIN.replace(/\/+$/, ''));
+  return allowed;
+}
+
+export function getAllowedOrigin(request: Request, env: Env): string | null {
+  const origin = request.headers.get('Origin');
+  if (!origin) return null;
+  return getAllowedOrigins(request, env).has(origin) ? origin : null;
+}
+
+export function sameOrigin(request: Request, env: Env): boolean {
+  const fetchSite = request.headers.get('Sec-Fetch-Site');
+  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+    return false;
+  }
+  const allowed = getAllowedOrigins(request, env);
+  const origin = request.headers.get('Origin');
+  if (origin) {
+    return allowed.has(origin);
+  }
+  const referer = request.headers.get('Referer');
+  if (referer) {
+    try {
+      return allowed.has(new URL(referer).origin);
+    } catch {
+      return false;
+    }
+  }
+  // Requêtes sans Origin ni Referer (curl, cron) : refusées si elles portent un cookie de session navigateur.
+  return fetchSite === null && !request.headers.get('Cookie');
 }
 
 export function jsonError(message: string, status = 400): Response {

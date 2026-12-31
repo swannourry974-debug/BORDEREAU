@@ -1,6 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 
+function getSafeTicketUrl(raw) {
+  const val = String(raw || '').trim();
+  if (!val) return null;
+  if (val.startsWith('/api/files/') && !val.includes('..')) return val;
+  if (val.startsWith('https://') || val.startsWith('http://')) {
+    try {
+      const parsed = new URL(val);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export default function ValidationLivraisons({ readOnly = false }) {
   const [commandes, setCommandes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -131,28 +146,37 @@ export default function ValidationLivraisons({ readOnly = false }) {
                 </div>
 
                 {/* Ticket de caisse */}
-                {c.ticket_caisse_url && (
-                  <div style={{ marginBottom: 16 }}>
-                    <div style={{ fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 8 }}>
-                      Ticket de caisse fourni par le voyageur
+                {c.ticket_caisse_url && (() => {
+                  const safeTicketUrl = getSafeTicketUrl(c.ticket_caisse_url);
+                  return (
+                    <div style={{ marginBottom: 16 }}>
+                      <div style={{ fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))', marginBottom: 8 }}>
+                        Ticket de caisse fourni par le voyageur
+                      </div>
+                      {safeTicketUrl ? (
+                        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                          <img
+                            src={safeTicketUrl}
+                            alt="Ticket de caisse"
+                            style={{ maxHeight: 200, maxWidth: 200, objectFit: 'contain', border: '1.5px solid hsl(var(--border))', background: 'white' }}
+                          />
+                          <a
+                            href={safeTicketUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ fontSize: 11, color: 'var(--bordeaux)', textDecoration: 'underline', cursor: 'pointer' }}
+                          >
+                            🔍 Voir en grand
+                          </a>
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: 11, color: 'hsl(var(--muted-foreground))', fontStyle: 'italic' }}>
+                          Justificatif stocké en fichier privé (lien direct indisponible).
+                        </div>
+                      )}
                     </div>
-                    <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                      <img
-                        src={c.ticket_caisse_url}
-                        alt="Ticket de caisse"
-                        style={{ maxHeight: 200, maxWidth: 200, objectFit: 'contain', border: '1.5px solid hsl(var(--border))', background: 'white' }}
-                      />
-                      <a
-                        href={c.ticket_caisse_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: 11, color: 'var(--bordeaux)', textDecoration: 'underline', cursor: 'pointer' }}
-                      >
-                        🔍 Voir en grand
-                      </a>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* Zone décision admin */}
                 {isPending && !readOnly && (

@@ -10,6 +10,7 @@ import {
   destroySession,
   destroyUserSessions,
   findUserByEmail,
+  getAllowedOrigin,
   hashPassword,
   hashToken,
   isEmail,
@@ -393,14 +394,19 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   if (method === 'OPTIONS') {
+    const allowedOrigin = getAllowedOrigin(request, env);
+    if (!allowedOrigin) {
+      return securityHeaders(new Response(null, { status: 403, headers: { Vary: 'Origin' } }));
+    }
     return securityHeaders(
       new Response(null, {
         status: 204,
         headers: {
-          'Access-Control-Allow-Origin': request.headers.get('Origin') ?? '',
+          'Access-Control-Allow-Origin': allowedOrigin,
           'Access-Control-Allow-Credentials': 'true',
           'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
           'Access-Control-Allow-Headers': 'Content-Type',
+          Vary: 'Origin',
         },
       }),
     );

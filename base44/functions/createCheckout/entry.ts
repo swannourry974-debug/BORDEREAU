@@ -76,29 +76,51 @@ export default async function(req) {
 
     const zones = await base44.asServiceRole.entities.ZonesTarifs.filter({ actif: true }, '-updated_date', 200);
     const normalize = (value = '') => normalizeDestination(value).replace(/[^a-z0-9]+/g, ' ').trim();
-    const requested = normalize(`${zone_nom || ''} ${adresse || ''}`);
-    const zone = zones.find(z => z.id === zone_id)
-      || zones.find(z => normalize(z.zone_nom) && requested.includes(normalize(z.zone_nom)))
-      || zones.find(z => normalize(z.pays_nom) && requested.includes(normalize(z.pays_nom)))
-      || zones.find(z => normalize(z.pays_code) && requested.includes(normalize(z.pays_code)))
-      // Fallback : zone internationale si rien ne match (évite erreur 400 silencieuse)
-      || zones.find(z => z.id === 'international')
-      || zones[0];
-
-    if (!zone) return Response.json({ error: 'Zone tarifaire introuvable. Veuillez sélectionner une destination valide.' }, { status: 400 });
-
-    // Vérification cohérence adresse/zone désactivée quand zone_id est fourni directement
-    if (!zone_id) {
-      const adresseNorm = normalize(adresse);
-      const zoneNomNorm = normalize(zone.zone_nom);
-      if (adresseNorm && zoneNomNorm && !adresseNorm.includes(zoneNomNorm) && !zoneNomNorm.includes(adresseNorm)) {
-        console.warn(`[createCheckout] Zone déduite (${zone.zone_nom}) potentiellement incohérente avec adresse: ${adresse}`);
-      }
-    }
+    const matchZoneByText = (text = '') => {
+      const norm = normalize(text);
+      if (!norm) return null;
+      return (
+        zones.find(z => normalize(z.zone_nom) && norm.includes(normalize(z.zone_nom)))
+        || zones.find(z => normalize(z.pays_nom) && norm.includes(normalize(z.pays_nom)))
+        || zones.find(z => {
+          const code = normalize(z.pays_code);
+          return code && new RegExp(`(^|\\s)${code}(\\s|$)`).test(norm);
+        })
+        || null
+      );
+    };
 
     const isExpress = modeInput === 'express';
     const pointRelaisId = String(point_relais_id || '').trim();
-    const pointRelaisNom = String(point_relais_nom || '').trim();
+    let pointRelaisNom = String(point_relais_nom || '').trim();
+
+    // 1. Priorité au point relais vérifié en base (source de vérité serveur)
+    let zone = null;
+    if (pointRelaisId) {
+      const relay = await base44.asServiceRole.entities.PointRelais.get(pointRelaisId).catch(() => null);
+      if (relay && relay.actif && relay.validation_admin === 'valide') {
+        pointRelaisNom = relay.nom || pointRelaisNom;
+        zone =
+          (relay.zone_id && zones.find(z => z.id === relay.zone_id))
+          || matchZoneByText(`${relay.ville || ''} ${relay.pays_nom || ''} ${relay.pays_code || ''}`);
+      }
+    }
+
+    // 2. Sinon dérivation depuis la destination effective (adresse puis libellé), jamais sur le seul zone_id client
+    if (!zone) {
+      zone = matchZoneByText(adresse) || matchZoneByText(zone_nom);
+    }
+
+    // 3. Fallback serveur si la destination ne correspond à aucune zone spécifique
+    if (!zone) {
+      zone = zones.find(z => z.id === 'international') || zones[0];
+    }
+
+    if (!zone) return Response.json({ error: 'Zone tarifaire introuvable. Veuillez sélectionner une destination valide.' }, { status: 400 });
+
+    if (zone_id && zone_id !== zone.id) {
+      console.warn(`[createCheckout] Écart zone_id client (${zone_id}) ignoré au profit de la zone serveur (${zone.id} / ${zone.zone_nom}) pour destination="${adresse || zone_nom || ''}" relais="${pointRelaisId}"`);
+    }
     const prixLivraison = isExpress ? Number(zone.frais_lecteur_express) : Number(zone.frais_lecteur_collectif);
     const prixLivre = await getTrustedBookPrice(book);
     const prixLivreARembourser = prixLivre <= 0;

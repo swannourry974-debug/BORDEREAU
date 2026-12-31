@@ -30,6 +30,17 @@ export default async function(req) {
       const fileUri = String(body.justificatif_photo_uri || '').trim();
       const fileName = String(body.justificatif_photo_nom || '').trim();
       if (!fileUri) return Response.json({ error: 'justificatif_photo_uri requis' }, { status: 400 });
+      const validUri =
+        fileUri.length <= 1000 &&
+        !/[\s\u0000-\u001f]/.test(fileUri) &&
+        !fileUri.includes('..') &&
+        (
+          /^r2:\/\/[a-zA-Z0-9/_\-.]+$/.test(fileUri) ||
+          /^\/api\/files\/[a-zA-Z0-9/_\-.]+$/.test(fileUri) ||
+          (fileUri.startsWith('https://') && (() => { try { return new URL(fileUri).protocol === 'https:'; } catch { return false; } })()) ||
+          (!fileUri.includes(':') && /^[a-zA-Z0-9][a-zA-Z0-9/_\-.]+$/.test(fileUri))
+        );
+      if (!validUri) return Response.json({ error: 'URI de justificatif non autorisée' }, { status: 400 });
 
       const updated = await base44.asServiceRole.entities.MissionVoyageur.update(mission.id, {
         justificatif_photo_uri: fileUri,

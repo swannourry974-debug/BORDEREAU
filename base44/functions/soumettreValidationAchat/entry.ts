@@ -2,6 +2,20 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const ALLOWED_MISSION_STATUTS = new Set(['acceptee', 'engagee', 'en_transit']);
 
+function isValidTicketFileUri(value: string): boolean {
+  if (!value || value.length > 1000 || /[\s\u0000-\u001f]/.test(value)) return false;
+  if (value.startsWith('r2://')) return /^r2:\/\/[a-zA-Z0-9/_\-.]+$/.test(value) && !value.includes('..');
+  if (value.startsWith('/api/files/')) return /^\/api\/files\/[a-zA-Z0-9/_\-.]+$/.test(value) && !value.includes('..');
+  if (value.startsWith('https://')) {
+    try {
+      return new URL(value).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+  return !value.includes(':') && !value.includes('..') && /^[a-zA-Z0-9][a-zA-Z0-9/_\-.]+$/.test(value);
+}
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -16,6 +30,9 @@ export default async function(req) {
 
     if (!missionId || !isbn || !ticketFileUri || !(montantTicket > 0)) {
       return Response.json({ error: 'Paramètres manquants ou invalides' }, { status: 400 });
+    }
+    if (!isValidTicketFileUri(ticketFileUri)) {
+      return Response.json({ error: 'URI de justificatif non autorisée' }, { status: 400 });
     }
 
     const mission = await base44.asServiceRole.entities.MissionVoyageur.get(missionId)
