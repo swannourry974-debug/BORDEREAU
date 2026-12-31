@@ -299,6 +299,7 @@ const part = {
   pub_beta_hero_between: ' between France, ',
   pub_beta_hero_cities: 'New York, Cape Town, Conakry and Guadeloupe',
   pub_beta_hero_period: '.',
+  pub_beta_hero_visual_alt: 'Animation: a red wireframe grimoire on a grid opens, its golden pages fly up and form the letters BORDERO.',
   pub_beta_cta_become: 'Become a Beta Tester',
   pub_beta_cta_roles: 'Discover the 2 roles',
   pub_beta_stamp_post: 'POST',

@@ -33,6 +33,36 @@ import {
 } from 'lucide-react';
 import { useLang } from '@/lib/LangContext';
 
+const HeroGrimoire = React.lazy(() => import('@/components/beta/HeroGrimoire'));
+
+function HeroFallback() {
+  return (
+    <img
+      src="/images/beta/hero-grimoire.webp"
+      alt=""
+      width="1280"
+      height="691"
+      className="block h-full w-full object-cover"
+    />
+  );
+}
+
+// Si le morceau de l'animation ne se charge pas, on montre l'image fixe.
+class HeroBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? <HeroFallback /> : this.props.children;
+  }
+}
+
 const GOAL_BETA_USERS = 100;
 
 // `value` reste la valeur envoyée à l'API ; `labelKey` sert à l'affichage traduit.
@@ -509,6 +539,20 @@ export default function LandingBeta({ onClose }) {
                 </div>
               </div>
             </div>
+
+            <figure
+              role="img"
+              aria-label={t('pub_beta_hero_visual_alt')}
+              className="mt-10 overflow-hidden rounded-2xl border-2 border-[#C59B27]/50 bg-[#12100F] p-1.5 shadow-xl sm:mt-12 sm:p-2"
+            >
+              <div className="relative aspect-[1280/691] w-full overflow-hidden rounded-xl bg-[#0b0a0a]">
+                <HeroBoundary>
+                  <React.Suspense fallback={<HeroFallback />}>
+                    <HeroGrimoire />
+                  </React.Suspense>
+                </HeroBoundary>
+              </div>
+            </figure>
           </div>
         </section>
 

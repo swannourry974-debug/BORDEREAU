@@ -299,6 +299,7 @@ const part = {
   pub_beta_hero_between: ' entre Francia, ',
   pub_beta_hero_cities: 'Nueva York, Ciudad del Cabo, Conakry y Guadalupe',
   pub_beta_hero_period: '.',
+  pub_beta_hero_visual_alt: 'Animación: un grimorio en alambre rojo sobre una cuadrícula se abre, sus páginas doradas vuelan y forman las letras BORDERO.',
   pub_beta_cta_become: 'Ser Beta Tester',
   pub_beta_cta_roles: 'Descubrir los 2 roles',
   pub_beta_stamp_post: 'CORREO',

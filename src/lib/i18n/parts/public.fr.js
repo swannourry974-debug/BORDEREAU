@@ -299,6 +299,7 @@ const part = {
   pub_beta_hero_between: ' entre la France, ',
   pub_beta_hero_cities: 'New York, Cape Town, Conakry et la Guadeloupe',
   pub_beta_hero_period: '.',
+  pub_beta_hero_visual_alt: 'Animation : un grimoire en fil de fer rouge posé sur une grille s\'ouvre, ses pages dorées s\'envolent et forment les lettres BORDERO.',
   pub_beta_cta_become: 'Devenir Bêta-Testeur',
   pub_beta_cta_roles: 'Découvrir les 2 rôles',
   pub_beta_stamp_post: 'POSTE',
