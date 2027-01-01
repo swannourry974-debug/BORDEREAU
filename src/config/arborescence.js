@@ -14,6 +14,14 @@ export const PAGES = {
   },
   // Page de résultats : route distincte de la page de saisie, sans entrée
   // dans la navigation. Le contexte de recherche passe par `?q=`.
+  accueilRelais: {
+    path: '/accueil-relais',
+    view: 'accueil-relais',
+    label: 'Accueil',
+    labelKey: 'page_accueil_relais',
+    mobileLabelKey: 'page_accueil_relais_mobile',
+    icon: '🏪',
+  },
   rechercheResultats: {
     path: '/catalogue/resultats',
     view: 'recherche-resultats',
@@ -94,7 +102,7 @@ export const PAGES = {
     path: '/stock',
     aliases: ['/Stock'],
     view: 'stock',
-    label: 'Stock relais',
+    label: 'Inventaire',
     labelKey: 'page_stock',
     mobileLabelKey: 'page_stock_mobile',
     icon: '📦',
@@ -154,8 +162,9 @@ export const ARBORESCENCE = {
     { page: 'profil' },
   ],
   relais: [
-    { page: 'stock' },
+    { page: 'accueilRelais' },
     { page: 'scanner' },
+    { page: 'stock' },
     { page: 'profils' },
     { page: 'profil' },
     { page: 'aide', mobile: false },

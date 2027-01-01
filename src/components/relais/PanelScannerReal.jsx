@@ -1,12 +1,28 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import EtiquetteBorderoModal from '@/components/etagere/EtiquetteBorderoModal';
 import ScanConsole, { PAPER, EYEBROW, ScanStamp, ScanInfoRow, statutCommande, matchCommande } from '@/components/scan/ScanKit';
 import { useLang } from '@/lib/LangContext';
 import { resoudreScanRelais } from '../../../base44/shared/relaisScan';
 
+// Deux actions de comptoir : Réception (vert, le colis entre au relais) et
+// Dépôt (rouge, le colis est remis au lecteur et sort de l'inventaire).
+const MODES = {
+  reception: { tone: 'var(--statut-valide)', labelKey: 'rel_scan_mode_reception', hintKey: 'rel_scan_mode_reception_hint' },
+  depot: { tone: 'var(--statut-alerte)', labelKey: 'rel_scan_mode_depot', hintKey: 'rel_scan_mode_depot_hint' },
+};
+
+const actionFromStatut = (statut) => {
+  if (statut === 'en_transit') return 'reception';
+  if (statut === 'au_relais') return 'depot';
+  return null;
+};
+
 export default function PanelScanner() {
   const { t, locale } = useLang();
+  const location = useLocation();
+  const [mode, setMode] = useState('reception');
   const [commande, setCommande] = useState(null);
   const [actionDone, setActionDone] = useState(null);
   const [error, setError] = useState('');
@@ -15,19 +31,39 @@ export default function PanelScanner() {
   const [relais, setRelais] = useState(null);
   const [etiquette, setEtiquette] = useState(false);
 
+  const loadRelais = async () => {
+    const u = await base44.auth.me();
+    if (!u) return;
+    const rows = await base44.entities.PointRelais.filter({ gerant_email: u.email });
+    setRelais(rows?.[0] || null);
+  };
+
   useEffect(() => {
-    base44.auth.me().then(async (u) => {
-      if (!u) return;
-      const rows = await base44.entities.PointRelais.filter({ gerant_email: u.email });
-      setRelais(rows?.[0] || null);
-    }).catch(() => {});
+    loadRelais().catch(() => {});
   }, []);
+
+  // Le bouton Réception ou Dépôt de la page d'accueil ouvre /scanner?mode=…
+  useEffect(() => {
+    const requested = new URLSearchParams(location.search).get('mode');
+    if (requested === 'reception' || requested === 'depot') {
+      setMode(requested);
+      setCommande(null);
+      setActionDone(null);
+      setError('');
+      setNotice('');
+    }
+  }, [location.search]);
 
   const reset = () => {
     setCommande(null);
     setActionDone(null);
     setError('');
     setNotice('');
+  };
+
+  const selectMode = (nextMode) => {
+    setMode(nextMode);
+    reset();
   };
 
   const handleLookup = async (raw) => {
@@ -40,14 +76,22 @@ export default function PanelScanner() {
 
     try {
       if (value.startsWith('BORDERO-SECURE:')) {
-        const res = await base44.functions.invoke('validerRetraitBordero', { token: value });
+        let res;
+        try {
+          res = await base44.functions.invoke('validerRetraitBordero', { token: value, expectedAction: mode });
+        } catch (invokeError) {
+          setError(invokeError?.data?.raison || invokeError?.data?.error || t('rel_scan_error_security_fallback'));
+          setLoading(false);
+          return;
+        }
         if (!res.data?.valide) {
           setError(res.data?.raison || t('rel_scan_error_security_fallback'));
           setLoading(false);
           return;
         }
         setCommande(res.data.commande);
-        setActionDone(res.data.action === 'reception_relais' ? 'depot' : 'retrait');
+        setActionDone(res.data.action === 'reception_relais' ? 'reception' : 'depot');
+        loadRelais().catch(() => {});
         setLoading(false);
         return;
       }
@@ -63,22 +107,21 @@ export default function PanelScanner() {
         setLoading(false);
         return;
       }
-      setCommande(resultat.commande);
-      setNotice(t('rel_scan_counter_readonly'));
+      const found = resultat.commande;
+      const expected = actionFromStatut(found.statut);
+      setCommande(found);
+      if (expected && expected !== mode) {
+        setNotice(t('rel_scan_expected_mismatch', { action: t(MODES[expected].labelKey) }));
+      } else {
+        setNotice(t('rel_scan_counter_readonly'));
+      }
     } catch {
       setError(t('rel_scan_read_error'));
     }
     setLoading(false);
   };
 
-  const actionType = commande
-    ? commande.statut === 'en_transit'
-      ? 'depot'
-      : commande.statut === 'au_relais'
-        ? 'retrait'
-        : null
-    : null;
-
+  const actionType = commande ? actionFromStatut(commande.statut) : null;
   const statut = commande ? statutCommande(commande.statut, t) : null;
 
   const chips = useMemo(() => ([
@@ -89,6 +132,42 @@ export default function PanelScanner() {
 
   return (
     <div style={{ display: 'grid', gap: 14 }}>
+      {/* Choix de l'action : bouton vert Réception / bouton rouge Dépôt */}
+      <section style={{ ...PAPER, padding: 14 }}>
+        <div style={EYEBROW}>{t('rel_scan_mode_title')}</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
+          {['reception', 'depot'].map((value) => {
+            const cfg = MODES[value];
+            const active = mode === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => selectMode(value)}
+                aria-pressed={active}
+                style={{
+                  background: cfg.tone,
+                  color: 'var(--creme)',
+                  border: active ? '3px solid var(--encre)' : '3px solid transparent',
+                  borderRadius: 'var(--bordero-radius-md)',
+                  padding: '14px 10px',
+                  cursor: 'pointer',
+                  opacity: active ? 1 : 0.55,
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center',
+                }}
+              >
+                <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 14, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+                  {t(cfg.labelKey)}
+                </span>
+                <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, opacity: 0.92 }}>
+                  {t(cfg.hintKey)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       <ScanConsole
         eyebrow={t('rel_scan_console_eyebrow')}
         title={t('rel_scan_console_title')}
@@ -124,8 +203,8 @@ export default function PanelScanner() {
                 </div>
               </div>
               {actionDone ? (
-                <ScanStamp tone={actionDone === 'depot' ? 'var(--statut-transit)' : 'var(--statut-valide)'}>
-                  {actionDone === 'depot' ? t('rel_scan_received_relay') : t('rel_scan_handed_over')}
+                <ScanStamp tone={actionDone === 'reception' ? 'var(--statut-valide)' : 'var(--statut-alerte)'}>
+                  {actionDone === 'reception' ? t('rel_scan_received_relay') : t('rel_scan_handed_over')}
                 </ScanStamp>
               ) : (
                 <ScanStamp tone={statut.tone}>{statut.label}</ScanStamp>
@@ -149,14 +228,14 @@ export default function PanelScanner() {
               <ScanInfoRow label={t('rel_scan_pickup')} value={commande.date_retrait ? new Date(commande.date_retrait).toLocaleDateString(locale) : '—'} />
             </div>
 
-            {!actionDone && actionType === 'depot' && (
-              <div className="bordero-note" data-tone="transit" style={{ marginTop: 12 }}>
-                {t('rel_scan_locked_deposit')}
+            {!actionDone && actionType === 'reception' && (
+              <div className="bordero-note" data-tone="valide" style={{ marginTop: 12 }}>
+                {t('rel_scan_locked_reception')}
               </div>
             )}
-            {!actionDone && actionType === 'retrait' && (
-              <div className="bordero-note" data-tone="valide" style={{ marginTop: 12 }}>
-                {t('rel_scan_locked_pickup')}
+            {!actionDone && actionType === 'depot' && (
+              <div className="bordero-note" data-tone="alerte" style={{ marginTop: 12 }}>
+                {t('rel_scan_locked_depot')}
               </div>
             )}
             {!actionDone && !actionType && (
@@ -165,8 +244,8 @@ export default function PanelScanner() {
               </div>
             )}
             {actionDone && (
-              <div className="bordero-note" data-tone="valide" style={{ marginTop: 12 }}>
-                {commande.recu_horodate || (actionDone === 'depot' ? t('rel_scan_deposit_saved') : t('rel_scan_pickup_done'))}
+              <div className="bordero-note" data-tone={actionDone === 'reception' ? 'valide' : 'alerte'} style={{ marginTop: 12 }}>
+                {commande.recu_horodate || (actionDone === 'reception' ? t('rel_scan_deposit_saved') : t('rel_scan_pickup_done'))}
               </div>
             )}
 

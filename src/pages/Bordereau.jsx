@@ -22,6 +22,7 @@ const PanelScannerVoyageur = lazy(() => import('../components/voyageur/PanelScan
 const PanelScanner = lazy(() => import('../components/relais/PanelScannerReal'));
 const PanelScannerLecteur = lazy(() => import('../components/lecteur/PanelScannerLecteur'));
 const PanelProfils = lazy(() => import('../components/relais/PanelProfils'));
+const PanelAccueilRelais = lazy(() => import('../components/relais/PanelAccueilRelais'));
 const PanelProfil = lazy(() => import('./PanelProfil'));
 const PanelWalletLecteur = lazy(() => import('../components/wallet/PanelWalletLecteur'));
 const PanelWalletAdmin = lazy(() => import('../components/wallet/PanelWalletAdmin'));
@@ -121,7 +122,7 @@ export default function Bordero({ initialPanel }) {
           base44.auth.updateMe(updates).then(updated => setCurrentUser(updated || activeUser)).catch(() => setCurrentUser(activeUser));
         }
         setRole('relais');
-        if (!isPageInRole('relais', location.pathname)) navigate('/stock', { replace: true });
+        if (!isPageInRole('relais', location.pathname)) navigate('/accueil-relais', { replace: true });
       } else {
         const requestedRole = new URLSearchParams(location.search).get('role');
         if (requestedRole === 'voyageur') {
@@ -150,7 +151,7 @@ export default function Bordero({ initialPanel }) {
   useEffect(() => {
     const page = resolvePage(location.pathname);
     if (page?.id === 'progressionCollecte' && role !== 'lecteur') {
-      const defaults = { voyageur: '/accueil-voyageur', relais: '/stock' };
+      const defaults = { voyageur: '/accueil-voyageur', relais: '/accueil-relais' };
       navigate(defaults[role] || '/catalogue', { replace: true });
     }
   }, [location.pathname, role, navigate]);
@@ -161,7 +162,7 @@ export default function Bordero({ initialPanel }) {
   const navItems = getNavigation(role);
   const mobileNavItems = getMobileNavigation(role);
   const isRelaisValidated = TEST_MODE_OPEN_ALL_PROFILES || currentUser?.role === 'admin' || (currentUser?.role === 'relais' && currentUser?.relais_valide === true);
-  const isRelaisPanel = (role === 'relais' || TEST_MODE_OPEN_ALL_PROFILES) && ['stock', 'scanner', 'profils'].includes(activePanel);
+  const isRelaisPanel = (role === 'relais' || TEST_MODE_OPEN_ALL_PROFILES) && ['accueil-relais', 'stock', 'scanner', 'profils'].includes(activePanel);
 
   const markRolePromptSeen = () => {
     if (currentUser) {
@@ -198,7 +199,7 @@ export default function Bordero({ initialPanel }) {
         setCurrentUser(updatedUser || { ...currentUser, ...updates });
       }).catch(() => {});
     }
-    const defaults = { lecteur: '/catalogue', voyageur: '/accueil-voyageur', relais: '/stock' };
+    const defaults = { lecteur: '/catalogue', voyageur: '/accueil-voyageur', relais: '/accueil-relais' };
     navigate(defaults[newRole]);
   };
 
@@ -402,9 +403,10 @@ export default function Bordero({ initialPanel }) {
                   <RelaisAccessNotice status={currentUser?.relais_validation_status} onBack={() => switchPanel('profil')} />
                 )
               )}
-              {isRelaisPanel && !isRelaisValidated && ['stock', 'profils'].includes(activePanel) && (
+              {isRelaisPanel && !isRelaisValidated && ['accueil-relais', 'stock', 'profils'].includes(activePanel) && (
                 <RelaisAccessNotice status={currentUser?.relais_validation_status} onBack={() => switchPanel('profil')} />
               )}
+              {activePanel === 'accueil-relais' && isRelaisValidated && <PanelAccueilRelais />}
               {activePanel === 'stock' && isRelaisValidated && <PanelStock />}
               {activePanel === 'profils' && isRelaisValidated && <PanelProfils />}
               {activePanel === 'profil' && <PanelProfil role={role} />}

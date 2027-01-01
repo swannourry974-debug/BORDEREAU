@@ -36,6 +36,13 @@ export const PILL = {
   color: 'var(--bordeaux)',
 };
 
+// Deux couleurs distinctes pour les entrées de l'inventaire : bleu = Express, orange = Collecte.
+export const MODE_META = {
+  express: { tone: '#1F4FA8', labelKey: 'rel_stock_mode_express', icon: '✈' },
+  collectif: { tone: '#B45309', labelKey: 'rel_stock_mode_collecte', icon: '📦' },
+};
+export const modeMeta = (mode) => MODE_META[mode === 'express' ? 'express' : 'collectif'];
+
 const STATUTS_COMMANDE = {
   payee: { labelKey: 'rel_scan_status_paid', fallback: 'Payé', tone: 'var(--bordeaux)' },
   en_preparation: { labelKey: 'rel_scan_status_preparing', fallback: 'En préparation', tone: 'var(--statut-transit)' },

@@ -91,7 +91,7 @@ export default function LandingRelais() {
 
   const handleConnect = () => {
     if (user) {
-      navigate('/stock');
+      navigate('/accueil-relais');
       return;
     }
     base44.auth.redirectToLogin(window.location.href);

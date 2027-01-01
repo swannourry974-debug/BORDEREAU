@@ -2,12 +2,13 @@ import React from 'react';
 import { useLang } from '@/lib/LangContext';
 import {
   Home, Bookmark, Heart, Star, Plane, MapPin, Wallet,
-  Package, Camera, BarChart3, Scale, User, Settings,
+  Package, Camera, BarChart3, Scale, User, Settings, Store,
 } from 'lucide-react';
 
 // Icônes de la barre du bas, par vue de l'arborescence (src/config/arborescence.js).
 const ICONS = {
   catalogue: Home,
+  'accueil-relais': Store,
   etagere: Bookmark,
   wishlist: Heart,
   favoris: Star,

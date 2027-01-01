@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="Boulangerie">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF6E4"/>
+      <stop offset="1" stop-color="#EFD9B6"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C08B58"/>
+      <stop offset="1" stop-color="#8A5A32"/>
+    </linearGradient>
+    <linearGradient id="loaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E9B064"/>
+      <stop offset="1" stop-color="#C8863C"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="600" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="420" fill="#F8EDD8"/>
+
+  <!-- fenêtre -->
+  <rect x="90" y="190" width="330" height="230" rx="16" fill="#FFF9EC" stroke="#D9C3A0" stroke-width="8"/>
+  <line x1="255" y1="190" x2="255" y2="420" stroke="#D9C3A0" stroke-width="8"/>
+  <line x1="90" y1="305" x2="420" y2="305" stroke="#D9C3A0" stroke-width="8"/>
+
+  <!-- store -->
+  <g>
+    <rect x="140" y="36" width="920" height="98" fill="#6E1E2E"/>
+    <g fill="#FFF8EA">
+      <rect x="217" y="36" width="76" height="98"/>
+      <rect x="369" y="36" width="76" height="98"/>
+      <rect x="522" y="36" width="76" height="98"/>
+      <rect x="675" y="36" width="76" height="98"/>
+      <rect x="828" y="36" width="76" height="98"/>
+      <rect x="981" y="36" width="76" height="98"/>
+    </g>
+    <g>
+      <circle cx="178" cy="134" r="39" fill="#6E1E2E"/>
+      <circle cx="255" cy="134" r="39" fill="#FFF8EA"/>
+      <circle cx="331" cy="134" r="39" fill="#6E1E2E"/>
+      <circle cx="407" cy="134" r="39" fill="#FFF8EA"/>
+      <circle cx="483" cy="134" r="39" fill="#6E1E2E"/>
+      <circle cx="560" cy="134" r="39" fill="#FFF8EA"/>
+      <circle cx="636" cy="134" r="39" fill="#6E1E2E"/>
+      <circle cx="713" cy="134" r="39" fill="#FFF8EA"/>
+      <circle cx="789" cy="134" r="39" fill="#6E1E2E"/>
+      <circle cx="866" cy="134" r="39" fill="#FFF8EA"/>
+      <circle cx="942" cy="134" r="39" fill="#6E1E2E"/>
+      <circle cx="1019" cy="134" r="39" fill="#FFF8EA"/>
+    </g>
+  </g>
+
+  <!-- suspension -->
+  <line x1="960" y1="0" x2="960" y2="190" stroke="#3B2A1C" stroke-width="4"/>
+  <circle cx="960" cy="212" r="70" fill="#FFE2A8" opacity="0.35"/>
+  <path d="M920 190 h80 l22 44 h-124 z" fill="#6E1E2E"/>
+  <ellipse cx="960" cy="236" rx="26" ry="10" fill="#FFE9BE"/>
+
+  <!-- étagère -->
+  <rect x="470" y="232" width="620" height="14" rx="4" fill="#A9743F"/>
+  <rect x="500" y="246" width="10" height="34" fill="#8A5A32"/>
+  <rect x="1040" y="246" width="10" height="34" fill="#8A5A32"/>
+
+  <!-- pains sur l'étagère -->
+  <g>
+    <ellipse cx="590" cy="212" rx="56" ry="26" fill="url(#loaf)"/>
+    <path d="M556 208 q34 -16 68 0" fill="none" stroke="#F6D9A8" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="720" cy="210" rx="48" ry="24" fill="#D99A4E"/>
+    <path d="M690 206 q30 -14 60 0" fill="none" stroke="#F6D9A8" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="850" cy="212" rx="58" ry="26" fill="url(#loaf)"/>
+    <path d="M814 210 q36 -18 72 0 M830 200 q20 -8 40 0" fill="none" stroke="#F6D9A8" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="985" cy="210" rx="46" ry="24" fill="#E0A24F"/>
+    <path d="M952 208 q33 -16 66 0" fill="none" stroke="#F6D9A8" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <!-- comptoir -->
+  <rect x="0" y="410" width="1200" height="190" fill="url(#wood)"/>
+  <rect x="0" y="410" width="1200" height="26" fill="#D3A16A"/>
+  <path d="M120 470 h360 M720 500 h360 M150 540 h300" stroke="#7A4E2A" stroke-width="4" opacity="0.35" stroke-linecap="round"/>
+
+  <!-- panier de baguettes -->
+  <g>
+    <g transform="rotate(-16 470 330)">
+      <rect x="446" y="150" width="52" height="300" rx="26" fill="#E3AC5E"/>
+      <path d="M458 200 l28 -18 M458 246 l28 -18 M458 292 l28 -18 M458 338 l28 -18" stroke="#F6D9A8" stroke-width="7" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(-4 540 330)">
+      <rect x="514" y="128" width="54" height="322" rx="27" fill="#D99A4E"/>
+      <path d="M526 180 l30 -19 M526 228 l30 -19 M526 276 l30 -19 M526 324 l30 -19 M526 372 l30 -19" stroke="#F6D9A8" stroke-width="7" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(9 610 330)">
+      <rect x="584" y="150" width="52" height="300" rx="26" fill="#C9873C"/>
+      <path d="M596 200 l28 -18 M596 246 l28 -18 M596 292 l28 -18 M596 338 l28 -18" stroke="#F6D9A8" stroke-width="7" stroke-linecap="round"/>
+    </g>
+    <path d="M404 352 h284 l-34 82 h-216 z" fill="#B5824C"/>
+    <path d="M404 352 h284" stroke="#8A5A32" stroke-width="8" stroke-linecap="round"/>
+    <path d="M440 372 h212 M452 398 h188" stroke="#8A5A32" stroke-width="5" opacity="0.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- boule -->
+  <g>
+    <circle cx="850" cy="356" r="66" fill="#D08B3F"/>
+    <circle cx="850" cy="356" r="66" fill="none" stroke="#B8782F" stroke-width="5" opacity="0.5"/>
+    <path d="M812 332 q38 26 76 0 M812 380 q38 -26 76 0" fill="none" stroke="#F6D9A8" stroke-width="8" stroke-linecap="round"/>
+  </g>
+
+  <!-- croissants -->
+  <g transform="translate(1010 388)">
+    <path d="M-70 0 q-14 -44 28 -56 q18 -6 30 8 q26 -24 54 2 q34 -14 46 28 q4 34 -34 40 q-64 16 -124 -22 z" fill="#E0A24F" stroke="#B8782F" stroke-width="5"/>
+    <path d="M-22 -40 q10 16 14 34 M24 -46 q6 18 2 38 M56 -22 q-2 16 -12 30" fill="none" stroke="#F6D9A8" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- blé -->
+  <g stroke="#B5824C" stroke-width="4" fill="#D9A85C">
+    <path d="M58 430 q-6 -70 10 -130" fill="none"/>
+    <ellipse cx="60" cy="310" rx="9" ry="20" transform="rotate(-24 60 310)"/>
+    <ellipse cx="78" cy="330" rx="9" ry="20" transform="rotate(26 78 330)"/>
+    <ellipse cx="64" cy="350" rx="9" ry="20" transform="rotate(-24 64 350)"/>
+    <ellipse cx="82" cy="370" rx="9" ry="20" transform="rotate(26 82 370)"/>
+    <path d="M36 430 q-8 -60 0 -110" fill="none"/>
+    <ellipse cx="34" cy="330" rx="8" ry="18" transform="rotate(-22 34 330)"/>
+    <ellipse cx="48" cy="350" rx="8" ry="18" transform="rotate(26 48 350)"/>
+    <ellipse cx="36" cy="372" rx="8" ry="18" transform="rotate(-22 36 372)"/>
+  </g>
+</svg>

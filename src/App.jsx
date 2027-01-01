@@ -98,20 +98,20 @@ const AuthenticatedApp = () => {
   const isPublicRoute = publicRoutes.includes(location.pathname);
   const activeProfileChoice = user?.email ? localStorage.getItem(`bordero_active_profile_${user.email}`) : null;
   const shouldRespectManualProfile = ['lecteur', 'voyageur'].includes(activeProfileChoice);
-  const shouldOpenRelayStock = !shouldRespectManualProfile && user?.role === 'relais' && user?.relais_valide === true && location.pathname !== '/stock' && (location.pathname === '/' || location.pathname === '/catalogue' || isPublicRoute);
+  const shouldOpenRelayHome = !shouldRespectManualProfile && user?.role === 'relais' && user?.relais_valide === true && (location.pathname === '/' || location.pathname === '/catalogue' || isPublicRoute);
 
   useEffect(() => {
-    if (!isLoadingPublicSettings && !isLoadingAuth && shouldOpenRelayStock) {
-      navigate('/stock', { replace: true });
+    if (!isLoadingPublicSettings && !isLoadingAuth && shouldOpenRelayHome) {
+      navigate('/accueil-relais', { replace: true });
     }
-  }, [isLoadingPublicSettings, isLoadingAuth, shouldOpenRelayStock, navigate]);
+  }, [isLoadingPublicSettings, isLoadingAuth, shouldOpenRelayHome, navigate]);
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
     return <RouteSpinner />;
   }
 
-  if (shouldOpenRelayStock) return null;
+  if (shouldOpenRelayHome) return null;
 
   // Handle authentication errors
   if (authError && !isPublicRoute) {

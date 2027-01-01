@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="Café">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF0DC"/>
+      <stop offset="1" stop-color="#EDDBBD"/>
+    </linearGradient>
+    <linearGradient id="marble" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2E8D8"/>
+      <stop offset="1" stop-color="#D9C7AC"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFDF7"/>
+      <stop offset="1" stop-color="#E9DCC6"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="600" fill="url(#bg)"/>
+
+  <!-- fenêtre -->
+  <rect x="80" y="70" width="360" height="330" rx="18" fill="#FFF7E6" stroke="#D4BC97" stroke-width="10"/>
+  <line x1="260" y1="70" x2="260" y2="400" stroke="#D4BC97" stroke-width="10"/>
+  <line x1="80" y1="235" x2="440" y2="235" stroke="#D4BC97" stroke-width="10"/>
+  <path d="M120 360 q80 -160 200 -200" fill="none" stroke="#FFE3AE" stroke-width="16" opacity="0.7" stroke-linecap="round"/>
+
+  <!-- étagère à livres -->
+  <rect x="700" y="120" width="420" height="14" rx="4" fill="#A9743F"/>
+  <rect x="700" y="290" width="420" height="14" rx="4" fill="#A9743F"/>
+  <g>
+    <rect x="724" y="34" width="34" height="86" rx="4" fill="#6E1E2E"/>
+    <rect x="762" y="46" width="28" height="74" rx="4" fill="#1F3A5C"/>
+    <rect x="794" y="28" width="36" height="92" rx="4" fill="#2D6A2D"/>
+    <rect x="834" y="52" width="26" height="68" rx="4" fill="#B45309"/>
+    <rect x="864" y="40" width="32" height="80" rx="4" fill="#7A2334"/>
+  </g>
+  <g>
+    <rect x="724" y="206" width="30" height="84" rx="4" fill="#1F3A5C"/>
+    <rect x="758" y="222" width="34" height="68" rx="4" fill="#B45309"/>
+    <rect x="796" y="196" width="28" height="94" rx="4" fill="#6E1E2E"/>
+    <rect x="828" y="214" width="36" height="76" rx="4" fill="#2D6A2D"/>
+    <rect x="1064" y="196" width="22" height="94" rx="4" fill="#C9A24B" transform="rotate(10 1075 290)"/>
+  </g>
+
+  <!-- comptoir -->
+  <rect x="0" y="420" width="1200" height="180" fill="url(#marble)"/>
+  <rect x="0" y="420" width="1200" height="22" fill="#FFF8EA"/>
+  <path d="M60 500 q120 30 240 0 M840 520 q120 30 240 0" fill="none" stroke="#C9B695" stroke-width="4" opacity="0.7"/>
+
+  <!-- pile de livres -->
+  <g>
+    <rect x="820" y="384" width="230" height="36" rx="6" fill="#6E1E2E"/>
+    <rect x="836" y="352" width="198" height="32" rx="6" fill="#1F3A5C"/>
+    <rect x="828" y="322" width="212" height="30" rx="6" fill="#B45309"/>
+    <rect x="874" y="322" width="10" height="30" fill="#FFF8EA"/>
+    <rect x="900" y="388" width="60" height="8" rx="4" fill="#FFF8EA" opacity="0.7"/>
+    <rect x="920" y="356" width="60" height="8" rx="4" fill="#FFF8EA" opacity="0.7"/>
+  </g>
+
+  <!-- tasse -->
+  <g>
+    <ellipse cx="520" cy="436" rx="170" ry="30" fill="#C9B695" opacity="0.55"/>
+    <ellipse cx="520" cy="424" rx="160" ry="28" fill="#FFF8EA"/>
+    <ellipse cx="520" cy="418" rx="104" ry="18" fill="#EADFCB"/>
+    <path d="M430 330 h180 q0 78 -44 96 h-92 q-44 -18 -44 -96 z" fill="url(#cup)"/>
+    <rect x="430" y="344" width="180" height="16" fill="#6E1E2E"/>
+    <path d="M610 342 q52 6 44 40 q-8 28 -52 28" fill="none" stroke="#FFF8EA" stroke-width="14" stroke-linecap="round"/>
+    <ellipse cx="520" cy="330" rx="90" ry="16" fill="#FFF8EA"/>
+    <ellipse cx="520" cy="331" rx="76" ry="11" fill="#6B3F22"/>
+    <g fill="none" stroke="#D9C7AC" stroke-width="10" stroke-linecap="round" opacity="0.9">
+      <path d="M486 296 q-16 -26 2 -48 q16 -20 2 -44"/>
+      <path d="M526 290 q-16 -28 2 -52 q14 -20 2 -40"/>
+      <path d="M562 300 q-14 -24 2 -44"/>
+    </g>
+  </g>
+
+  <!-- grains de café -->
+  <g fill="#5B3318">
+    <g transform="translate(250 470) rotate(28)">
+      <ellipse rx="26" ry="17"/>
+      <path d="M-22 0 q22 -8 44 0" stroke="#C08B58" stroke-width="4" fill="none"/>
+    </g>
+    <g transform="translate(196 500) rotate(-18)">
+      <ellipse rx="22" ry="14"/>
+      <path d="M-18 0 q18 -7 36 0" stroke="#C08B58" stroke-width="4" fill="none"/>
+    </g>
+    <g transform="translate(724 498) rotate(12)">
+      <ellipse rx="24" ry="15"/>
+      <path d="M-20 0 q20 -7 40 0" stroke="#C08B58" stroke-width="4" fill="none"/>
+    </g>
+  </g>
+</svg>

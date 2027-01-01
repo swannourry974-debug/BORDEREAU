@@ -79,6 +79,19 @@ export default async function(req: Request): Promise<Response> {
       }
     }
 
+    // Action choisie par le relais (bouton vert Réception / bouton rouge Dépôt).
+    // Sans ce champ, le mouvement est déduit du statut comme avant.
+    const expectedAction = String(body.expectedAction || '').trim();
+    if (expectedAction && expectedAction !== 'reception' && expectedAction !== 'depot') {
+      return Response.json({ valide: false, raison: 'Action inconnue.' }, { status: 400 });
+    }
+    if (expectedAction === 'reception' && action !== 'reception_relais') {
+      return Response.json({ valide: false, raison: 'Ce colis est déjà au relais : choisissez Dépôt pour le remettre au lecteur.' }, { status: 400 });
+    }
+    if (expectedAction === 'depot' && action !== 'retrait_lecteur') {
+      return Response.json({ valide: false, raison: 'Ce colis est encore en transit : choisissez Réception pour l’enregistrer au relais.' }, { status: 400 });
+    }
+
     const visuel = commande.visuel_bordero_id
       ? await base44.asServiceRole.entities.VisuelBordero.get(commande.visuel_bordero_id).catch(() => null)
       : null;

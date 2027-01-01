@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="Restaurant">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5A1624"/>
+      <stop offset="1" stop-color="#7A2334"/>
+    </linearGradient>
+    <linearGradient id="cloth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF9EC"/>
+      <stop offset="1" stop-color="#EAD9BE"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FFE4AC" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#FFE4AC" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="600" fill="#F3E4D2"/>
+  <rect x="0" y="0" width="1200" height="340" fill="url(#wall)"/>
+  <rect x="0" y="330" width="1200" height="16" fill="#C9A24B"/>
+  <rect x="0" y="346" width="1200" height="90" fill="#EAD8BF"/>
+
+  <!-- cadres muraux -->
+  <g fill="none" stroke="#C9A24B" stroke-width="5" opacity="0.55">
+    <rect x="380" y="120" width="130" height="150" rx="6"/>
+    <rect x="690" y="120" width="130" height="150" rx="6"/>
+  </g>
+  <g fill="#C9A24B" opacity="0.22">
+    <rect x="398" y="138" width="94" height="114"/>
+    <rect x="708" y="138" width="94" height="114"/>
+  </g>
+
+  <!-- suspensions -->
+  <g>
+    <circle cx="260" cy="190" r="120" fill="url(#glow)"/>
+    <line x1="260" y1="0" x2="260" y2="120" stroke="#2B1A12" stroke-width="4"/>
+    <path d="M222 120 h76 l24 52 h-124 z" fill="#2B1A12"/>
+    <ellipse cx="260" cy="176" rx="26" ry="10" fill="#FFE9BE"/>
+    <circle cx="940" cy="190" r="120" fill="url(#glow)"/>
+    <line x1="940" y1="0" x2="940" y2="120" stroke="#2B1A12" stroke-width="4"/>
+    <path d="M902 120 h76 l24 52 h-124 z" fill="#2B1A12"/>
+    <ellipse cx="940" cy="176" rx="26" ry="10" fill="#FFE9BE"/>
+  </g>
+
+  <!-- chaises -->
+  <g fill="#3B1018">
+    <rect x="70" y="310" width="26" height="230" rx="12"/>
+    <rect x="70" y="310" width="130" height="24" rx="12"/>
+    <rect x="174" y="310" width="26" height="230" rx="12"/>
+    <rect x="1104" y="310" width="26" height="230" rx="12"/>
+    <rect x="1000" y="310" width="130" height="24" rx="12"/>
+    <rect x="1000" y="310" width="26" height="230" rx="12"/>
+  </g>
+
+  <!-- table -->
+  <path d="M230 410 q370 -46 740 0 l0 190 h-740 z" fill="url(#cloth)"/>
+  <path d="M230 410 q370 -46 740 0" fill="none" stroke="#D7C2A2" stroke-width="5"/>
+  <path d="M320 500 q60 26 120 0 M760 520 q70 28 140 0 M480 560 q50 20 100 0" fill="none" stroke="#D7C2A2" stroke-width="4" opacity="0.7"/>
+
+  <!-- cloche -->
+  <g>
+    <ellipse cx="600" cy="452" rx="170" ry="26" fill="#C9C2B6"/>
+    <ellipse cx="600" cy="446" rx="170" ry="26" fill="#E3DDD2"/>
+    <path d="M470 444 q0 -130 130 -130 q130 0 130 130 z" fill="#D8D2C6"/>
+    <path d="M520 418 q10 -74 80 -96" fill="none" stroke="#F4F1EA" stroke-width="10" stroke-linecap="round" opacity="0.8"/>
+    <rect x="588" y="290" width="24" height="26" rx="10" fill="#C9A24B"/>
+    <circle cx="600" cy="284" r="14" fill="#C9A24B"/>
+  </g>
+
+  <!-- verre à vin -->
+  <g>
+    <path d="M330 396 q-22 -70 22 -104 h56 q44 34 22 104 q-8 26 -50 26 q-42 0 -50 -26 z" fill="#B4233A" opacity="0.75"/>
+    <path d="M320 292 h120" stroke="#FFF8EA" stroke-width="6" stroke-linecap="round"/>
+    <line x1="380" y1="422" x2="380" y2="492" stroke="#FFF8EA" stroke-width="6"/>
+    <ellipse cx="380" cy="496" rx="42" ry="9" fill="#FFF8EA"/>
+    <path d="M326 330 q10 40 32 52" fill="none" stroke="#FFE9EF" stroke-width="6" opacity="0.7" stroke-linecap="round"/>
+  </g>
+
+  <!-- assiette et couverts -->
+  <g>
+    <ellipse cx="860" cy="468" rx="120" ry="30" fill="#FFF8EA" stroke="#D7C2A2" stroke-width="5"/>
+    <ellipse cx="860" cy="460" rx="86" ry="20" fill="#F1E4CE"/>
+    <path d="M764 380 v70 q0 14 12 14 q12 0 12 -14 v-70 M770 380 v46 M782 380 v46 M776 380 l0 0" stroke="#C9A24B" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M936 380 q16 14 16 44 l0 56" stroke="#C9A24B" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

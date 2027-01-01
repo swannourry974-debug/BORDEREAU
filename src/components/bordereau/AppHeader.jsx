@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { useLang } from '@/lib/LangContext';
 import LangSwitcher from '@/components/shared/LangSwitcher';
 
-const ROOT_PANELS = ['/', '/catalogue', '/etagere', '/progression-collecte', '/missions', '/accueil-voyageur', '/stock'];
+const ROOT_PANELS = ['/', '/catalogue', '/etagere', '/progression-collecte', '/missions', '/accueil-voyageur', '/accueil-relais', '/stock'];
 
 export default function AppHeader({ role, roleSwitcherOpen, onToggleRoleSwitcher }) {
   const location = useLocation();

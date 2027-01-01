@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import ProfilsTableau from '../relais/ProfilsTableau';
 import NotationRelais from '../relais/NotationRelais';
 import { useLang } from '@/lib/LangContext';
+import { MODE_META, modeMeta } from '@/components/scan/ScanKit';
 
 const STATUT_LABELS = {
   payee: { labelKey: 'rel_stock_status_paid', color: 'var(--bordeaux)' },
@@ -51,7 +52,9 @@ function SectionRule({ label, tone = 'var(--bordeaux)' }) {
   );
 }
 
-function ColisRow({ titre, meta, tone, badge, dim = false, children = undefined }) {
+function ColisRow({ titre, meta, tone, badge, mode = undefined, dim = false, children = undefined }) {
+  const { t } = useLang();
+  const modeStyle = modeMeta(mode);
   return (
     <div
       style={{
@@ -61,17 +64,22 @@ function ColisRow({ titre, meta, tone, badge, dim = false, children = undefined 
         display: 'flex',
         alignItems: 'center',
         gap: 12,
-        borderLeft: `3px solid ${tone}`,
+        borderLeft: `4px solid ${modeStyle.tone}`,
         opacity: dim ? 0.72 : 1,
       }}
     >
-      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: tone }} />
+      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: modeStyle.tone }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="bordero-title" style={{ fontSize: 14, color: 'var(--encre)', lineHeight: 1.25 }}>{titre}</div>
         <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, color: 'var(--encre-douce)', marginTop: 3 }}>{meta}</div>
         {children}
       </div>
-      <span style={{ ...PILL, borderColor: tone, color: tone }}>{badge}</span>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+        <span style={{ ...PILL, borderColor: modeStyle.tone, color: modeStyle.tone }}>
+          {modeStyle.icon} {t(modeStyle.labelKey)}
+        </span>
+        <span style={{ ...PILL, borderColor: tone, color: tone }}>{badge}</span>
+      </div>
     </div>
   );
 }
@@ -171,6 +179,8 @@ export default function PanelStock() {
   };
 
   const auRelais = commandes.filter(c => c.statut === 'au_relais');
+  const expressAuRelais = auRelais.filter(c => c.mode_livraison === 'express').length;
+  const collecteAuRelais = auRelais.length - expressAuRelais;
   const colisStagnants = auRelais.filter(c => joursEnStock(c) > 3);
   const stockAffiche = stockFilter === 'stagnants' ? colisStagnants : auRelais;
   const enTransit = commandes.filter(c => c.statut === 'en_transit');
@@ -342,6 +352,13 @@ export default function PanelStock() {
         })}
       </div>
 
+      {/* Légende des entrées : deux couleurs distinctes */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+        <span style={{ ...EYEBROW }}>{t('rel_stock_mode_legend')}</span>
+        <span style={{ ...PILL, borderColor: MODE_META.express.tone, color: MODE_META.express.tone }}>{MODE_META.express.icon} {t(MODE_META.express.labelKey)} ({expressAuRelais})</span>
+        <span style={{ ...PILL, borderColor: MODE_META.collectif.tone, color: MODE_META.collectif.tone }}>{MODE_META.collectif.icon} {t(MODE_META.collectif.labelKey)} ({collecteAuRelais})</span>
+      </div>
+
       {loading ? (
         <div className="bordero-copy" style={{ ...PAPER, padding: 'clamp(24px, 5vw, 36px)', textAlign: 'center', fontStyle: 'italic' }}>
           {t('rel_stock_loading')}
@@ -397,6 +414,7 @@ export default function PanelStock() {
                     key={c.id}
                     titre={c.livre_titre}
                     meta={t('rel_stock_reader_meta', { author: c.livre_auteur || '', reader: c.lecteur_email?.split('@')[0] || '—' })}
+                    mode={c.mode_livraison}
                     tone={stagnant ? 'var(--statut-alerte)' : 'var(--statut-attente)'}
                     badge={stagnant ? t('rel_stock_badge_remind') : t('rel_stock_badge_hand_over')}
                   >
@@ -417,6 +435,7 @@ export default function PanelStock() {
                       key={c.id}
                       titre={c.livre_titre}
                       meta={c.lecteur_email?.split('@')[0]}
+                      mode={c.mode_livraison}
                       tone="var(--statut-valide)"
                       badge={t('rel_stock_badge_delivered')}
                       dim
@@ -438,7 +457,8 @@ export default function PanelStock() {
                 <ColisRow
                   key={c.id}
                   titre={c.livre_titre}
-                  meta={t('rel_stock_transit_meta', { traveler: c.voyageur_email?.split('@')[0] || '—', mode: c.mode_livraison || '—' })}
+                  meta={t('rel_stock_transit_meta', { traveler: c.voyageur_email?.split('@')[0] || '—', mode: t(modeMeta(c.mode_livraison).labelKey) })}
+                  mode={c.mode_livraison}
                   tone="var(--statut-transit)"
                   badge={t('rel_stock_badge_in_flight')}
                 />
