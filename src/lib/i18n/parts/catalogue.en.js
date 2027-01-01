@@ -441,6 +441,8 @@ const part = {
   cat_delivery_times_count: '{n} × {unit}',
 
   // Simplified reader journey
+  cat_result_kicker: 'Book · Looking for a reader',
+  cat_result_price: 'Book price',
   cat_quick_add: 'Add',
   cat_quick_added_desc: 'Delivery: {destination}',
   cat_view_cart: 'View cart',

@@ -8,9 +8,9 @@ const FONT_UI = "'Inter', sans-serif";
 
 export const CARNET_PER_PAGE = 9;
 
-const MOBILE_ROTATIONS = [-2, 1.4, -1.2, 1.8];
-const TABLET_ROTATIONS = [-1.6, 1.4, -1.2, 1.6, -1.4, 1.2, -1.5, 1.5, -1.1];
-const TAPE_ROTATIONS = [-3, 2, -2, 3, -2, 3, -3, 2, -2];
+export const MOBILE_ROTATIONS = [-2, 1.4, -1.2, 1.8];
+export const TABLET_ROTATIONS = [-1.6, 1.4, -1.2, 1.6, -1.4, 1.2, -1.5, 1.5, -1.1];
+export const TAPE_ROTATIONS = [-3, 2, -2, 3, -2, 3, -3, 2, -2];
 
 /** Vrai à partir de la taille tablette / portable (768 px). */
 export function useIsTablet() {
@@ -52,9 +52,10 @@ function Tape({ compact = false, rotate = -3 }) {
   );
 }
 
-function AnnonceFrame({ rotate, tapeRotate, compact, children }) {
+export function AnnonceFrame({ rotate, tapeRotate, compact, onClick, children }) {
   return (
     <article
+      onClick={onClick}
       style={{
         position: 'relative',
         display: 'flex',
@@ -68,6 +69,7 @@ function AnnonceFrame({ rotate, tapeRotate, compact, children }) {
         transform: `rotate(${rotate}deg)`,
         color: 'var(--encre)',
         minWidth: 0,
+        cursor: onClick ? 'pointer' : undefined,
       }}
     >
       <Tape compact={compact} rotate={tapeRotate} />
@@ -76,7 +78,7 @@ function AnnonceFrame({ rotate, tapeRotate, compact, children }) {
   );
 }
 
-function formatPrice(value, locale) {
+export function formatPrice(value, locale) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
   return `${Number(value).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 }

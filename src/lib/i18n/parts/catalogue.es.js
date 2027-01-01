@@ -441,6 +441,8 @@ const part = {
   cat_delivery_times_count: '{n} × {unit}',
 
   // Recorrido lector simplificado
+  cat_result_kicker: 'Libro · Busca lector',
+  cat_result_price: 'Precio del libro',
   cat_quick_add: 'Añadir',
   cat_quick_added_desc: 'Envío: {destination}',
   cat_view_cart: 'Ver la cesta',

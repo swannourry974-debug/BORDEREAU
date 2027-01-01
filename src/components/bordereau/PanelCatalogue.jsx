@@ -5,7 +5,8 @@ import CouponButton from '@/components/shared/CouponButton';
 import SearchBlock from '@/components/catalogue/SearchBlock';
 import CatalogueSearchIntro from '@/components/catalogue/CatalogueSearchIntro';
 import CatalogueStepDots from '@/components/catalogue/CatalogueStepDots';
-import BookCard from '@/components/catalogue/BookCard';
+import BookResultCard from '@/components/catalogue/BookResultCard';
+import CarnetSlideshow from '@/components/voyageur/CarnetMissions';
 import AddToCartForm from '@/components/catalogue/AddToCartForm';
 import PanierCheckout from '@/components/catalogue/PanierCheckout';
 import ConfirmationCommande from '@/components/catalogue/ConfirmationCommande';
@@ -254,24 +255,23 @@ export default function PanelCatalogue() {
                         {t('catalogue_selection_hint_v2')}
                       </div>
                     )}
-                    <div className="pl-0 sm:pl-7">
-                      {results.map((book, i) => (
-                        <BookCard
-                          key={book.id}
-                          book={book}
-                          index={i}
-                          deliveryPrice={0}
-                          showSavings={false}
-                          selected={isSelected(book)}
+                    <CarnetSlideshow
+                      items={results.map((book) => ({ key: book.id || `${book.isbn || ''}-${book.title}`, book }))}
+                      renderItem={(item, index, compact) => (
+                        <BookResultCard
+                          book={item.book}
+                          index={index}
+                          compact={compact}
+                          selected={isSelected(item.book)}
                           onToggleSelect={toggleSelection}
                           onQuickAdd={handleQuickAdd}
-                          onClick={() => setOrderingBook(book)}
+                          onOrder={() => setOrderingBook(item.book)}
                         />
-                      ))}
-                      {results.length === 0 && (
-                        <div className="text-center py-8 text-foreground/40 italic font-fell text-[13px]">{t('catalogue_no_results')}</div>
                       )}
-                    </div>
+                      emptyText={t('catalogue_no_results')}
+                      totalLabel={t(results.length > 1 ? 'catalogue_results_count_plural' : 'catalogue_results_count', { n: results.length })}
+                      resetKey={`${query}|${results.length}`}
+                    />
                   </>
                 )}
 
