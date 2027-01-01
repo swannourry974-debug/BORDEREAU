@@ -2,28 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import AdminSidebar from '@/components/admin/dashboard/AdminSidebar';
 import AdminContentRouter from '@/components/admin/dashboard/AdminContentRouter';
-import AdminCategoryButtons from '@/components/admin/dashboard/AdminCategoryButtons';
+import { adminGroupsWithTabs, visibleAdminTabs } from '@/components/admin/dashboard/adminTabs';
 import { buildAdminStats, searchAdminData } from '@/components/admin/dashboard/adminDashboardData';
 import { TEST_MODE_OPEN_ALL_PROFILES } from '@/lib/testMode';
 import { useLang } from '@/lib/LangContext';
-
-const TABS = [
-  { id: 'dashboard', labelKey: 'adm_tab_dashboard' },
-  { id: 'scanner', labelKey: 'adm_tab_scanner' },
-  { id: 'qr-livraisons', labelKey: 'adm_tab_qr_livraisons' },
-  { id: 'validation-relais', labelKey: 'adm_tab_validation_relais' },
-  { id: 'validation-voyageurs', labelKey: 'adm_tab_validation_voyageurs' },
-  { id: 'activite', labelKey: 'adm_tab_activite' },
-  { id: 'analytics', labelKey: 'adm_tab_analytics' },
-  { id: 'villes', labelKey: 'adm_tab_villes' },
-  { id: 'livraisons', labelKey: 'adm_tab_livraisons' },
-  { id: 'factures', labelKey: 'adm_tab_factures' },
-  { id: 'litiges', labelKey: 'adm_tab_litiges' },
-  { id: 'collectif', labelKey: 'adm_tab_collectif' },
-  { id: 'catalogue', labelKey: 'adm_tab_catalogue' },
-  { id: 'relais', labelKey: 'adm_tab_relais' },
-  { id: 'dossier-canvas', labelKey: 'adm_tab_dossier_canvas' },
-];
 
 export default function AdminDashboard() {
   const { t } = useLang();
@@ -63,7 +45,9 @@ export default function AdminDashboard() {
   }, []);
 
   const isAgentBordeur = user?.role === 'admin_secondaire';
-  const visibleTabs = isAgentBordeur ? TABS.filter(tab => !['validation-relais', 'validation-voyageurs', 'analytics', 'factures'].includes(tab.id)) : TABS;
+  // Un agent bordeur ne voit pas les fonctions réservées à l'administrateur principal.
+  const visibleTabs = useMemo(() => visibleAdminTabs(user?.role), [user?.role]);
+  const groups = useMemo(() => adminGroupsWithTabs(visibleTabs), [visibleTabs]);
   const stats = useMemo(() => buildAdminStats({ ...data, selectedCountry, selectedRelay, t }), [data, selectedCountry, selectedRelay, t]);
   const searchResults = useMemo(() => searchAdminData(query, data, t), [query, data, t]);
   const openOfficialLogin = () => base44.auth.logout('/admin');
@@ -82,17 +66,28 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background text-foreground md:flex">
-      <AdminSidebar tabs={visibleTabs} activeTab={activeTab} onTabChange={setActiveTab} isAgentBordeur={isAgentBordeur} onOfficialLogin={openOfficialLogin} />
-      <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-hidden space-y-5">
-        <AdminCategoryButtons tabs={visibleTabs} activeTab={activeTab} onTabChange={setActiveTab} />
+      <AdminSidebar
+        tabs={visibleTabs}
+        groups={groups}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        isAgentBordeur={isAgentBordeur}
+        onOfficialLogin={openOfficialLogin}
+      />
+      <main className="min-w-0 flex-1 overflow-hidden p-4 md:p-6 lg:p-8">
         <AdminContentRouter
           activeTab={activeTab}
+          tabs={visibleTabs}
+          groups={groups}
+          onTabChange={setActiveTab}
           homeProps={{
             stats,
             filters: { country: selectedCountry, relay: selectedRelay },
             onCountryChange: changeCountry,
             onRelayChange: setSelectedRelay,
             search: { query, setQuery, results: searchResults, users: data.users },
+            groups,
+            onNavigate: setActiveTab,
           }}
         />
       </main>

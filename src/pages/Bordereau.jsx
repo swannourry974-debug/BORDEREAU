@@ -108,9 +108,10 @@ export default function Bordero({ initialPanel }) {
     base44.auth.me().then(async user => {
       if (!user) return;
       let activeUser = user;
+      const isAdminAccount = ['admin', 'admin_secondaire'].includes(user.role);
       const manualProfile = localStorage.getItem(`bordero_active_profile_${user.email}`);
       const relais = (await base44.entities.PointRelais.filter({ gerant_email: user.email }, '-updated_date', 1))[0];
-      if (relais?.validation_admin === 'valide' && !['lecteur', 'voyageur'].includes(manualProfile)) {
+      if (!isAdminAccount && relais?.validation_admin === 'valide' && !['lecteur', 'voyageur'].includes(manualProfile)) {
         const updates = {
           role: 'relais',
           relais_valide: true,
@@ -125,23 +126,23 @@ export default function Bordero({ initialPanel }) {
         if (!isPageInRole('relais', location.pathname)) navigate('/accueil-relais', { replace: true });
       } else {
         const requestedRole = new URLSearchParams(location.search).get('role');
-        if (requestedRole === 'voyageur') {
+        if (!isAdminAccount && requestedRole === 'voyageur') {
           const updates = { role: 'voyageur', role_prompt_seen: true };
           activeUser = { ...activeUser, ...updates };
           setRole('voyageur');
           localStorage.setItem(`bordero_role_prompt_seen_${activeUser.email}`, 'true');
           base44.auth.updateMe(updates).then(updated => setCurrentUser(updated || activeUser)).catch(() => setCurrentUser(activeUser));
           navigate('/accueil-voyageur', { replace: true });
-        } else if (['lecteur', 'voyageur', 'relais'].includes(manualProfile)) {
+        } else if (!isAdminAccount && ['lecteur', 'voyageur', 'relais'].includes(manualProfile)) {
           setRole(manualProfile);
           activeUser = { ...activeUser, role: manualProfile };
-        } else if (['lecteur', 'voyageur', 'relais'].includes(user.role)) {
+        } else if (['lecteur', 'voyageur', 'relais', 'admin', 'admin_secondaire'].includes(user.role)) {
           setRole(user.role);
         }
       }
       const promptSeenKey = activeUser?.email ? `bordero_role_prompt_seen_${activeUser.email}` : '';
       setCurrentUser(activeUser);
-      if (!activeUser.role_prompt_seen && !['relais', 'voyageur'].includes(activeUser.role) && localStorage.getItem(promptSeenKey) !== 'true') {
+      if (!isAdminAccount && !activeUser.role_prompt_seen && !['relais', 'voyageur'].includes(activeUser.role) && localStorage.getItem(promptSeenKey) !== 'true') {
         setRolePromptOpen(true);
       }
     }).catch(() => {});
@@ -161,7 +162,7 @@ export default function Bordero({ initialPanel }) {
   const activePanel = knownPanels.includes(requestedPanel) ? requestedPanel : 'catalogue';
   const navItems = getNavigation(role);
   const mobileNavItems = getMobileNavigation(role);
-  const isRelaisValidated = TEST_MODE_OPEN_ALL_PROFILES || currentUser?.role === 'admin' || (currentUser?.role === 'relais' && currentUser?.relais_valide === true);
+  const isRelaisValidated = TEST_MODE_OPEN_ALL_PROFILES || ['admin', 'admin_secondaire'].includes(currentUser?.role) || (currentUser?.role === 'relais' && currentUser?.relais_valide === true);
   const isRelaisPanel = (role === 'relais' || TEST_MODE_OPEN_ALL_PROFILES) && ['accueil-relais', 'stock', 'scanner', 'profils'].includes(activePanel);
 
   const markRolePromptSeen = () => {

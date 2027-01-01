@@ -99,6 +99,9 @@ const AuthenticatedApp = () => {
   const activeProfileChoice = user?.email ? localStorage.getItem(`bordero_active_profile_${user.email}`) : null;
   const shouldRespectManualProfile = ['lecteur', 'voyageur'].includes(activeProfileChoice);
   const shouldOpenRelayHome = !shouldRespectManualProfile && user?.role === 'relais' && user?.relais_valide === true && (location.pathname === '/' || location.pathname === '/catalogue' || isPublicRoute);
+  // Un compte admin ou agent bordeur ouvre directement la console admin.
+  const isAdminAccount = user?.role === 'admin' || user?.role === 'admin_secondaire';
+  const shouldOpenAdmin = isAdminAccount && location.pathname === '/';
 
   useEffect(() => {
     if (!isLoadingPublicSettings && !isLoadingAuth && shouldOpenRelayHome) {
@@ -106,12 +109,18 @@ const AuthenticatedApp = () => {
     }
   }, [isLoadingPublicSettings, isLoadingAuth, shouldOpenRelayHome, navigate]);
 
+  useEffect(() => {
+    if (!isLoadingPublicSettings && !isLoadingAuth && shouldOpenAdmin) {
+      navigate('/admin', { replace: true });
+    }
+  }, [isLoadingPublicSettings, isLoadingAuth, shouldOpenAdmin, navigate]);
+
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
     return <RouteSpinner />;
   }
 
-  if (shouldOpenRelayHome) return null;
+  if (shouldOpenRelayHome || shouldOpenAdmin) return null;
 
   // Handle authentication errors
   if (authError && !isPublicRoute) {

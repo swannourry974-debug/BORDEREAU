@@ -2,10 +2,11 @@ import React from 'react';
 import AdminKpiHeader from './AdminKpiHeader';
 import AdminStatTiles from './AdminStatTiles';
 import AdminOverviewTables from './AdminOverviewTables';
+import AdminCategoryButtons from './AdminCategoryButtons';
 import StickySearchBar from '@/components/shared/StickySearchBar';
 import { useLang } from '@/lib/LangContext';
 
-export default function AdminHomeDashboard({ stats, filters, onCountryChange, onRelayChange, search }) {
+export default function AdminHomeDashboard({ stats, filters, onCountryChange, onRelayChange, search, groups = [], onNavigate }) {
   const { t } = useLang();
   return (
     <div className="space-y-5">
@@ -31,6 +32,7 @@ export default function AdminHomeDashboard({ stats, filters, onCountryChange, on
           )}
         </section>
       )}
+      <AdminCategoryButtons groups={groups} onTabChange={onNavigate} />
       <section className="rounded-2xl border border-bordeaux/15 bg-papier/80 p-4 shadow-[4px_4px_0_rgba(26,16,8,0.08)]">
         <AdminKpiHeader stats={stats} selectedCountry={filters.country} selectedRelay={filters.relay} onCountryChange={onCountryChange} onRelayChange={onRelayChange} />
       </section>

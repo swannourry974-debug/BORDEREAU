@@ -16,6 +16,8 @@ export default function AppHeader({ role, roleSwitcherOpen, onToggleRoleSwitcher
     lecteur: t('role_lecteur'),
     voyageur: t('role_voyageur'),
     relais: t('role_relais'),
+    admin: t('role_switch_admin_label'),
+    admin_secondaire: t('role_switch_admin_label'),
   };
   const showBack = !ROOT_PANELS.includes(location.pathname);
   const openOfficialLogin = () => base44.auth.logout(window.location.pathname);
